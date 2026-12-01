@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste do Scanner — GO Play</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #080809;
+            color: #f1f5f2;
+            font-family: Inter, sans-serif;
+        }
+        .card {
+            width: min(420px, 92vw);
+            padding: 28px;
+            background: #0a0a1a;
+            border: 1.5px solid #2b2450;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(124,92,255,.18);
+            text-align: center;
+        }
+        h1 { font-size: 20px; margin: 0 0 6px; }
+        p { color: #8890a3; font-size: 12px; margin: 0 0 22px; }
+
+        .phase {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .phase span {
+            width: 30px; height: 30px;
+            display: grid; place-items: center;
+            border-radius: 8px;
+            background: #0d1013;
+            color: #6b7280;
+            font-size: 12px;
+            font-weight: 900;
+            border: 1px solid #1a1f24;
+            transition: .2s;
+        }
+        .phase span.active {
+            background: #0f7a3d;
+            color: #fff;
+            border-color: #22c55e;
+            box-shadow: 0 0 14px rgba(34,197,94,.55);
+        }
+
+        button {
+            width: 100%;
+            height: 52px;
+            margin-bottom: 14px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(110deg, #4325d9, #655dff);
+            color: #fff;
+            font-weight: 900;
+            letter-spacing: 1.6px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        button.secondary {
+            background: #101812;
+            border: 1px solid #303b36;
+            color: #cfd6d2;
+        }
+
+        .slider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0 4px;
+        }
+        .slider input { flex: 1; }
+        .slider span { color: #8890a3; font-size: 12px; min-width: 42px; text-align: right; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>Scanner Sound</h1>
+    <p>Teste do módulo sci-fi de ~3s</p>
+
+    <div class="phase" id="phaseIndicator">
+        <span data-phase="1">1</span>
+        <span data-phase="2">2</span>
+        <span data-phase="3">3</span>
+        <span data-phase="final">✓</span>
+    </div>
+
+    <button id="btnPlay">▶ Tocar scanner</button>
+    <button id="btnStop" class="secondary">■ Parar</button>
+
+    <div class="slider">
+        <input type="range" id="vol" min="0" max="100" value="70">
+        <span id="volLabel">70%</span>
+    </div>
+</div>
+
+<script src="scanner-sound.js"></script>
+<script>
+    const btnPlay = document.getElementById("btnPlay");
+    const btnStop = document.getElementById("btnStop");
+    const vol     = document.getElementById("vol");
+    const volLabel = document.getElementById("volLabel");
+    const phaseEls = document.querySelectorAll("#phaseIndicator span");
+
+    const resetPhases = () => phaseEls.forEach(el => el.classList.remove("active"));
+
+    const activatePhase = (name) => {
+        resetPhases();
+        const el = document.querySelector(`#phaseIndicator span[data-phase="${name}"]`);
+        if (el) el.classList.add("active");
+    };
+
+    btnPlay.addEventListener("click", async () => {
+        resetPhases();
+        scannerSound.setVolume(Number(vol.value) / 100);
+        await scannerSound.start();
+    });
+
+    btnStop.addEventListener("click", () => {
+        scannerSound.stop();
+        resetPhases();
+    });
+
+    vol.addEventListener("input", () => {
+        const v = Number(vol.value);
+        volLabel.textContent = v + "%";
+        scannerSound.setVolume(v / 100);
+    });
+
+    scannerSound.onPhaseChange((phase) => {
+        if (phase === "done") {
+            resetPhases();
+            return;
+        }
+        activatePhase(String(phase));
+    });
+</script>
+
+</body>
+</html>

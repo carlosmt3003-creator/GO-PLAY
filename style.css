@@ -1,7 +1,12 @@
+/* =====================================================
+   GO PLAY — PAINEL DE ANÁLISES
+   CSS ORGANIZADO E SEMÂNTICO
+===================================================== */
 
-/* =========================================
-   1. VARIÁVEIS E BASE
-========================================= */
+
+/* =====================================================
+   1. VARIÁVEIS E CONFIGURAÇÕES GERAIS
+===================================================== */
 
 :root {
     --background: #030906;
@@ -56,9 +61,15 @@ input {
     margin: 0 auto;
 }
 
-/* =========================================
-   2. CABEÇALHO
-========================================= */
+.hidden,
+.qia-hidden {
+    display: none !important;
+}
+
+
+/* =====================================================
+   2. CABEÇALHO PRINCIPAL
+===================================================== */
 
 .header {
     display: flex;
@@ -70,12 +81,12 @@ input {
 .logo {
     width: 64px;
     height: 64px;
-    border-radius: 19px;
-    background: #111a14;
-    border: 1px solid #293a30;
     display: grid;
     place-items: center;
     flex-shrink: 0;
+    border: 1px solid #293a30;
+    border-radius: 19px;
+    background: #111a14;
     box-shadow: 0 0 28px #13c98512;
 }
 
@@ -114,14 +125,15 @@ input {
 }
 
 .sparkle {
+    margin-left: auto;
     color: var(--gold);
     font-size: 30px;
-    margin-left: auto;
 }
 
-/* =========================================
+
+/* =====================================================
    3. AVISO DE ACESSO
-========================================= */
+===================================================== */
 
 .access-message {
     display: flex;
@@ -136,8 +148,8 @@ input {
 }
 
 .access-icon {
-    font-size: 23px;
     flex-shrink: 0;
+    font-size: 23px;
 }
 
 .access-message strong {
@@ -164,9 +176,10 @@ input {
     color: #ff8585;
 }
 
-/* =========================================
-   4. LAYOUT PRINCIPAL PARA PC
-========================================= */
+
+/* =====================================================
+   4. ESTRUTURA DOS PAINÉIS
+===================================================== */
 
 .analysis-grid {
     display: grid;
@@ -176,13 +189,13 @@ input {
 }
 
 .panel {
-    min-width: 0;
     width: 100%;
+    min-width: 0;
     padding: 27px;
     margin-bottom: 22px;
-    background:rgba(0, 0, 0, 0.644) ;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-lg);
+    background: rgba(0, 0, 0, 0.644);
     box-shadow: 0 16px 45px #0005;
 }
 
@@ -209,9 +222,9 @@ input {
 }
 
 .panel-status {
+    margin-left: auto;
     color: var(--gold);
     font-size: 30px;
-    margin-left: auto;
 }
 
 .subheading {
@@ -223,9 +236,55 @@ input {
     letter-spacing: 1.5px;
 }
 
-/* =========================================
-   5. AVISOS
-========================================= */
+
+/* CABEÇALHOS DOS PAINÉIS */
+
+.panel-heading.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 28px;
+}
+
+.panel-heading.section-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.panel-heading.section-header h2 img {
+    display: block;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    object-fit: contain;
+}
+
+.panel-heading.section-header .subheading {
+    display: block;
+    margin-top: 7px;
+}
+
+.doubles-panel .section-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.doubles-panel .section-header h2 img {
+    width: 23px;
+    height: 23px;
+    flex-shrink: 0;
+    border-radius: 5px;
+    object-fit: contain;
+}
+
+
+/* =====================================================
+   5. AVISOS E ALERTAS VISUAIS
+===================================================== */
 
 .warning {
     display: flex;
@@ -240,115 +299,573 @@ input {
 }
 
 .warning-icon {
+    flex-shrink: 0;
     color: #f6bb25;
     font-size: 23px;
-    flex-shrink: 0;
 }
 
 .warning p {
     color: #e7d7b6;
     font-size: 12px;
-    line-height: 1.65;
     font-weight: 550;
+    line-height: 1.65;
 }
 
-/* =========================================
-   6. RESULTADOS DE CORES
-========================================= */
+
+/* =====================================================
+   6. ANÁLISE DE CORES
+===================================================== */
 
 .color-results {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
-    gap: 12px;
-    margin-bottom: 28px;
+    justify-items: center;
+    gap: 18px;
+    margin-bottom: 35px;
 }
 
 .color-card {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    height: 300px;
     min-width: 0;
-    height: 155px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
-    gap: 15px;
-    border-radius: 21px;
-    background: #101713;
-    transition: .3s ease;
+    justify-content: center;
+    gap: 16px;
+    border-radius: 27px;
+    background: #080809;
+    overflow: hidden;
+    transition: border-color .35s ease, box-shadow .35s ease, filter .35s ease;
 }
 
 .color-card strong {
-    font-size: clamp(23px, 2.4vw, 34px);
+    position: relative;
+    z-index: 2;
+    color: #ffffff;
+    font-size: clamp(28px, 3.2vw, 44px);
     font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.5px;
+    text-shadow: 0 2px 20px rgba(0, 0, 0, .55);
 }
 
 .color-card strong small {
-    margin-left: 3px;
-    font-size: 15px;
+    margin-left: 1px;
+    font-size: 20px;
+    font-weight: 800;
 }
 
 .color-card span {
-    font-size: 10px;
+    position: relative;
+    z-index: 2;
+    color: #ffffff;
+    font-size: 13px;
     font-weight: 900;
-    letter-spacing: 1.2px;
+    letter-spacing: 2px;
 }
 
-.player {
-    border: 1px solid #244a78;
-    color: var(--blue);
+.color-card.player {
+    border: 2px solid #1d3a66;
+    background: #080809;
+    color: #ffffff;
 }
 
-.tie {
-    width: 130px;
-    height: 130px;
-    justify-self: center;
+.color-card.player .ca-card-fill {
+    background: linear-gradient(to top, #1d6bff 0%, #1553c4 100%);
+    box-shadow: 0 -2px 22px rgba(29, 107, 255, .55);
+}
+
+.color-card.tie {
+    width: 190px;
+    height: 190px;
     border-radius: 50%;
-    border: 1px solid #176144;
-    color: var(--green);
+    border: 2px solid rgba(18, 167, 77, .55);
+    background: transparent;
+    overflow: hidden;
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(18, 167, 77, .25);
 }
 
-.banker {
-    border: 1px solid #642b3a;
-    color: var(--red);
+.color-card.tie .ca-card-fill {
+    border-radius: 50%;
+    background: linear-gradient(to top, #0a5c2e 0%, #12a74d 100%);
+    box-shadow: inset 0 0 40px rgba(18, 167, 77, .55);
 }
 
-.color-card.updated {
-    animation: resultGlow .7s ease;
+.color-card.tie::after {
+    content: none !important;
+    display: none !important;
 }
 
-@keyframes resultGlow {
-    50% {
-        filter: brightness(1.8);
-        transform: scale(1.035);
-    }
+.color-card.banker {
+    border: 2px solid #c21544;
+    background: #080809;
+    color: #ffffff;
+    box-shadow: 0 0 22px rgba(194, 21, 68, .35);
 }
 
-/* RESULTADO FINAL */
+.color-card.banker .ca-card-fill {
+    background: linear-gradient(to top, #b5123f 0%, #e51451 60%, #ff2a68 100%);
+    box-shadow: 0 -2px 26px rgba(255, 42, 104, .55);
+}
 
-#colorWinner {
+.ca-card-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--percent, 0%);
+    z-index: 0;
+    border-radius: inherit;
+    transition: height 1.2s cubic-bezier(.22, 1, .36, 1);
+    pointer-events: none;
+}
+
+.ca-card-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+
+/* DESTAQUE DO MAIOR PERCENTUAL */
+
+.color-card.highest-percent {
+    z-index: 3;
+    filter: brightness(1.08);
+}
+
+.color-card.player.highest-percent {
+    box-shadow:
+        0 0 18px rgba(29, 107, 255, .55),
+        0 0 40px rgba(29, 107, 255, .28);
+    border-color: #2f7bff;
+}
+
+.color-card.tie.highest-percent {
+    box-shadow:
+        0 0 18px rgba(18, 167, 77, .55),
+        0 0 40px rgba(18, 167, 77, .28);
+    border-color: #22c55e;
+}
+
+.color-card.banker.highest-percent {
+    box-shadow:
+        0 0 22px rgba(255, 42, 104, .65),
+        0 0 48px rgba(255, 42, 104, .32);
+    border-color: #ff2a68;
+}
+
+
+/* CÁPSULA "APOSTA" — só no JOGADOR e na BANCA */
+
+.color-card.highest-percent::after {
+    content: "✧ APOSTA";
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 12px;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    white-space: nowrap;
+    z-index: 6;
+    border: 1.5px solid currentColor;
+}
+
+.color-card.player.highest-percent::after {
+    color: white;
+    background: #2f7bff;
+    box-shadow:
+        0 0 18px rgba(29, 107, 255, .55),
+        0 0 40px rgba(29, 107, 255, .28);
+        border: #2f7bff;
+}
+
+.color-card.banker.highest-percent::after {
+    color:white ;
+    background: #ff2a68;
+    box-shadow:
+        0 0 22px rgba(255, 42, 104, .65),
+        0 0 48px rgba(255, 42, 104, .32);
+        border: #ff2a68;
+}
+
+.color-card.tie.highest-percent::after {
+    display: none !important;
+    content: none !important;
+}
+
+
+/* BARRA DE MULTIPLICADOR */
+
+.ca-multiplier {
+    margin: 6px 0 26px;
+    padding: 0;
+}
+
+.ca-multiplier-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.ca-multiplier-heading > span {
+    color: #ffcf3a;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+}
+
+.ca-multiplier-heading > strong {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.ca-multiplier-heading > strong[data-state="low"] {
+    color: #ff4d6d;
+}
+
+.ca-multiplier-heading > strong[data-state="medium"] {
+    color: #ff9a3c;
+}
+
+.ca-multiplier-heading > strong[data-state="high"] {
+    color: #22c55e;
+}
+
+.ca-multiplier-track {
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    background: #0d1013;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px #1a1f24;
+}
+
+.ca-multiplier-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: #6b7280;
+    transition:
+        width .9s cubic-bezier(.22, 1, .36, 1),
+        background .35s ease,
+        box-shadow .35s ease;
+}
+
+.ca-multiplier-fill[data-state="empty"] {
+    width: 0% !important;
+    background: #6b7280;
+    box-shadow: none;
+}
+
+.ca-multiplier-fill[data-state="low"] {
+    width: 33% !important;
+    background: linear-gradient(90deg, #8b0f1b, #ef4444);
+    box-shadow: 0 0 14px rgba(239, 68, 68, .55);
+}
+
+.ca-multiplier-fill[data-state="medium"] {
+    width: 66% !important;
+    background: linear-gradient(90deg, #a64b00, #f59e0b);
+    box-shadow: 0 0 14px rgba(245, 158, 11, .55);
+}
+
+.ca-multiplier-fill[data-state="high"] {
+    width: 100% !important;
+    background: linear-gradient(90deg, #0f7a3d, #22c55e);
+    box-shadow: 0 0 14px rgba(34, 197, 94, .55);
+}
+
+.ca-multiplier-value {
+    display: none;
+}
+
+
+/* CARD ANÁLISE DA IA */
+
+.ca-ai-card {
+    margin-top: 22px;
+    padding: 26px 22px 30px;
+    border: 1.5px solid #2b2450;
+    border-radius: 22px;
+    background: #0a0a1a;
+    box-shadow:
+        0 0 0 1px rgba(124, 92, 255, .05),
+        0 0 24px rgba(124, 92, 255, .18),
+        0 0 60px rgba(124, 92, 255, .10);
+    text-align: center;
+}
+
+.ca-ai-header {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 22px;
+}
+
+.ca-ai-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border: 1px solid rgba(124, 92, 255, .35);
+    border-radius: 999px;
+    background: rgba(124, 92, 255, .06);
+    color: #cfc5ff;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 2.2px;
+    box-shadow: inset 0 0 12px rgba(124, 92, 255, .18);
+}
+
+.ca-ai-badge svg {
+    color: #9b8bff;
+}
+
+.ca-ai-result {
+    margin: 0 0 4px;
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 900;
+    letter-spacing: -.4px;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     background: transparent !important;
+    text-shadow: none;
 }
 
-#colorWinner.player {
-    color: #3994ff !important;
-    text-shadow: 0 0 8px #3994ff40;
+.ca-ai-result.player {
+    color: #4a9bff !important;
 }
 
-#colorWinner.banker {
-    color: #ff4545 !important;
-    text-shadow: 0 0 8px #ff454540;
+.ca-ai-result.tie {
+    color: #22c55e !important;
 }
 
-/* =========================================
-   7. BOTÕES
-========================================= */
+.ca-ai-result.banker {
+    color: #ff4776 !important;
+}
+
+.ca-ai-result.neutral {
+    color: #cfc5ff !important;
+}
+
+.ca-ai-result .ca2-with {
+    color: #8890a3;
+    font-weight: 700;
+    font-size: .72em;
+    letter-spacing: 1px;
+    padding: 0 10px;
+    vertical-align: middle;
+}
+
+.ca-ai-description {
+    margin-top: 6px;
+    color: #8890a3;
+    font-size: 12px;
+}
+/* RODAPÉ DO CARD IA */
+.ca-ai-details {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap; /* Permite quebrar linha no celular se precisar */
+    gap: 12px 20px;  /* Espaço entre as linhas e colunas */
+    margin-top: 26px;
+}
+
+.ca2-detail-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    line-height: 1.2;
+}
+
+.ca2-detail-value {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    line-height: 1.2;
+}
+
+.ca2-detail-value .ca-g1 {
+    color: #f4b921;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-shadow: 0 0 14px rgba(244, 185, 33, .35);
+}
+
+.ca2-detail-value .ca2-detail-mid {
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-align: center;
+    white-space: nowrap; /* Impede que "COM PROTEÇÃO DE" quebre ao meio */
+}
+
+.ca2-detail-protection {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-top: 14px; /* Alinha o EMPATE com a base do G1 */
+}
+
+.ca2-detail-protection .ca-protection {
+    color: #22c55e;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    text-shadow: 0 0 14px rgba(34, 197, 94, .35);
+}
+
+/* ANIMAÇÃO DO RESULTADO */
+
+.color-card.updated {
+    animation: caResultGlow .75s ease;
+}
+
+@keyframes caResultGlow {
+    0%   { transform: scale(.99); }
+    55%  { transform: scale(1.015); }
+    100% { transform: scale(1); }
+}
+
+
+/* RESPONSIVO DO PAINEL DE CORES */
+
+@media (max-width: 600px) {
+    .color-results {
+        gap: 9px;
+    }
+
+    .color-card {
+        height: 200px;
+        border-radius: 22px;
+    }
+
+    .color-card.tie {
+        width: min(100%, 128px);
+        height: auto;
+        aspect-ratio: 1;
+    }
+
+    .color-card strong {
+        font-size: 26px;
+    }
+
+    .color-card strong small {
+        font-size: 14px;
+    }
+
+    .color-card span {
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
+
+    .color-card.highest-percent::after {
+        top: 7px;
+        padding: 4px 9px;
+        font-size: 7.5px;
+        letter-spacing: 1px;
+    }
+
+    .ca-multiplier-heading > span {
+        font-size: 11px;
+        letter-spacing: 1.4px;
+    }
+
+    .ca-multiplier-heading > strong {
+        font-size: 11px;
+    }
+
+    .ca-multiplier-track {
+        height: 12px;
+    }
+
+    .ca-ai-card {
+        padding: 22px 16px 24px;
+        border-radius: 20px;
+    }
+
+    .ca-ai-result {
+        font-size: 22px;
+    }
+
+    .ca2-detail-label {
+        font-size: 12px;
+    }
+
+    .ca2-detail-value {
+        font-size: 11px;
+    }
+
+    .ca2-detail-value .ca-g1 {
+        font-size: 17px;
+    }
+
+    .ca2-detail-protection .ca-protection {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 360px) {
+    .color-card {
+        height: 175px;
+    }
+
+    .color-card.tie {
+        width: min(100%, 108px);
+    }
+
+    .color-results {
+        gap: 6px;
+    }
+
+    .ca-ai-details {
+        gap: 6px;
+    }
+}
+
+
+/* =====================================================
+   7. BOTÕES PRINCIPAIS
+===================================================== */
 
 .main-button {
     width: 100%;
     min-height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
     padding: 12px 16px;
     border: 1px solid #ffffff20;
     border-radius: 15px;
@@ -358,12 +875,6 @@ input {
     font-weight: 900;
     letter-spacing: 2px;
     cursor: pointer;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-
     transition: .25s ease;
 }
 
@@ -393,9 +904,10 @@ input {
     box-shadow: 0 8px 28px #ff900025;
 }
 
-/* =========================================
-   8. RESUMO
-========================================= */
+
+/* =====================================================
+   8. RESUMO DA ANÁLISE
+===================================================== */
 
 .summary {
     padding: 19px;
@@ -426,38 +938,33 @@ input {
     font-size: 12px;
 }
 
-.hidden {
-    display: none !important;
-}
-
 @keyframes appear {
     from {
         opacity: 0;
         transform: translateY(12px);
     }
-
     to {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
-/* =========================================
+
+/* =====================================================
    9. RESPONSABILIDADE
-========================================= */
+===================================================== */
 
 .responsibility {
     display: flex;
     align-items: center;
     gap: 13px;
-    margin-top: 23px;
+    margin-top: 35px !important; /* Força o espaço e sobrepõe regras menores */
     padding: 17px;
     border: 1px solid #70501a;
     border-radius: 15px;
     background: #21180b;
     text-align: center;
 }
-
 .age {
     width: 42px;
     height: 42px;
@@ -477,8 +984,8 @@ input {
 
 .responsibility p {
     font-size: 12px;
-    line-height: 1.5;
     font-weight: 750;
+    line-height: 1.5;
 }
 
 .responsibility strong {
@@ -489,52 +996,98 @@ input {
     letter-spacing: 1.2px;
 }
 
-/* =========================================
-   10. CABEÇALHO DOS DUPLOS
-========================================= */
 
-.doubles-panel .section-header h2 {
-    display: flex;
-    align-items: center;
-    gap: 9px;
+/* =====================================================
+   10. PAINEL DE DUPLOS — BORDA ANIMADA
+===================================================== */
+
+.doubles-panel {
+    --glow-orange: #ff9700;
+    --glow-amber: #ffbd45;
+    --glow-gold: #ffe0a0;
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid rgba(255, 151, 0, 0.25);
+    border-radius: 28px;
+    box-shadow:
+        0 0 10px rgba(255, 151, 0, 0.08),
+        0 0 22px rgba(255, 151, 0, 0.05);
 }
 
-.doubles-panel .section-header h2 img {
-    width: 23px;
-    height: 23px;
-    object-fit: contain;
-    flex-shrink: 0;
-    border-radius: 5px;
+.doubles-panel::before {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    z-index: -2;
+    pointer-events: none;
+    background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        transparent 270deg,
+        rgba(255, 151, 0, 0.25) 300deg,
+        var(--glow-orange) 325deg,
+        var(--glow-gold) 340deg,
+        var(--glow-amber) 350deg,
+        transparent 360deg
+    );
+    animation: glowingBorderRotate 4s linear infinite;
 }
 
-/* =========================================
-   11. DADOS
-========================================= */
+.doubles-panel::after {
+    content: "";
+    position: absolute;
+    inset: 1.5px;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--panel, #090b0b);
+    pointer-events: none;
+}
+
+.doubles-panel > * {
+    position: relative;
+    z-index: 1;
+}
+
+@keyframes glowingBorderRotate {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+
+/* =====================================================
+   11. DADOS — ESTRUTURA E APARÊNCIA
+===================================================== */
 
 .dice-area {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     justify-items: center;
     gap: 23px 15px;
-    padding: 10px 0 30px;
-    position: relative;
     overflow: hidden;
+    padding: 10px 0 30px;
 }
 
 .dice {
-    width: 76px;
-    height: 76px;
     position: relative;
+    width: 92px; /* Aumentado de 76px para 92px */
+    height: 92px; /* Aumentado de 76px para 92px */
     display: grid;
     place-items: center;
     overflow: hidden;
     border: 4px solid #fff0c5;
-    border-radius: 18px;
+    border-radius: 20px; /* Ajustado para manter a proporção */
     background: #fff;
-    box-shadow: 0 0 22px #d9a52e, 0 0 40px #ffb52b35;
-    transition: background .6s ease, border-color .6s ease, box-shadow .6s ease;
+    box-shadow:
+        0 0 22px #d9a52e,
+        0 0 40px #ffb52b35;
+    transition:
+        background .6s ease,
+        border-color .6s ease,
+        box-shadow .6s ease;
 }
-
 .dice .liquid {
     position: absolute;
     bottom: 0;
@@ -546,26 +1099,44 @@ input {
 }
 
 .dice.white-dice {
-    background: #fff;
     border-color: #fff0c5;
-    box-shadow: 0 0 22px #d9a52e, 0 0 40px #ffb52b35;
+    background: #fff;
+    box-shadow:
+        0 0 22px #d9a52e,
+        0 0 40px #ffb52b35;
 }
 
 .dice.white-dice .liquid {
-    background: linear-gradient(180deg, #55ffc0 0%, #13d88d 45%, #00a96c 100%);
+    background: linear-gradient(
+        180deg,
+        #55ffc0 0%,
+        #13d88d 45%,
+        #00a96c 100%
+    );
     box-shadow: 0 0 20px #19e6a0;
 }
 
 .dice.black-dice {
-    background: #08090b;
     border-color: #303136;
-    box-shadow: 0 0 12px #ff333344, 0 0 27px #ff252522, inset 0 0 15px #000;
+    background: #08090b;
+    box-shadow:
+        0 0 12px #ff333344,
+        0 0 27px #ff252522,
+        inset 0 0 15px #000;
 }
 
 .dice.black-dice .liquid {
-    background: linear-gradient(180deg, #ff7777 0%, #f33143 45%, #a90023 100%);
+    background: linear-gradient(
+        180deg,
+        #ff7777 0%,
+        #f33143 45%,
+        #a90023 100%
+    );
     box-shadow: 0 0 20px #ff273d;
 }
+
+
+/* PONTOS DOS DADOS */
 
 .dice .dots {
     position: absolute;
@@ -608,8 +1179,8 @@ input {
 }
 
 .d5 {
-    bottom: 12px;
     right: 12px;
+    bottom: 12px;
 }
 
 .d6 {
@@ -617,6 +1188,7 @@ input {
     left: 12px;
     transform: translateY(-50%);
 }
+
 
 /* FACE 6 */
 
@@ -634,6 +1206,7 @@ input {
     transform: translateY(-50%);
 }
 
+
 /* FACE 1 */
 
 .dice[data-dice="0"] .dots {
@@ -648,10 +1221,10 @@ input {
     transform: translate(-50%, -50%);
 }
 
-/* =========================================
-   12. SCANNER
-========================================= */
 
+/* =====================================================
+   12. SCANNER DOS DADOS
+===================================================== */
 .dice-area.scanning::after {
     content: "";
     position: absolute;
@@ -660,8 +1233,6 @@ input {
     z-index: 5;
     width: 100%;
     height: 2px;
-    pointer-events: none;
-
     background: linear-gradient(
         90deg,
         transparent,
@@ -670,40 +1241,41 @@ input {
         #e9c66c 85%,
         transparent
     );
+    box-shadow:
+        0 0 4px #e9c66c,
+        0 0 9px #e9c66c55;
+    pointer-events: none;
+    
+    /* Força a velocidade em 1 segundo, desce 1 vez e fica no final (forwards) */
+    animation: caScannerSweep 1s linear 1 forwards;
+}
 
-    box-shadow: 0 0 4px #e9c66c, 0 0 9px #e9c66c55;
-    animation: professionalScanVertical 1.7s linear infinite;
+/* Se a classe scanned for adicionada, ele desaparece na hora */
+.dice-area.scanned::after {
+    display: none !important;
+    animation: none !important;
 }
 
 .dice-area.scanning .dice {
-    box-shadow: 0 0 22px #d9a52e, 0 0 40px #ffb52b35;
+    box-shadow:
+        0 0 22px #d9a52e,
+        0 0 40px #ffb52b35;
 }
 
-@keyframes professionalScanVertical {
-    0% {
-        top: 0;
-        opacity: 0;
-    }
-
-    10% {
-        opacity: 1;
-    }
-
-    90% {
-        opacity: 1;
-    }
-
-    100% {
-        top: calc(100% - 2px);
-        opacity: 0;
+@keyframes caScannerSweep {
+    0% { top: 0; opacity: 0; }
+    10%, 90% { opacity: 1; }
+    100% { 
+        /* Desce até o final absoluto da caixa dos dados */
+        top: 100%; 
+        opacity: 0; 
     }
 }
-
-/* SCANNER BOX */
+/* CAIXA DO SCANNER (opcional, se usada) */
 
 .scanner-box {
-    margin: 0 0 20px;
     padding: 17px;
+    margin-bottom: 20px;
     border: 1px solid #34443a;
     border-radius: 14px;
     background: #0b1510;
@@ -735,16 +1307,14 @@ input {
     margin-top: 10px;
     color: var(--muted);
     font-size: 11px;
-}
-
-/* =========================================
+}/* =====================================================
    13. CENTRAL DE NAVEGAÇÃO
-========================================= */
+===================================================== */
 
 .browser-panel {
     width: 100%;
-    margin-top: 6px;
     padding: 25px;
+    margin-top: 6px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-lg);
     background: linear-gradient(145deg, #0b120e, #080d0a);
@@ -753,8 +1323,8 @@ input {
 
 .browser-heading {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: 15px;
     margin-bottom: 20px;
 }
@@ -775,6 +1345,9 @@ input {
     color: var(--green);
     font-size: 27px;
 }
+
+
+/* FORMULÁRIO DE URL */
 
 .url-form {
     display: flex;
@@ -816,6 +1389,9 @@ input {
 .url-form button:hover {
     background: #0a9867;
 }
+
+
+/* IFRAME */
 
 .iframe-container {
     position: relative;
@@ -872,549 +1448,17 @@ input {
     line-height: 1.6;
 }
 
-/* =========================================
-   14. RODAPÉ
-========================================= */
 
-footer {
-    padding: 25px 10px 8px;
-    color: #647068;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-align: center;
-}
-
-footer span {
-    color: var(--green);
-}
-
-/* =========================================
-   15. TABLETS
-========================================= */
-
-@media (max-width: 1050px) {
-    body {
-        padding: 22px 16px;
-    }
-
-    .container {
-        max-width: 850px;
-    }
-
-    .analysis-grid {
-        grid-template-columns: 1fr;
-        gap: 0;
-    }
-
-    .panel {
-        padding: 27px;
-    }
-
-    .iframe-container {
-        height: 730px;
-    }
-}
-
-/* =========================================
-   16. CELULARES
-   Mantém o visual compacto original.
-========================================= */
-
-@media (max-width: 600px) {
-    body {
-        padding: 10px 7px;
-    }
-
-    .header {
-        gap: 12px;
-        padding: 12px 4px 25px;
-    }
-
-    .logo {
-        width: 58px;
-        height: 58px;
-        border-radius: 19px;
-    }
-
-    .logo-symbol {
-        width: 37px;
-        height: 37px;
-    }
-
-    .logo-symbol img {
-        width: 30px;
-        height: 30px;
-    }
-
-    .brand h1 {
-        font-size: 17px;
-    }
-
-    .brand span {
-        font-size: 10px;
-    }
-
-    .sparkle {
-        font-size: 22px;
-    }
-
-    .access-message {
-        padding: 13px;
-        gap: 10px;
-        margin-bottom: 17px;
-    }
-
-    .access-message strong {
-        font-size: 10px;
-    }
-
-    .access-message p {
-        font-size: 11px;
-    }
-
-    .panel {
-        padding: 22px 17px;
-        border-radius: 25px;
-        margin-bottom: 17px;
-    }
-
-    .panel-heading h2 {
-        font-size: 17px;
-    }
-
-    .eyebrow {
-        font-size: 9px;
-    }
-
-    .warning {
-        padding: 18px 15px;
-        gap: 12px;
-        margin-bottom: 28px;
-        border-radius: 20px;
-    }
-
-    .warning-icon {
-        font-size: 23px;
-    }
-
-    .warning p {
-        font-size: 13px;
-    }
-
-    .color-results {
-        gap: 9px;
-        margin-bottom: 28px;
-    }
-
-    .color-card {
-        height: 145px;
-        border-radius: 20px;
-        gap: 16px;
-    }
-
-    .color-card strong {
-        font-size: 24px;
-    }
-
-    .color-card strong small {
-        font-size: 14px;
-    }
-
-    .color-card span {
-        font-size: 10px;
-        letter-spacing: 1px;
-    }
-
-    .tie {
-        width: 120px;
-        height: 120px;
-    }
-
-    .main-button {
-        min-height: 70px;
-        border-radius: 19px;
-        font-size: 13px;
-        letter-spacing: 2px;
-        gap: 10px;
-    }
-
-    .main-button span {
-        font-size: 24px;
-    }
-
-    .responsibility {
-        padding: 17px 12px;
-        gap: 12px;
-        border-radius: 19px;
-    }
-
-    .age {
-        width: 39px;
-        height: 39px;
-        font-size: 12px;
-    }
-
-    .responsibility p {
-        font-size: 12px;
-    }
-
-    .responsibility strong {
-        font-size: 10px;
-        letter-spacing: 1px;
-    }
-
-    .section-header h2 {
-        font-size: 16px;
-    }
-
-    .section-header span {
-        font-size: 10px;
-    }
-
-    .dice-area {
-        gap: 23px 12px;
-        padding: 5px 0 30px;
-    }
-
-    .dice {
-        width: 68px;
-        height: 68px;
-        border-radius: 16px;
-    }
-
-    .dot {
-        width: 9px;
-        height: 9px;
-    }
-
-    .d1 {
-        top: 11px;
-        left: 11px;
-    }
-
-    .d2 {
-        top: 11px;
-        right: 11px;
-    }
-
-    .d4 {
-        bottom: 11px;
-        left: 11px;
-    }
-
-    .d5 {
-        bottom: 11px;
-        right: 11px;
-    }
-
-    .d6 {
-        left: 11px;
-    }
-
-    .dice[data-dice="5"] .d3 {
-        left: 11px;
-    }
-
-    .dice[data-dice="5"] .d6 {
-        right: 11px;
-    }
-
-    .browser-panel {
-        padding: 19px 14px;
-        border-radius: 22px;
-    }
-
-    .browser-heading h2 {
-        font-size: 17px;
-    }
-
-    .browser-heading div > span:last-child {
-        font-size: 9px;
-    }
-
-    .url-form input {
-        height: 48px;
-        padding: 0 11px;
-        font-size: 12px;
-    }
-
-    .url-form button {
-        width: 75px;
-        font-size: 10px;
-    }
-
-    /* Iframe um pouco menor no celular */
-    .iframe-container {
-        height: 720px;
-        border-radius: 12px;
-    }
-
-    #siteFrame {
-        height: 100%;
-        min-height: 0;
-    }
-
-    .browser-note {
-        font-size: 10px;
-    }
-
-    footer {
-        font-size: 9px;
-    }
-}
-
-/* =========================================
-   17. CELULARES PEQUENOS
-========================================= */
-
-@media (max-width: 360px) {
-    .tie {
-        width: 105px;
-        height: 105px;
-    }
-
-    .color-card {
-        height: 130px;
-    }
-
-    .panel {
-        padding: 19px 13px;
-    }
-
-    .iframe-container {
-        height: 680px;
-    }
-}
-
-/* =========================================
-   18. ACESSIBILIDADE
-========================================= */
-
-button:focus-visible,
-input:focus-visible {
-    outline: 2px solid var(--green);
-    outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        scroll-behavior: auto !important;
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-    }
-}
-/* CABEÇALHOS DOS PAINÉIS */
-.panel-heading.section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    margin-bottom: 28px;
-}
-
-.panel-heading.section-header h2 {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-/* IMAGEM DO CLAUDE NOS DOIS PAINÉIS */
-.panel-heading.section-header h2 img {
-    display: block;
-    width: 38px;
-    height: 38px;
-    object-fit: contain;
-    flex-shrink: 0;
-    border-radius: 10px;
-}
-
-/* SUBTÍTULO */
-.panel-heading.section-header .subheading {
-    display: block;
-    margin-top: 7px;
-}
-/* ==========================================
-   ANIMATED GLOWING BORDER
-   PAINEL DE ANÁLISE DE DUPLOS
-========================================== */
-
-.doubles-panel {
-    --glow-orange: #ff9700;
-    --glow-amber: #ffbd45;
-    --glow-gold: #ffe0a0;
-
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border-radius: 28px;
-    border: 1px solid rgba(255, 151, 0, 0.25);
-}
-
-/* CAMADA DE LUZ PRINCIPAL */
-.doubles-panel::before {
-    content: "";
-    position: absolute;
-    inset: -50%;
-    z-index: -2;
-    pointer-events: none;
-
-    background: conic-gradient(
-        from 0deg,
-        transparent 0deg,
-        transparent 270deg,
-        rgba(255, 151, 0, 0.25) 300deg,
-        var(--glow-orange) 325deg,
-        var(--glow-gold) 340deg,
-        var(--glow-amber) 350deg,
-        transparent 360deg
-    );
-
-    animation: glowingBorderRotate 4s linear infinite;
-}
-
-/* MÁSCARA INTERNA E BRILHO */
-.doubles-panel::after {
-    content: "";
-    position: absolute;
-    inset: 1.5px;
-    z-index: -1;
-    pointer-events: none;
-
-    background: var(--panel, #090b0b);
-    border-radius: inherit;
-}
-
-/* ANIMAÇÃO CIRCULAR */
-@keyframes glowingBorderRotate {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-/* BRILHO EXTERNO DIFUSO */
-.doubles-panel {
-    box-shadow:
-        0 0 10px rgba(255, 151, 0, 0.08),
-        0 0 22px rgba(255, 151, 0, 0.05);
-}
-
-/* GARANTE QUE O CONTEÚDO FIQUE ACIMA DO EFEITO */
-.doubles-panel > * {
-    position: relative;
-    z-index: 1;
-}
-
-/* ACESSIBILIDADE */
-@media (prefers-reduced-motion: reduce) {
-    .doubles-panel::before {
-        animation: none;
-    }
-}/* ==========================================
-   GOPLAY — ALÇA LATERAL DO IFRAME
-========================================== */
-
-.iframe-stage {
-    position: relative;
-    display: flex;
-    align-items: stretch;
-    gap: 2px;
-    width: 100%;
-    min-width: 0;
-    z-index: 5;
-
-    transition: transform 0.08s ease-out;
-}
-
-.iframe-stage .iframe-container {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
-    margin: 0;
-}
-
-.iframe-drag-handle {
-    flex: 0 0 24px;
-    width: 24px;
-    min-width: 24px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    padding: 0;
-    margin: 0;
-
-    background: transparent;
-    border: none;
-    border-radius: 0;
-
-    color: #ffffff;
-
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-
-    position: relative;
-    z-index: 10;
-}
-
-
-
-.iframe-drag-handle:active,
-.iframe-drag-handle.dragging {
-    cursor: grabbing;
-}
-
-.drag-label {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-
-    color: #ffffff;
-
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 1px;
-
-    white-space: nowrap;
-    opacity: 0.95;
-}
-
-/* CELULAR */
-
-@media (max-width: 600px) {
-
-    .iframe-stage {
-        gap: 1px;
-    }
-
-    .iframe-drag-handle {
-        flex-basis: 21px;
-        width: 21px;
-        min-width: 21px;
-    }
-
-    .drag-label {
-        font-size: 15px;
-        letter-spacing: 0.7px;
-    }
-}/* ==========================================
-   GOPLAY — ALÇA EXTERNA DO IFRAME
-========================================== */
+/* =====================================================
+   14. ALÇA LATERAL DO IFRAME
+===================================================== */
 
 .iframe-stage {
     position: relative;
     display: block;
     width: 100%;
     min-width: 0;
+    padding-right: 28px;
     z-index: 5;
 }
 
@@ -1424,15 +1468,13 @@ input:focus-visible {
     margin: 0;
 }
 
-/* FAIXA FORA DA BORDA DIREITA */
-
 .iframe-drag-handle {
     position: absolute;
-
-    left: calc(100% + 4px);
     top: 0;
+    right: 0;
+    z-index: 20;
 
-    width: 25px;
+    width: 26px;
     height: 100%;
     min-height: 100px;
 
@@ -1443,17 +1485,25 @@ input:focus-visible {
     padding: 0;
     margin: 0;
 
-    background: transparent;
     border: none;
-
+    border-radius: 0;
+    background: transparent;
     color: #ffffff;
 
     cursor: grab;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
 
-    z-index: 20;
+.iframe-drag-handle::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: -10px;
+    bottom: 0;
+    left: -10px;
 }
 
 .iframe-drag-handle:active,
@@ -1462,31 +1512,20 @@ input:focus-visible {
 }
 
 .drag-label {
+    position: relative;
     writing-mode: vertical-rl;
     transform: rotate(180deg);
-
     color: #ffffff;
     font-size: 16px;
     font-weight: 600;
     letter-spacing: 1px;
-
     white-space: nowrap;
 }
 
-/* CELULAR */
 
-@media (max-width: 600px) {
-    .iframe-drag-handle {
-        width: 21px;
-        left: calc(100% + 2px);
-    }
-
-    .drag-label {
-        font-size: 11px;
-    }
-}/* ==========================================
-   HORÁRIOS PROGRAMADOS / ENCERRADOS
-========================================== */
+/* =====================================================
+   15. HORÁRIOS PROGRAMADOS
+===================================================== */
 
 .horarios-panel {
     margin-top: 6px;
@@ -1498,278 +1537,8 @@ input:focus-visible {
     gap: 14px;
 }
 
-.hr-divider {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 30px 0 22px;
-}
 
-.hr-divider::before,
-.hr-divider::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #3a4540);
-}
-
-.hr-divider::after {
-    background: linear-gradient(270deg, transparent, #3a4540);
-}
-
-.hr-divider span {
-    padding: 8px 22px;
-    border: 1px solid #3a4540;
-    border-radius: 999px;
-    background: #141a17;
-    color: #f1f5f2;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 2px;
-    box-shadow: 0 4px 14px #0006;
-}
-
-/* CARTÃO VERDE (PADRÃO) */
-
-.hr-card {
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 14px;
-    padding: 16px 18px;
-    border: 1px solid #0f5a3f;
-    border-radius: 18px;
-    background: linear-gradient(145deg, #0a1f17, #08120d);
-    box-shadow: 0 0 16px #13c98510, inset 0 0 18px #13c9850a;
-    animation: appear .4s ease;
-}
-
-.hr-icon {
-    width: 52px;
-    height: 52px;
-    display: grid;
-    place-items: center;
-    border-radius: 14px;
-    background: #0b2a1e;
-    color: #1fe08f;
-}
-
-.hr-main {
-    min-width: 0;
-}
-
-.hr-time {
-    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: .3px;
-    color: #1fe08f;
-    text-shadow: 0 0 10px #1fe08f40;
-    white-space: nowrap;
-}
-
-.hr-history {
-    margin-top: 6px;
-    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
-    font-size: 13px;
-    color: #7d8a83;
-    line-height: 1.5;
-}
-
-.hr-history b {
-    font-weight: 700;
-    color: #e8efe9;
-}
-
-.hr-tags {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
-}
-
-.hr-tag {
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    white-space: nowrap;
-}
-
-.hr-tag-ok {
-    border: 1px solid #167a54;
-    background: #0b2a1e;
-    color: #1fe08f;
-}
-
-.hr-tag-gray {
-    background: #063b2b;
-    border: 1px solid #19c987;
-    color: #19c987;
-}
-/* CARTÃO LARANJA (DESTAQUE ALEATÓRIO) */
-
-.hr-card.hot {
-    border-color: #c25a10;
-    background: linear-gradient(145deg, #2a1206, #150a05);
-    box-shadow:
-        0 0 22px #ff7a0033,
-        0 0 44px #ff7a001a,
-        inset 0 0 22px #ff7a0014;
-}
-
-.hr-card.hot .hr-icon {
-    background: #3a1a08;
-    color: #ff6a1a;
-    box-shadow: 0 0 18px #ff6a1a55;
-}
-
-.hr-card.hot .hr-time {
-    color: #ffb020;
-    text-shadow: 0 0 10px #ffb02055;
-}
-
-.hr-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-    padding: 4px 10px;
-    border: 1px solid #a3252b;
-    border-radius: 6px;
-    background: #4a0f12;
-    color: #ffd3cf;
-    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-}
-
-.hr-card.hot .hr-history {
-    color: #b98a4a;
-}
-
-.hr-card.hot .hr-history b {
-    color: #ffb020;
-}
-
-.hr-card.hot .hr-tag-ok,
-.hr-card.hot .hr-tag-gray {
-    border-color: #c2410c;
-    background: #3a1308;
-    color: #ffb020;
-}
-
-.hr-note {
-    margin-top: 22px;
-    color: #758078;
-    font-size: 12px;
-    text-align: center;
-    line-height: 1.6;
-}
-
-.hr-empty {
-    padding: 18px;
-    border: 1px dashed #2c3631;
-    border-radius: 16px;
-    color: #758078;
-    font-size: 12px;
-    text-align: center;
-}
-
-@media (max-width: 480px) {
-    .hr-card {
-        grid-template-columns: 44px minmax(0, 1fr) auto;
-        gap: 10px;
-        padding: 14px 12px;
-    }
-
-    .hr-icon {
-        width: 44px;
-        height: 44px;
-    }
-
-    .hr-time {
-        font-size: 18px;
-    }
-
-    .hr-history {
-        font-size: 11px;
-    }
-
-    .hr-tag {
-        padding: 6px 10px;
-        font-size: 10px;
-    }
-
-    .hr-label {
-        font-size: 9px;
-        letter-spacing: 1px;
-    }
-}/* ==========================================
-   BLOQUEIO DOS PRÓXIMOS HORÁRIOS
-========================================== */
-
-.hr-proximos {
-    position: relative;
-}
-
-.hr-conteudo {
-    transition: filter .4s ease, opacity .4s ease;
-}
-
-.hr-proximos.bloqueado .hr-conteudo {
-    filter: blur(9px);
-    opacity: .65;
-    pointer-events: none;
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-.hr-bloqueio-aviso {
-    display: none;
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 16px;
-    text-align: center;
-}
-
-.hr-proximos.bloqueado .hr-bloqueio-aviso {
-    display: flex;
-}
-
-.hr-cadeado {
-    font-size: 30px;
-}
-
-.hr-bloqueio-aviso strong {
-    padding: 8px 18px;
-    border: 1px solid #3a4540;
-    border-radius: 999px;
-    background: #141a17;
-    color: #f1f5f2;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 2px;
-    box-shadow: 0 4px 14px #0008;
-}
-
-.hr-bloqueio-aviso small {
-    max-width: 280px;
-    color: #c4cdc8;
-    font-size: 12px;
-    line-height: 1.5;
-    text-shadow: 0 1px 6px #000;
-}/* ==========================================
-   CABEÇALHO DOS HORÁRIOS (DADOS + RELÓGIO)
-========================================== */
+/* CABEÇALHO DOS HORÁRIOS */
 
 .hr-topo {
     display: flex;
@@ -1800,7 +1569,8 @@ input:focus-visible {
     font-weight: 600;
 }
 
-/* DADOS FEITOS SÓ COM CSS */
+
+/* DADOS DECORATIVOS */
 
 .hr-dados {
     position: relative;
@@ -1815,13 +1585,14 @@ input:focus-visible {
     height: 30px;
     border-radius: 8px;
     background-color: #f4f1ea;
-    box-shadow: 0 3px 8px #0009, inset 0 -2px 0 #0002;
+    box-shadow:
+        0 3px 8px #0009,
+        inset 0 -2px 0 #0002;
 }
 
-/* dado 3 */
 .hr-dado.d-a {
-    left: 2px;
     top: 6px;
+    left: 2px;
     transform: rotate(-12deg);
     background-image:
         radial-gradient(circle at 25% 25%, #17171a 2.4px, transparent 2.9px),
@@ -1829,10 +1600,9 @@ input:focus-visible {
         radial-gradient(circle at 75% 75%, #17171a 2.4px, transparent 2.9px);
 }
 
-/* dado 4 */
 .hr-dado.d-b {
-    left: 36px;
     top: 0;
+    left: 36px;
     transform: rotate(12deg);
     background-image:
         radial-gradient(circle at 25% 25%, #17171a 2.4px, transparent 2.9px),
@@ -1841,10 +1611,9 @@ input:focus-visible {
         radial-gradient(circle at 75% 75%, #17171a 2.4px, transparent 2.9px);
 }
 
-/* dado 5 */
 .hr-dado.d-c {
-    left: 19px;
     top: 29px;
+    left: 19px;
     transform: rotate(-4deg);
     background-image:
         radial-gradient(circle at 25% 25%, #17171a 2.4px, transparent 2.9px),
@@ -1854,7 +1623,8 @@ input:focus-visible {
         radial-gradient(circle at 75% 75%, #17171a 2.4px, transparent 2.9px);
 }
 
-/* LADO DIREITO: RELÓGIO + AJUDA */
+
+/* RELÓGIO E AJUDA */
 
 .hr-topo-direita {
     display: flex;
@@ -1915,86 +1685,289 @@ input:focus-visible {
     display: block;
 }
 
-@media (max-width: 480px) {
-    .hr-topo {
-        gap: 10px;
-    }
 
-    .hr-topo-texto h2 {
-        font-size: 16px;
-    }
+/* DIVISÓRIA */
 
-    .hr-topo-texto span {
-        font-size: 11px;
-    }
-
-    .hr-topo-direita {
-        flex-direction: column-reverse;
-        align-items: flex-end;
-        gap: 6px;
-    }
-
-    .hr-relogio {
-        padding: 5px 9px;
-        font-size: 10px;
-    }
-
-    .hr-ajuda {
-        width: 32px;
-        height: 32px;
-        font-size: 15px;
-    }
+.hr-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 30px 0 22px;
 }
-/* ÁREA DE TOQUE MAIOR NA ALÇA (invisível) */
 
-.iframe-drag-handle::before {
+.hr-divider::before,
+.hr-divider::after {
     content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #3a4540);
+}
+
+.hr-divider::after {
+    background: linear-gradient(270deg, transparent, #3a4540);
+}
+
+.hr-divider span {
+    padding: 8px 22px;
+    border: 1px solid #3a4540;
+    border-radius: 999px;
+    background: #141a17;
+    color: #f1f5f2;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 14px #0006;
+}
+
+
+/* CARTÕES DE HORÁRIOS */
+
+.hr-card {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid #0f5a3f;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #0a1f17, #08120d);
+    box-shadow:
+        0 0 16px #13c98510,
+        inset 0 0 18px #13c9850a;
+    animation: appear .4s ease;
+}
+
+.hr-icon {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: #0b2a1e;
+    color: #1fe08f;
+}
+
+.hr-main {
+    min-width: 0;
+}
+
+.hr-time {
+    color: #1fe08f;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: .3px;
+    text-shadow: 0 0 10px #1fe08f40;
+    white-space: nowrap;
+}
+
+.hr-history {
+    margin-top: 6px;
+    color: #7d8a83;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.hr-history b {
+    color: #e8efe9;
+    font-weight: 700;
+}
+
+.hr-tags {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.hr-tag {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
+.hr-tag-ok {
+    border: 1px solid #167a54;
+    background: #0b2a1e;
+    color: #1fe08f;
+}
+
+.hr-tag-gray {
+    border: 1px solid #19c987;
+    background: #063b2b;
+    color: #19c987;
+}
+
+
+/* DESTAQUE LARANJA */
+
+.hr-card.hot {
+    border-color: #c25a10;
+    background: linear-gradient(145deg, #2a1206, #150a05);
+    box-shadow:
+        0 0 22px #ff7a0033,
+        0 0 44px #ff7a001a,
+        inset 0 0 22px #ff7a0014;
+}
+
+.hr-card.hot .hr-icon {
+    background: #3a1a08;
+    color: #ff6a1a;
+    box-shadow: 0 0 18px #ff6a1a55;
+}
+
+.hr-card.hot .hr-time {
+    color: #ffb020;
+    text-shadow: 0 0 10px #ffb02055;
+}
+
+.hr-card.hot .hr-history {
+    color: #b98a4a;
+}
+
+.hr-card.hot .hr-history b {
+    color: #ffb020;
+}
+
+.hr-card.hot .hr-tag-ok,
+.hr-card.hot .hr-tag-gray {
+    border-color: #c2410c;
+    background: #3a1308;
+    color: #ffb020;
+}
+
+
+/* ETIQUETA ESPECIAL */
+
+.hr-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    margin-top: 8px;
+    border: 1px solid #a3252b;
+    border-radius: 6px;
+    background: #4a0f12;
+    color: #ffd3cf;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.hr-note {
+    margin-top: 22px;
+    color: #758078;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.hr-empty {
+    padding: 18px;
+    border: 1px dashed #2c3631;
+    border-radius: 16px;
+    color: #758078;
+    font-size: 12px;
+    text-align: center;
+}
+
+
+/* BLOQUEIO DOS HORÁRIOS */
+
+.hr-proximos {
+    position: relative;
+}
+
+.hr-conteudo {
+    transition: filter .4s ease, opacity .4s ease;
+}
+
+.hr-proximos.bloqueado .hr-conteudo {
+    filter: blur(9px);
+    opacity: .65;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.hr-bloqueio-aviso {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -10px;
-    right: -10px;
+    inset: 0;
+    z-index: 5;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    text-align: center;
 }
 
-.iframe-drag-handle {
-    touch-action: none;
-    -webkit-tap-highlight-color: transparent;
-}/* ALÇA DENTRO DO PALCO (não sai mais da tela) */
-
-.iframe-stage {
-    padding-right: 28px;
+.hr-proximos.bloqueado .hr-bloqueio-aviso {
+    display: flex;
 }
 
-.iframe-drag-handle {
-    left: auto;
-    right: 0;
-    width: 26px;
+.hr-cadeado {
+    font-size: 30px;
 }
 
-@media (max-width: 600px) {
-    .iframe-stage {
-        padding-right: 26px;
-    }
-
-    .iframe-drag-handle {
-        left: auto;
-        right: 0;
-        width: 24px;
-    }
+.hr-bloqueio-aviso strong {
+    padding: 8px 18px;
+    border: 1px solid #3a4540;
+    border-radius: 999px;
+    background: #141a17;
+    color: #f1f5f2;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 14px #0008;
 }
-/* ==========================================
-   GO PLAY — GESTÃO QIA
-   CONTROLE FINANCEIRO PESSOAL
-========================================== */
+
+.hr-bloqueio-aviso small {
+    max-width: 280px;
+    color: #c4cdc8;
+    font-size: 12px;
+    line-height: 1.5;
+    text-shadow: 0 1px 6px #000;
+}
+
+
+/* =====================================================
+   16. RODAPÉ
+===================================================== */
+
+footer {
+    padding: 25px 10px 8px;
+    color: #647068;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-align: center;
+}
+
+footer span {
+    color: var(--green);
+}
+
+
+/* =====================================================
+   17. GESTÃO QIA — ESTRUTURA PRINCIPAL
+===================================================== */
 
 .qia-launcher {
     position: fixed;
     right: 24px;
     bottom: 24px;
     z-index: 9998;
+    padding: 14px 20px;
     border: 1px solid #5940ed;
     border-radius: 14px;
-    padding: 14px 20px;
     background: #17132e;
     color: #fff;
     font-weight: 700;
@@ -2028,21 +2001,30 @@ input:focus-visible {
     height: 100%;
     overflow-y: auto;
     padding: 28px;
-    color: #f1f5f2;
-    background: #030906;
     border-left: 1px solid #242f29;
+    background: #030906;
+    color: #f1f5f2;
     animation: qiaEnter .25s ease;
 }
 
 @keyframes qiaEnter {
-    from { transform: translateX(35px); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
+    from {
+        transform: translateX(35px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
 }
+
+
+/* CABEÇALHO QIA */
 
 .qia-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: 15px;
     margin-bottom: 28px;
 }
@@ -2070,6 +2052,9 @@ input:focus-visible {
     cursor: pointer;
 }
 
+
+/* CARTÕES DE INDICADORES */
+
 .qia-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2087,22 +2072,25 @@ input:focus-visible {
 
 .qia-card span {
     display: block;
+    margin-bottom: 12px;
     color: #84918a;
     font-size: 12px;
-    margin-bottom: 12px;
 }
 
 .qia-card strong {
     display: block;
-    font-size: 23px;
     overflow-wrap: anywhere;
+    font-size: 23px;
 }
 
 .qia-card small {
     display: block;
-    color: #84918a;
     margin-top: 8px;
+    color: #84918a;
 }
+
+
+/* SEÇÕES */
 
 .qia-section {
     padding: 21px;
@@ -2116,6 +2104,9 @@ input:focus-visible {
     margin: 0 0 18px;
     font-size: 16px;
 }
+
+
+/* FORMULÁRIOS */
 
 .qia-form-grid {
     display: grid;
@@ -2153,6 +2144,9 @@ input:focus-visible {
     border-color: #5940ed;
 }
 
+
+/* BOTÕES QIA */
+
 .qia-actions {
     display: flex;
     flex-wrap: wrap;
@@ -2188,6 +2182,9 @@ input:focus-visible {
     color: #ffaaaa;
 }
 
+
+/* PROGRESSO */
+
 .qia-progress {
     width: 100%;
     height: 9px;
@@ -2198,12 +2195,17 @@ input:focus-visible {
 }
 
 .qia-progress div {
-    height: 100%;
     width: 0;
+    height: 100%;
     border-radius: inherit;
     background: #5940ed;
     transition: width .3s;
 }
+
+
+/* =====================================================
+   18. GESTÃO QIA — GRÁFICO
+===================================================== */
 
 .qia-chart {
     width: 100%;
@@ -2226,6 +2228,11 @@ input:focus-visible {
     font-size: 13px;
 }
 
+
+/* =====================================================
+   19. GESTÃO QIA — TABELA
+===================================================== */
+
 .qia-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -2234,8 +2241,8 @@ input:focus-visible {
 .qia-table {
     width: 100%;
     border-collapse: collapse;
-    white-space: nowrap;
     font-size: 13px;
+    white-space: nowrap;
 }
 
 .qia-table th,
@@ -2278,6 +2285,11 @@ input:focus-visible {
     cursor: pointer;
 }
 
+
+/* =====================================================
+   20. GESTÃO QIA — NOTIFICAÇÕES
+===================================================== */
+
 .qia-notice {
     position: fixed;
     right: 24px;
@@ -2301,52 +2313,10 @@ input:focus-visible {
     transform: translateY(0);
 }
 
-.qia-hidden {
-    display: none !important;
-}
 
-@media (max-width: 850px) {
-    .qia-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .qia-form-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 520px) {
-    .qia-panel {
-        padding: 18px 13px;
-    }
-
-    .qia-grid {
-        gap: 9px;
-    }
-
-    .qia-card {
-        padding: 14px;
-    }
-
-    .qia-card strong {
-        font-size: 19px;
-    }
-
-    .qia-form-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .qia-section {
-        padding: 15px;
-    }
-
-    .qia-launcher {
-        right: 14px;
-        bottom: 14px;
-    }
-}
-
-/* MODAL QIA */
+/* =====================================================
+   21. GESTÃO QIA — MODAL DE CONFIRMAÇÃO
+===================================================== */
 
 .qia-confirm-overlay {
     position: fixed;
@@ -2373,9 +2343,9 @@ input:focus-visible {
 }
 
 .qia-confirm-icon {
-    display: grid;
     width: 43px;
     height: 43px;
+    display: grid;
     place-items: center;
     border-radius: 12px;
     background: #261d38;
@@ -2421,10 +2391,603 @@ input:focus-visible {
 
 @keyframes qiaModalFade {
     from { opacity: 0; }
-    to { opacity: 1; }
+    to   { opacity: 1; }
 }
 
 @keyframes qiaModalEnter {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* =====================================================
+   22. TABLETS — ATÉ 1050PX
+===================================================== */
+
+@media (max-width: 1050px) {
+    body {
+        padding: 22px 16px;
+    }
+
+    .container {
+        max-width: 850px;
+    }
+
+    .analysis-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .panel {
+        padding: 27px;
+    }
+
+    .iframe-container {
+        height: 730px;
+    }
+}
+
+
+/* =====================================================
+   23. TABLETS E QIA — ATÉ 850PX
+===================================================== */
+
+@media (max-width: 850px) {
+    .qia-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .qia-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+
+/* =====================================================
+   24. CELULARES — ATÉ 600PX
+===================================================== */
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 10px 7px;
+    }
+
+    .header {
+        gap: 12px;
+        padding: 12px 4px 25px;
+    }
+
+    .logo {
+        width: 58px;
+        height: 58px;
+        border-radius: 19px;
+    }
+
+    .logo-symbol {
+        width: 37px;
+        height: 37px;
+    }
+
+    .logo-symbol img {
+        width: 30px;
+        height: 30px;
+    }
+
+    .brand h1 {
+        font-size: 17px;
+    }
+
+    .brand span {
+        font-size: 10px;
+    }
+
+    .sparkle {
+        font-size: 22px;
+    }
+
+    .access-message {
+        gap: 10px;
+        padding: 13px;
+        margin-bottom: 17px;
+    }
+
+    .access-message strong {
+        font-size: 10px;
+    }
+
+    .access-message p {
+        font-size: 11px;
+    }
+
+    .panel {
+        padding: 22px 17px;
+        margin-bottom: 17px;
+        border-radius: 25px;
+    }
+
+    .panel-heading h2 {
+        font-size: 17px;
+    }
+
+    .eyebrow {
+        font-size: 9px;
+    }
+
+    .section-header h2 {
+        font-size: 16px;
+    }
+
+    .section-header span {
+        font-size: 10px;
+    }
+
+    .warning {
+        gap: 12px;
+        padding: 18px 15px;
+        margin-bottom: 28px;
+        border-radius: 20px;
+    }
+
+    .warning-icon {
+        font-size: 23px;
+    }
+
+    .warning p {
+        font-size: 13px;
+    }
+
+    .color-results {
+        gap: 9px;
+        margin-bottom: 28px;
+    }
+
+    .color-card {
+        height: 145px;
+        gap: 16px;
+        border-radius: 20px;
+    }
+
+    .color-card strong {
+        font-size: 24px;
+    }
+
+    .color-card strong small {
+        font-size: 14px;
+    }
+
+    .color-card span {
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
+
+    .tie {
+        width: 120px;
+        height: 120px;
+    }
+
+    .main-button {
+        min-height: 70px;
+        gap: 10px;
+        border-radius: 19px;
+        font-size: 13px;
+        letter-spacing: 2px;
+    }
+
+    .main-button span {
+        font-size: 24px;
+    }
+
+    .responsibility {
+        gap: 12px;
+        padding: 17px 12px;
+        border-radius: 19px;
+    }
+
+    .age {
+        width: 39px;
+        height: 39px;
+        font-size: 12px;
+    }
+
+    .responsibility p {
+        font-size: 12px;
+    }
+
+    .responsibility strong {
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
+
+    .dice-area {
+        gap: 23px 12px;
+        padding: 5px 0 30px;
+    }
+
+    .dice {
+        width: 68px;
+        height: 68px;
+        border-radius: 16px;
+    }
+
+    .dot {
+        width: 9px;
+        height: 9px;
+    }
+
+    .d1 {
+        top: 11px;
+        left: 11px;
+    }
+
+    .d2 {
+        top: 11px;
+        right: 11px;
+    }
+
+    .d4 {
+        bottom: 11px;
+        left: 11px;
+    }
+
+    .d5 {
+        right: 11px;
+        bottom: 11px;
+    }
+
+    .d6 {
+        left: 11px;
+    }
+
+    .dice[data-dice="5"] .d3 {
+        left: 11px;
+    }
+
+    .dice[data-dice="5"] .d6 {
+        right: 11px;
+    }
+
+    .browser-panel {
+        padding: 19px 14px;
+        border-radius: 22px;
+    }
+
+    .browser-heading h2 {
+        font-size: 17px;
+    }
+
+    .browser-heading div > span:last-child {
+        font-size: 9px;
+    }
+
+    .url-form input {
+        height: 48px;
+        padding: 0 11px;
+        font-size: 12px;
+    }
+
+    .url-form button {
+        width: 75px;
+        font-size: 10px;
+    }
+
+    .iframe-container {
+        height: 720px;
+        border-radius: 12px;
+    }
+
+    #siteFrame {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .browser-note {
+        font-size: 10px;
+    }
+
+    .iframe-stage {
+        padding-right: 26px;
+    }
+
+    .iframe-drag-handle {
+        right: 0;
+        width: 24px;
+    }
+
+    .drag-label {
+        font-size: 11px;
+        letter-spacing: .7px;
+    }
+
+    .hr-topo {
+        gap: 10px;
+    }
+
+    .hr-topo-texto h2 {
+        font-size: 16px;
+    }
+
+    .hr-topo-texto span {
+        font-size: 11px;
+    }
+
+    .hr-topo-direita {
+        flex-direction: column-reverse;
+        align-items: flex-end;
+        gap: 6px;
+    }
+
+    .hr-relogio {
+        padding: 5px 9px;
+        font-size: 10px;
+    }
+
+    .hr-ajuda {
+        width: 32px;
+        height: 32px;
+        font-size: 15px;
+    }
+
+    .hr-card {
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 14px 12px;
+    }
+
+    .hr-icon {
+        width: 44px;
+        height: 44px;
+    }
+
+    .hr-time {
+        font-size: 18px;
+    }
+
+    .hr-history {
+        font-size: 11px;
+    }
+
+    .hr-tag {
+        padding: 6px 10px;
+        font-size: 10px;
+    }
+
+    .hr-label {
+        font-size: 9px;
+        letter-spacing: 1px;
+    }
+
+    footer {
+        font-size: 9px;
+    }
+}
+
+
+/* =====================================================
+   25. GESTÃO QIA — CELULARES
+===================================================== */
+
+@media (max-width: 520px) {
+    .qia-panel {
+        padding: 18px 13px;
+    }
+
+    .qia-grid {
+        gap: 9px;
+    }
+
+    .qia-card {
+        padding: 14px;
+    }
+
+    .qia-card strong {
+        font-size: 19px;
+    }
+
+    .qia-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .qia-section {
+        padding: 15px;
+    }
+
+    .qia-launcher {
+        right: 14px;
+        bottom: 14px;
+    }
+}
+
+
+/* =====================================================
+   26. HORÁRIOS — CELULARES PEQUENOS
+===================================================== */
+
+@media (max-width: 480px) {
+    .hr-card {
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 14px 12px;
+    }
+
+    .hr-icon {
+        width: 44px;
+        height: 44px;
+    }
+
+    .hr-time {
+        font-size: 18px;
+    }
+
+    .hr-history {
+        font-size: 11px;
+    }
+
+    .hr-tag {
+        padding: 6px 10px;
+        font-size: 10px;
+    }
+
+    .hr-label {
+        font-size: 9px;
+        letter-spacing: 1px;
+    }
+
+    .hr-topo {
+        gap: 10px;
+    }
+
+    .hr-topo-texto h2 {
+        font-size: 16px;
+    }
+
+    .hr-topo-texto span {
+        font-size: 11px;
+    }
+
+    .hr-topo-direita {
+        flex-direction: column-reverse;
+        align-items: flex-end;
+        gap: 6px;
+    }
+
+    .hr-relogio {
+        padding: 5px 9px;
+        font-size: 10px;
+    }
+
+    .hr-ajuda {
+        width: 32px;
+        height: 32px;
+        font-size: 15px;
+    }
+}
+
+
+/* =====================================================
+   27. CELULARES MUITO PEQUENOS
+===================================================== */
+
+@media (max-width: 360px) {
+    .tie {
+        width: 105px;
+        height: 105px;
+    }
+
+    .color-card {
+        height: 130px;
+    }
+
+    .panel {
+        padding: 19px 13px;
+    }
+
+    .iframe-container {
+        height: 680px;
+    }
+}
+
+
+/* =====================================================
+   28. ACESSIBILIDADE E MOVIMENTOS
+===================================================== */
+
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+
+    .doubles-panel::before {
+        animation: none;
+    }
+}
+/* =====================================================
+   CORREÇÃO: ALINHAMENTO DOS PAINÉIS (EVITAR VÃO VAZIO)
+   ===================================================== */
+
+/* Faz os painéis distribuírem o conteúdo verticalmente */
+.analysis-grid > .panel {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Aviso de responsabilidade (18+) sempre colado no fundo */
+.analysis-grid > .panel > .responsibility {
+    margin-top: auto;
+}
+
+/* O botão de gerar análise dos duplos fica no final do conteúdo,
+   deixando o espaço vazio (se houver) ir para o meio */
+.doubles-panel #doublesButton {
+    margin-top: 10px; 
+    /* Se você quiser que o botão desça até o final em vez do aviso, 
+       troque o margin-top acima por margin-top: auto; e remova o auto do responsibility acima */
+}.analysis-grid > .panel {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Empurra todo o conteúdo (dados + botão) para o centro */
+.doubles-panel .dice-area {
+    margin-top: auto;
+}
+
+.doubles-panel #doublesButton {
+    margin-bottom: auto;
+}
+/* =====================================================
+   SCANNER VISUAL DO PAINEL DE CORES
+===================================================== */
+
+.color-panel {
+    position: relative;
+    overflow: hidden;
+}
+
+.color-panel.scanning::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 6;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #e9c66c 15%,
+        #fff2c2 50%,
+        #e9c66c 85%,
+        transparent
+    );
+    box-shadow:
+        0 0 4px #e9c66c,
+        0 0 9px #e9c66c55;
+    pointer-events: none;
+    
+    /* Dura o tempo do áudio e roda apenas 1 vez */
+    animation: caScannerSweepColors var(--scan-duration, 7s) linear 1;
+}
+
+@keyframes caScannerSweepColors {
+    0% { top: 0; opacity: 0; }
+    10%, 90% { opacity: 1; }
+    100% { top: calc(100% - 2px); opacity: 0; }
 }
