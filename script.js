@@ -193,6 +193,36 @@ function sleep(ms) {
 }
 
 /* ==========================================
+   RESET AUTOMÁTICO (APÓS 10 SEGUNDOS)
+========================================== */
+function resetAnalysisAfterDelay() {
+    setTimeout(() => {
+        // 1. Reseta o Painel de Cores
+        if (playerPercent) playerPercent.innerHTML = "--<small>%</small>";
+        if (tiePercent) tiePercent.innerHTML = "--<small>%</small>";
+        if (bankerPercent) bankerPercent.innerHTML = "--<small>%</small>";
+        
+        colorSummary?.classList.add("hidden");
+        
+        document.querySelectorAll(".color-card").forEach(card => {
+            card.classList.remove("highest-percent", "updated");
+            card.style.setProperty("--percent", "0%");
+        });
+        
+        document.querySelectorAll(".ca-card-fill").forEach(fill => {
+            fill.style.setProperty("--percent", "0%");
+        });
+        
+        applyMultiplier(null);
+
+        // 2. Reseta o Painel de Duplos
+        resetDice();
+        doublesSummary?.classList.add("hidden");
+
+    }, 10000); // 10.000 ms = 10 segundos
+}
+
+/* ==========================================
    ÁUDIO
 ========================================== */
 
@@ -491,6 +521,10 @@ async function generateColorDemo() {
         await sleep(1400);
 
         showColorSummary(values);
+
+        // NOVO: Agenda o reset para daqui a 10 segundos
+        resetAnalysisAfterDelay(); 
+
     } catch (error) {
         console.error("Erro nas cores:", error);
     } finally {
@@ -504,6 +538,7 @@ async function generateColorDemo() {
 }
 
 colorButton?.addEventListener("click", generateColorDemo);
+
 /* ==========================================
    DADOS - ESTADO INICIAL (RESTAURADO)
 ========================================== */
@@ -604,7 +639,6 @@ async function generateDoublesDemo() {
         });
 
         // O áudio acabou! Adiciona a classe "scanned" para matar o scanner 
-        // (mesmo que ele já tenha terminado de descer, isso evita que ele pisque)
         if (diceArea) {
             diceArea.classList.add("scanned");
         }
@@ -614,6 +648,10 @@ async function generateDoublesDemo() {
 
         await sleep(2600);
         doublesSummary.classList.remove("hidden");
+
+        // NOVO: Agenda o reset para daqui a 10 segundos
+        resetAnalysisAfterDelay();
+
     } catch (error) {
         console.error("Erro na animação:", error);
     } finally {
@@ -630,6 +668,7 @@ async function generateDoublesDemo() {
 }
 
 doublesButton?.addEventListener("click", generateDoublesDemo);
+
 /* ==========================================
    CENTRAL DE NAVEGAÇÃO / IFRAME
 ========================================== */
