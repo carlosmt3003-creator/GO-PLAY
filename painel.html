@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#030906">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
 
     <title>GO PLAY | Painel de Análises</title>
 
@@ -24,365 +26,661 @@
 
 <body>
 
-<main class="container">
+    <!-- Tela de carregamento da instalação -->
+    <div
+        id="installLoading"
+        class="install-loading"
+        hidden
+        aria-live="polite"
+        aria-busy="true"
+    >
+        <div class="install-loading-card">
+            <div class="install-loading-logo">G</div>
 
-    <header class="header">
-        <div class="logo">
-            <span class="logo-symbol">
-                <img src="img/claude.png" alt="GO PLAY">
-            </span>
-        </div>
+            <strong id="installLoadingTitle">
+                Preparando seu aplicativo...
+            </strong>
 
-        <div class="brand">
-            <h1>Análise Claude AI - Mega Sic Bac</h1>
-            <span>MEGA SIC V1.0</span>
-        </div>
+            <div
+                class="install-progress"
+                role="progressbar"
+                aria-label="Progresso da instalação"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+            >
+                <span id="installProgressBar"></span>
+            </div>
 
-        <div class="sparkle" aria-hidden="true">✧</div>
-    </header>
-
-    <div id="accessMessage" class="access-message">
-        <span class="access-icon">ⓘ</span>
-        <div>
-            <strong id="accessTitle">NAVEGAÇÃO NÃO INICIADA</strong>
-            <p id="accessText">Digite uma URL na Central de navegação para abrir uma página.</p>
+            <small id="installLoadingText">
+                Aguarde um momento.
+            </small>
         </div>
     </div>
 
-    <div class="analysis-grid">
+    <main class="container">
 
-        <!-- PAINEL DE CORES -->
-        <section class="panel color-panel">
+        <header class="header">
 
-            <div class="panel-heading section-header">
-                <div>
-                    <h2>
-                        <img src="img/claude.png" alt="">
-                        Análise Claude AI - Cores
-                    </h2>
-                    <span class="subheading">Opus 5.5</span>
-                </div>
+            <div class="logo">
+                <span class="logo-symbol">
+                    <img src="img/claude.png" alt="GO PLAY">
+                </span>
             </div>
 
-            <div class="warning">
-                <span class="warning-icon">ⓘ</span>
-                <p>
-                    Essa é uma ferramenta de análise baseada em resultados históricos do jogo, e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
-                </p>
-            </div>
-
-            <div class="color-results">
-
-                <div class="color-card player">
-                    <div class="ca-card-fill" id="playerFill" aria-hidden="true"></div>
-                    <div class="ca-card-content">
-                        <strong id="playerPercent">--<small>%</small></strong>
-                        <span>JOGADOR</span>
-                    </div>
-                </div>
-
-                <div class="color-card tie">
-                    <div class="ca-card-fill" id="tieFill" aria-hidden="true"></div>
-                    <div class="ca-card-content">
-                        <strong id="tiePercent">--<small>%</small></strong>
-                        <span>EMPATE</span>
-                    </div>
-                </div>
-
-                <div class="color-card banker">
-                    <div class="ca-card-fill" id="bankerFill" aria-hidden="true"></div>
-                    <div class="ca-card-content">
-                        <strong id="bankerPercent">--<small>%</small></strong>
-                        <span>BANCA</span>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="ca-multiplier" id="caMultiplierBox">
-                <div class="ca-multiplier-heading">
-                    <span>CHANCE DE MULTIPLICADOR</span>
-                    <strong id="multiplierLevel" data-state="empty">--</strong>
-                </div>
-                <div class="ca-multiplier-track" role="progressbar" aria-label="Chance de multiplicador" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="multiplierProgressbar">
-                    <div class="ca-multiplier-fill" id="multiplierProgress" data-state="empty"></div>
-                </div>
-                <span class="ca-multiplier-value" id="multiplierPercent">--%</span>
-            </div>
-
-            <button class="main-button purple-button" id="colorButton" type="button">
-                <span>ϟ</span>
-                GERAR ANÁLISE
-            </button>
-
-            <div class="summary ca-ai-card hidden" id="colorSummary">
-
-                <div class="ca-ai-header">
-                    <div class="ca-ai-badge">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="4" y="8" width="16" height="12" rx="3"/>
-                            <path d="M12 4v4"/>
-                            <path d="M9 13h.01M15 13h.01"/>
-                            <path d="M9 17h6"/>
-                            <path d="M8 4h8"/>
-                        </svg>
-                        <span>ANÁLISE DA IA</span>
-                    </div>
-                </div>
-
-                <div class="summary-result ca-ai-result" id="colorWinner">--</div>
-
-                <div class="summary-description ca-ai-description" id="colorDescription"></div>
-
-                <div class="ca-ai-details">
-                    <div class="ca-ai-detail ca2-detail-label">
-                        <span>ANÁLISE</span>
-                        <span>COM</span>
-                    </div>
-                    <div class="ca-ai-detail ca2-detail-value">
-                        <strong class="ca-g1" id="caAnalysisLevel">G1</strong>
-                        <span class="ca2-detail-mid">COM PROTEÇÃO DE</span>
-                    </div>
-                    <div class="ca-ai-detail ca2-detail-protection">
-                        <strong class="ca-protection" id="caProtectionText">EMPATE</strong>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="responsibility">
-                <div class="age">18+</div>
-                <div class="responsibility-content">
-                    <p>Ministério da Fazenda adverte: Aposta não é investimento.</p>
-                    <strong>JOGUE COM RESPONSABILIDADE.</strong>
-                </div>
-            </div>
-
-        </section>
-
-        <!-- PAINEL DE DUPLOS -->
-        <section class="panel doubles-panel">
-
-            <div class="panel-heading section-header">
-                <div>
-                    <h2>
-                        <img src="img/claude.png" alt="">
-                        Análise Claude AI - Duplos
-                    </h2>
-                    <span class="subheading">Fable 5.2</span>
-                </div>
-                <span class="panel-status">✧</span>
-            </div>
-
-            <div class="warning">
-                <span class="warning-icon">ⓘ</span>
-                <p>
-                    Essa é uma ferramenta de análise baseada em resultados históricos do jogo, e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
-                </p>
-            </div>
-
-            <div class="dice-area" id="diceArea">
-
-                <div class="dice white-dice" data-dice="0">
-                    <div class="liquid"></div>
-                    <div class="dots"><i class="dot d1"></i></div>
-                </div>
-
-                <div class="dice white-dice" data-dice="1">
-                    <div class="liquid"></div>
-                    <div class="dots">
-                        <i class="dot d2"></i>
-                        <i class="dot d4"></i>
-                    </div>
-                </div>
-
-                <div class="dice white-dice" data-dice="2">
-                    <div class="liquid"></div>
-                    <div class="dots">
-                        <i class="dot d1"></i>
-                        <i class="dot d3"></i>
-                        <i class="dot d5"></i>
-                    </div>
-                </div>
-
-                <div class="dice black-dice" data-dice="3">
-                    <div class="liquid"></div>
-                    <div class="dots">
-                        <i class="dot d1"></i>
-                        <i class="dot d2"></i>
-                        <i class="dot d4"></i>
-                        <i class="dot d5"></i>
-                    </div>
-                </div>
-
-                <div class="dice black-dice" data-dice="4">
-                    <div class="liquid"></div>
-                    <div class="dots">
-                        <i class="dot d1"></i>
-                        <i class="dot d2"></i>
-                        <i class="dot d3"></i>
-                        <i class="dot d4"></i>
-                        <i class="dot d5"></i>
-                    </div>
-                </div>
-
-                <div class="dice black-dice" data-dice="5">
-                    <div class="liquid"></div>
-                    <div class="dots">
-                        <i class="dot d1"></i>
-                        <i class="dot d2"></i>
-                        <i class="dot d3"></i>
-                        <i class="dot d4"></i>
-                        <i class="dot d5"></i>
-                        <i class="dot d6"></i>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="scanner-box hidden" id="scannerBox">
-                <div class="scanner-heading"><span id="scannerStatus"></span></div>
-                <div class="scanner-track"><div class="scanner-progress" id="scannerProgress"></div></div>
-                <div class="scanner-message" id="scannerMessage">Inicializando sistema...</div>
-            </div>
-
-            <button class="main-button orange-button" id="doublesButton" type="button">
-                <span>ϟ</span>
-                GERAR ANÁLISE DE DUPLOS
-            </button>
-
-            <div id="doublesSummary"></div>
-
-            <div class="responsibility">
-                <div class="age">18+</div>
-                <div class="responsibility-content">
-                    <p>Ministério da Fazenda adverte: Aposta não é investimento.</p>
-                    <strong>JOGUE COM RESPONSABILIDADE.</strong>
-                </div>
-            </div>
-
-        </section>
-
-    </div>
-
-    <!-- CENTRAL DE NAVEGAÇÃO -->
-    <section class="browser-panel">
-
-        <div class="browser-heading">
-            <div>
-                <span class="eyebrow">NAVEGADOR INTEGRADO</span>
-                <h2>Central de navegação</h2>
-                <span>ACESSE UMA PÁGINA EXTERNA</span>
-            </div>
-            <span class="browser-icon">↗</span>
-        </div>
-
-        <form id="urlForm" class="url-form">
-            <input type="url" id="urlInput" placeholder="https://exemplo.com" autocomplete="url" required>
-            <button type="submit">ABRIR</button>
-        </form>
-
-        <div class="iframe-stage" id="iframeStage">
-
-            <div class="iframe-container">
-
-                <div class="iframe-placeholder" id="iframePlaceholder">
-                    <span>◎</span>
-                    <p>Sua página aparecerá aqui</p>
-                    <small>Digite um endereço acima para começar.</small>
-                </div>
-
-                <iframe
-                    id="siteFrame"
-                    title="Navegador externo"
-                    loading="lazy"
-                    referrerpolicy="no-referrer"
-                    allow=""
-                ></iframe>
-
+            <div class="brand">
+                <h1>Análise Claude AI - Mega Sic Bac</h1>
+                <span>MEGA SIC V1.0</span>
             </div>
 
             <button
                 type="button"
-                class="iframe-drag-handle"
-                id="iframeDragHandle"
-                aria-label="Arraste para reposicionar o navegador"
-                title="Arraste para movimentar o painel"
+                id="installAppButton"
+                class="install-app-button"
+                aria-label="Instalar aplicativo GO PLAY"
             >
-                <span class="drag-label">— — arraste aqui — —</span>
+                <span class="install-icon">↓</span>
+                <span>INSTALAR APP</span>
             </button>
 
+            <div class="sparkle" aria-hidden="true">✧</div>
+
+        </header>
+
+        <div id="accessMessage" class="access-message">
+            <span class="access-icon">ⓘ</span>
+
+            <div>
+                <strong id="accessTitle">NAVEGAÇÃO NÃO INICIADA</strong>
+                <p id="accessText">
+                    Digite uma URL na Central de navegação para abrir uma página.
+                </p>
+            </div>
         </div>
 
-        <p class="browser-note">
-            Algumas páginas bloqueiam a exibição em iframe por questões de segurança.
-            Nesses casos, abra o endereço em uma nova aba.
-        </p>
+        <div class="analysis-grid">
 
-    </section>
+            <!-- PAINEL DE CORES -->
+            <section class="panel color-panel">
 
-    <!-- HORÁRIOS -->
-    <section class="panel horarios-panel" id="horariosPanel">
+                <div class="panel-heading section-header">
+                    <div>
+                        <h2>
+                            <img src="img/claude.png" alt="">
+                            Análise Claude AI - Cores
+                        </h2>
 
-        <div class="hr-proximos bloqueado" id="horariosBloqueio">
+                        <span class="subheading">Opus 5.5</span>
+                    </div>
+                </div>
 
-            <div class="hr-conteudo">
+                <div class="warning">
+                    <span class="warning-icon">ⓘ</span>
 
-                <div class="hr-topo">
+                    <p>
+                        Essa é uma ferramenta de análise baseada em resultados históricos do jogo, e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
+                    </p>
+                </div>
 
-                    <div class="hr-dados" aria-hidden="true">
-                        <i class="hr-dado d-a"></i>
-                        <i class="hr-dado d-b"></i>
-                        <i class="hr-dado d-c"></i>
+                <div class="color-results">
+
+                    <div class="color-card player">
+                        <div
+                            class="ca-card-fill"
+                            id="playerFill"
+                            aria-hidden="true"
+                        ></div>
+
+                        <div class="ca-card-content">
+                            <strong id="playerPercent">
+                                --<small>%</small>
+                            </strong>
+
+                            <span>JOGADOR</span>
+                        </div>
                     </div>
 
-                    <div class="hr-topo-texto">
-                        <h2>Minutos Quentes para Triplos</h2>
-                        <span>Mega Sic Bac · Analise por hora</span>
+                    <div class="color-card tie">
+                        <div
+                            class="ca-card-fill"
+                            id="tieFill"
+                            aria-hidden="true"
+                        ></div>
+
+                        <div class="ca-card-content">
+                            <strong id="tiePercent">
+                                --<small>%</small>
+                            </strong>
+
+                            <span>EMPATE</span>
+                        </div>
                     </div>
 
-                    <div class="hr-topo-direita">
-                        <span class="hr-relogio" id="relogioAtual">--:--:--</span>
-                        <button type="button" class="hr-ajuda" aria-label="Sobre os horários">
-                            ?
-                            <span class="hr-ajuda-texto">
-                                Horários calculado por resultados anteriores e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
-                            </span>
-                        </button>
+                    <div class="color-card banker">
+                        <div
+                            class="ca-card-fill"
+                            id="bankerFill"
+                            aria-hidden="true"
+                        ></div>
+
+                        <div class="ca-card-content">
+                            <strong id="bankerPercent">
+                                --<small>%</small>
+                            </strong>
+
+                            <span>BANCA</span>
+                        </div>
                     </div>
 
                 </div>
 
-                <div class="hr-list" id="proximosLista"></div>
+                <div class="ca-multiplier" id="caMultiplierBox">
 
-            </div>
+                    <div class="ca-multiplier-heading">
+                        <span>CHANCE DE MULTIPLICADOR</span>
+                        <strong id="multiplierLevel" data-state="empty">--</strong>
+                    </div>
 
-            <div class="hr-bloqueio-aviso">
-                <span class="hr-cadeado">🔒</span>
-                <strong>HORÁRIOS BLOQUEADOS</strong>
-                <small>Abra uma URL na Central de navegação para liberar.</small>
+                    <div
+                        class="ca-multiplier-track"
+                        role="progressbar"
+                        aria-label="Chance de multiplicador"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow="0"
+                        id="multiplierProgressbar"
+                    >
+                        <div
+                            class="ca-multiplier-fill"
+                            id="multiplierProgress"
+                            data-state="empty"
+                        ></div>
+                    </div>
+
+                    <span class="ca-multiplier-value" id="multiplierPercent">
+                        --%
+                    </span>
+                </div>
+
+                <button
+                    class="main-button purple-button"
+                    id="colorButton"
+                    type="button"
+                >
+                    <span>ϟ</span>
+                    GERAR ANÁLISE
+                </button>
+
+                <div
+                    class="summary ca-ai-card hidden"
+                    id="colorSummary"
+                >
+
+                    <div class="ca-ai-header">
+                        <div class="ca-ai-badge">
+
+                            <svg
+                                viewBox="0 0 24 24"
+                                width="18"
+                                height="18"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <rect x="4" y="8" width="16" height="12" rx="3"/>
+                                <path d="M12 4v4"/>
+                                <path d="M9 13h.01M15 13h.01"/>
+                                <path d="M9 17h6"/>
+                                <path d="M8 4h8"/>
+                            </svg>
+
+                            <span>ANÁLISE DA IA</span>
+                        </div>
+                    </div>
+
+                    <div
+                        class="summary-result ca-ai-result"
+                        id="colorWinner"
+                    >
+                        --
+                    </div>
+
+                    <div
+                        class="summary-description ca-ai-description"
+                        id="colorDescription"
+                    ></div>
+
+                    <div class="ca-ai-details">
+
+                        <div class="ca-ai-detail ca2-detail-label">
+                            <span>ANÁLISE</span>
+                            <span>COM</span>
+                        </div>
+
+                        <div class="ca-ai-detail ca2-detail-value">
+                            <strong class="ca-g1" id="caAnalysisLevel">
+                                G1
+                            </strong>
+
+                            <span class="ca2-detail-mid">
+                                COM PROTEÇÃO DE
+                            </span>
+                        </div>
+
+                        <div class="ca-ai-detail ca2-detail-protection">
+                            <strong
+                                class="ca-protection"
+                                id="caProtectionText"
+                            >
+                                EMPATE
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="responsibility">
+                    <div class="age">18+</div>
+
+                    <div class="responsibility-content">
+                        <p>
+                            Ministério da Fazenda adverte: Aposta não é investimento.
+                        </p>
+
+                        <strong>
+                            JOGUE COM RESPONSABILIDADE.
+                        </strong>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- PAINEL DE DUPLOS -->
+            <section class="panel doubles-panel">
+
+                <div class="panel-heading section-header">
+                    <div>
+                        <h2>
+                            <img src="img/claude.png" alt="">
+                            Análise Claude AI - Duplos
+                        </h2>
+
+                        <span class="subheading">Fable 5.2</span>
+                    </div>
+
+                    <span class="panel-status">✧</span>
+                </div>
+
+                <div class="warning">
+                    <span class="warning-icon">ⓘ</span>
+
+                    <p>
+                        Essa é uma ferramenta de análise baseada em resultados históricos do jogo, e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
+                    </p>
+                </div>
+
+                <div class="dice-area" id="diceArea">
+
+    <div class="dice-item">
+        <div class="dice white-dice" data-dice="0">
+            <div class="liquid"></div>
+
+            <div class="dots">
+                <i class="dot d1"></i>
             </div>
+        </div>
+
+        <span class="dice-percent">--%</span>
+    </div>
+
+    <div class="dice-item">
+        <div class="dice white-dice" data-dice="1">
+            <div class="liquid"></div>
+
+            <div class="dots">
+                <i class="dot d2"></i>
+                <i class="dot d4"></i>
+            </div>
+        </div>
+
+        <span class="dice-percent">--%</span>
+    </div>
+
+    <div class="dice-item">
+        <div class="dice white-dice" data-dice="2">
+            <div class="liquid"></div>
+
+            <div class="dots">
+                <i class="dot d1"></i>
+                <i class="dot d3"></i>
+                <i class="dot d5"></i>
+            </div>
+        </div>
+
+        <span class="dice-percent">--%</span>
+    </div>
+
+    <div class="dice-item">
+        <div class="dice black-dice" data-dice="3">
+            <div class="liquid"></div>
+
+            <div class="dots">
+                <i class="dot d1"></i>
+                <i class="dot d2"></i>
+                <i class="dot d4"></i>
+                <i class="dot d5"></i>
+            </div>
+        </div>
+
+        <span class="dice-percent">--%</span>
+    </div>
+
+    <div class="dice-item">
+        <div class="dice black-dice" data-dice="4">
+            <div class="liquid"></div>
+
+            <div class="dots">
+                <i class="dot d1"></i>
+                <i class="dot d2"></i>
+                <i class="dot d3"></i>
+                <i class="dot d4"></i>
+                <i class="dot d5"></i>
+            </div>
+        </div>
+
+        <span class="dice-percent">--%</span>
+    </div>
+
+    <div class="dice-item">
+        <div class="dice black-dice" data-dice="5">
+            <div class="liquid"></div>
+
+            <div class="dots">
+                <i class="dot d1"></i>
+                <i class="dot d2"></i>
+                <i class="dot d3"></i>
+                <i class="dot d4"></i>
+                <i class="dot d5"></i>
+                <i class="dot d6"></i>
+            </div>
+        </div>
+
+        <span class="dice-percent">--%</span>
+    </div>
+
+</div>
+
+                <!-- ANÁLISE DE IA DOS DUPLOS -->
+<div
+    id="doublesSummary"
+    class="doubles-ai-summary hidden"
+    aria-live="polite"
+>
+    <div class="doubles-ai-title">
+        <span class="doubles-ai-icon">✦</span>
+        <strong>ANÁLISE DE IA</strong>
+    </div>
+
+    <div class="doubles-ai-subtitle">
+        DADOS MAIS PROVÁVEIS PARA DUPLOS
+    </div>
+
+    <div
+        class="doubles-ai-results"
+        id="doublesAiResults"
+    ></div>
+
+    <div class="doubles-ai-footer">
+        <span>ANÁLISE COM</span>
+        <strong>G1</strong>
+    </div>
+</div>
+
+<!-- SCANNER DOS DUPLOS -->
+<div
+    class="scanner-box hidden"
+    id="scannerBox"
+>
+    <div class="scanner-heading">
+        <span id="scannerStatus"></span>
+    </div>
+
+    <div class="scanner-track">
+        <div
+            class="scanner-progress"
+            id="scannerProgress"
+        ></div>
+    </div>
+
+    <div
+        class="scanner-message"
+        id="scannerMessage"
+    >
+        Inicializando sistema...
+    </div>
+</div>
+
+                <button
+                    class="main-button orange-button"
+                    id="doublesButton"
+                    type="button"
+                >
+                    <span>ϟ</span>
+                    GERAR ANÁLISE DE DUPLOS
+                </button>
+
+                <div id="doublesSummary"></div>
+
+                <div class="responsibility">
+                    <div class="age">18+</div>
+
+                    <div class="responsibility-content">
+                        <p>
+                            Ministério da Fazenda adverte: Aposta não é investimento.
+                        </p>
+
+                        <strong>
+                            JOGUE COM RESPONSABILIDADE.
+                        </strong>
+                    </div>
+                </div>
+
+            </section>
 
         </div>
 
-        <div class="hr-divider"><span>ENCERRADOS</span></div>
+        <!-- CENTRAL DE NAVEGAÇÃO -->
+        <section class="browser-panel">
 
-        <div class="hr-list" id="encerradosLista"></div>
+            <div class="browser-heading">
+                <div>
+                    <span class="eyebrow">NAVEGADOR INTEGRADO</span>
 
-        <p class="hr-note">
-            ⚠ Horários calculado por resultados anteriores e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
-        </p>
+                    <h2>Central de navegação</h2>
 
-    </section>
+                    <span>ACESSE UMA PÁGINA EXTERNA</span>
+                </div>
 
-    <footer>
-        GO PLAY <span>·</span> PAINEL DE ANÁLISES
-    </footer>
+                <span class="browser-icon">↗</span>
+            </div>
 
-</main>
+            <form
+                id="urlForm"
+                class="url-form"
+            >
+                <input
+                    type="url"
+                    id="urlInput"
+                    placeholder="https://exemplo.com"
+                    autocomplete="url"
+                    required
+                >
 
-<script src="scanner-sound.js"></script>
-<script src="script.js"></script>
+                <button type="submit">
+                    ABRIR
+                </button>
+            </form>
+
+            <div
+                class="iframe-stage"
+                id="iframeStage"
+            >
+
+                <div class="iframe-container">
+
+                    <div
+                        class="iframe-placeholder"
+                        id="iframePlaceholder"
+                    >
+                        <span>◎</span>
+
+                        <p>
+                            Sua página aparecerá aqui
+                        </p>
+
+                        <small>
+                            Digite um endereço acima para começar.
+                        </small>
+                    </div>
+
+                    <iframe
+                        id="siteFrame"
+                        title="Navegador externo"
+                        loading="lazy"
+                        referrerpolicy="no-referrer"
+                        allow=""
+                    ></iframe>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="iframe-drag-handle"
+                    id="iframeDragHandle"
+                    aria-label="Arraste para reposicionar o navegador"
+                    title="Arraste para movimentar o painel"
+                >
+                    <span class="drag-label">
+                        — — arraste aqui — —
+                    </span>
+                </button>
+
+            </div>
+
+            <p class="browser-note">
+                Algumas páginas bloqueiam a exibição em iframe por questões de segurança.
+                Nesses casos, abra o endereço em uma nova aba.
+            </p>
+
+        </section>
+
+        <!-- HORÁRIOS -->
+        <section
+            class="panel horarios-panel"
+            id="horariosPanel"
+        >
+
+            <div
+                class="hr-proximos bloqueado"
+                id="horariosBloqueio"
+            >
+
+                <div class="hr-conteudo">
+
+                    <div class="hr-topo">
+
+                        <div
+                            class="hr-dados"
+                            aria-hidden="true"
+                        >
+                            <i class="hr-dado d-a"></i>
+                            <i class="hr-dado d-b"></i>
+                            <i class="hr-dado d-c"></i>
+                        </div>
+
+                        <div class="hr-topo-texto">
+                            <h2>
+                                Minutos Quentes para Triplos
+                            </h2>
+
+                            <span>
+                                Mega Sic Bac · Analise por hora
+                            </span>
+                        </div>
+
+                        <div class="hr-topo-direita">
+
+                            <span
+                                class="hr-relogio"
+                                id="relogioAtual"
+                            >
+                                --:--:--
+                            </span>
+
+                            <button
+                                type="button"
+                                class="hr-ajuda"
+                                aria-label="Sobre os horários"
+                            >
+                                ?
+
+                                <span class="hr-ajuda-texto">
+                                    Horários calculado por resultados anteriores e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
+                                </span>
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div
+                        class="hr-list"
+                        id="proximosLista"
+                    ></div>
+
+                </div>
+
+                <div class="hr-bloqueio-aviso">
+                    <span class="hr-cadeado">🔒</span>
+
+                    <strong>
+                        HORÁRIOS BLOQUEADOS
+                    </strong>
+
+                    <small>
+                        Abra uma URL na Central de navegação para liberar.
+                    </small>
+                </div>
+
+            </div>
+
+            <div class="hr-divider">
+                <span>ENCERRADOS</span>
+            </div>
+
+            <div
+                class="hr-list"
+                id="encerradosLista"
+            ></div>
+
+            <p class="hr-note">
+                ⚠ Horários calculado por resultados anteriores e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
+            </p>
+
+        </section>
+
+        <footer>
+            GO PLAY <span>·</span> PAINEL DE ANÁLISES
+        </footer>
+
+    </main>
+
+    <script src="scanner-sound.js"></script>
+    <script src="script.js"></script>
 
 </body>
 </html>

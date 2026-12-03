@@ -1221,54 +1221,166 @@ input {
     transform: translate(-50%, -50%);
 }
 
-
 /* =====================================================
-   12. SCANNER DOS DADOS
+   12. SCANNER PROFISSIONAL DOS DUPLOS
 ===================================================== */
+
+.dice-area {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Linha principal de luz dourada */
 .dice-area.scanning::after {
     content: "";
     position: absolute;
-    top: 0;
+    top: -8px;
     left: 0;
-    z-index: 5;
+    z-index: 8;
     width: 100%;
-    height: 2px;
+    height: 3px;
+    pointer-events: none;
+    opacity: 0;
+
     background: linear-gradient(
         90deg,
-        transparent,
-        #e9c66c 15%,
-        #fff2c2 50%,
-        #e9c66c 85%,
-        transparent
+        transparent 0%,
+        rgba(255, 151, 0, 0.15) 15%,
+        rgba(255, 190, 60, 0.65) 35%,
+        #fff7c2 50%,
+        rgba(255, 190, 60, 0.65) 65%,
+        rgba(255, 151, 0, 0.15) 85%,
+        transparent 100%
     );
+
     box-shadow:
-        0 0 4px #e9c66c,
-        0 0 9px #e9c66c55;
-    pointer-events: none;
-    
-    /* Força a velocidade em 1 segundo, desce 1 vez e fica no final (forwards) */
-    animation: caScannerSweep 1s linear 1 forwards;
+        0 0 5px rgba(255, 250, 190, 1),
+        0 0 12px rgba(255, 196, 65, 1),
+        0 0 25px rgba(255, 151, 0, 0.9),
+        0 0 46px rgba(255, 102, 0, 0.6);
+
+    animation:
+        doublesScannerLine
+        1s
+        cubic-bezier(0.22, 0.61, 0.36, 1)
+        1
+        forwards;
 }
 
-/* Se a classe scanned for adicionada, ele desaparece na hora */
+/* Aura suave que acompanha a linha */
+.dice-area.scanning::before {
+    content: "";
+    position: absolute;
+    top: -28%;
+    left: 0;
+    z-index: 7;
+    width: 100%;
+    height: 34%;
+    pointer-events: none;
+    opacity: 0;
+
+    background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(255, 151, 0, 0.03) 18%,
+        rgba(255, 181, 60, 0.16) 52%,
+        rgba(255, 102, 0, 0.06) 78%,
+        transparent 100%
+    );
+
+    filter: blur(8px);
+
+    animation:
+        doublesScannerAura
+        1s
+        cubic-bezier(0.22, 0.61, 0.36, 1)
+        1
+        forwards;
+}
+
+/* Brilho controlado nos dados durante a leitura */
+.dice-area.scanning .dice {
+    filter: brightness(1.12) saturate(1.08);
+    transition:
+        filter 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+/* Brilho dos dados brancos */
+.dice-area.scanning .white-dice {
+    box-shadow:
+        0 0 18px rgba(255, 224, 135, 0.75),
+        0 0 34px rgba(255, 175, 45, 0.42),
+        inset 0 0 14px rgba(255, 255, 255, 0.35);
+}
+
+/* Brilho dos dados pretos */
+.dice-area.scanning .black-dice {
+    box-shadow:
+        0 0 14px rgba(255, 94, 50, 0.75),
+        0 0 30px rgba(255, 151, 0, 0.36),
+        inset 0 0 18px rgba(255, 89, 40, 0.22);
+}
+
+/* Remove o scanner quando a leitura termina */
+.dice-area.scanned::before,
 .dice-area.scanned::after {
     display: none !important;
     animation: none !important;
 }
 
-.dice-area.scanning .dice {
-    box-shadow:
-        0 0 22px #d9a52e,
-        0 0 40px #ffb52b35;
+/* Linha descendo de cima para baixo */
+@keyframes doublesScannerLine {
+    0% {
+        top: -8px;
+        opacity: 0;
+    }
+
+    8% {
+        opacity: 1;
+    }
+
+    88% {
+        opacity: 1;
+    }
+
+    100% {
+        top: calc(100% + 8px);
+        opacity: 0;
+    }
 }
 
-@keyframes caScannerSweep {
-    0% { top: 0; opacity: 0; }
-    10%, 90% { opacity: 1; }
-    100% { 
-        /* Desce até o final absoluto da caixa dos dados */
-        top: 100%; 
-        opacity: 0; 
+/* Aura acompanhando a linha */
+@keyframes doublesScannerAura {
+    0% {
+        top: -28%;
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 0.8;
+    }
+
+    88% {
+        opacity: 0.55;
+    }
+
+    100% {
+        top: 100%;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dice-area.scanning::before,
+    .dice-area.scanning::after {
+        animation: none;
+    }
+
+    .dice-area.scanning::after {
+        top: 50%;
+        opacity: 1;
     }
 }
 /* CAIXA DO SCANNER (opcional, se usada) */
@@ -2953,41 +3065,781 @@ input:focus-visible {
     margin-bottom: auto;
 }
 /* =====================================================
-   SCANNER VISUAL DO PAINEL DE CORES
+   SCANNER VERTICAL AZUL CIANO
+   DE CIMA PARA BAIXO
+   SOMENTE NOS TRÊS RESULTADOS
 ===================================================== */
 
-.color-panel {
+.color-results {
     position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.color-results .color-card {
+    position: relative;
+    z-index: 1;
+}
+
+/* Linha principal do scanner */
+.color-results.scanning::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: -8%;
+    z-index: 10;
+    width: 116%;
+    height: 4px;
+    pointer-events: none;
+
+   /* Linha principal */
+background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 102, 0, 0.18) 18%,
+    rgba(255, 166, 0, 0.70) 38%,
+    rgba(255, 255, 220, 1) 50%,
+    rgba(255, 166, 0, 0.70) 62%,
+    rgba(255, 102, 0, 0.18) 82%,
+    transparent 100%
+);
+
+box-shadow:
+    0 0 5px rgba(255, 255, 220, 1),
+    0 0 12px rgba(255, 190, 40, 1),
+    0 0 25px rgba(255, 102, 0, 0.9),
+    0 0 48px rgba(255, 145, 0, 0.65);
+
+    animation:
+        resultsScannerVertical
+        2s
+        cubic-bezier(0.22, 0.61, 0.36, 1)
+        1
+        forwards;
+}
+
+/* Aura azul do scanner */
+.color-results.scanning::before {
+    content: "";
+    position: absolute;
+    top: -22%;
+    left: -8%;
+    z-index: 9;
+    width: 116%;
+    height: 42%;
+    pointer-events: none;
+    filter: blur(11px);
+    opacity: 0.8;
+
+   background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(255, 102, 0, 0.05) 18%,
+    rgba(255, 166, 0, 0.30) 52%,
+    rgba(255, 145, 0, 0.12) 78%,
+    transparent 100%
+);
+
+    animation:
+        resultsScannerVerticalAura
+        2s
+        cubic-bezier(0.22, 0.61, 0.36, 1)
+        1
+        forwards;
+}
+/* Brilho discreto nos três cards durante a leitura */
+.color-results.scanning .color-card {
+    filter: brightness(1.05);
+    transition: filter 0.25s ease;
+}
+
+/* Remove o efeito ao finalizar */
+.color-results.scanned::before,
+.color-results.scanned::after {
+    display: none;
+    animation: none;
+}
+
+/* Linha descendo de cima para baixo */
+@keyframes resultsScannerVertical {
+    0% {
+        top: -8px;
+        opacity: 0;
+    }
+
+    8% {
+        opacity: 1;
+    }
+
+    88% {
+        opacity: 1;
+    }
+
+    100% {
+        top: calc(100% + 8px);
+        opacity: 0;
+    }
+}
+
+/* Aura acompanhando a linha */
+@keyframes resultsScannerVerticalAura {
+    0% {
+        top: -22%;
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 0.8;
+    }
+
+    88% {
+        opacity: 0.65;
+    }
+
+    100% {
+        top: 100%;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .color-results.scanning::before,
+    .color-results.scanning::after {
+        animation: none;
+    }
+
+    .color-results.scanning::after {
+        top: 50%;
+        opacity: 1;
+    }
+}
+/* =====================================================
+   BOTÃO INSTALAR APP
+===================================================== */
+
+.install-app-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 15px;
+    border: 1px solid rgba(19, 201, 133, 0.55);
+    border-radius: 10px;
+    background: linear-gradient(135deg, #123f2a, #087d54);
+    color: #eafff4;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(19, 201, 133, 0.18);
+    transition: transform 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
+}
+
+.install-app-button:hover {
+    border-color: var(--green);
+    filter: brightness(1.15);
+    transform: translateY(-2px);
+}
+
+.install-app-button:active {
+    transform: translateY(0);
+}
+
+.install-app-button .install-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid rgba(234, 255, 244, 0.7);
+    border-radius: 50%;
+    font-size: 15px;
+    line-height: 1;
+}
+
+/* Quando o site já estiver instalado, o JavaScript adicionará esta classe */
+.install-app-button.is-installed {
+    display: none;
+}
+
+/* Ajuste do cabeçalho em celulares */
+@media (max-width: 700px) {
+    .header {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-bottom: 24px;
+    }
+
+    .brand {
+        flex: 1 1 calc(100% - 80px);
+    }
+
+    .install-app-button {
+        order: 3;
+        width: 100%;
+        min-height: 48px;
+    }
+
+    .sparkle {
+        margin-left: auto;
+    }
+}/* =====================================================
+   INSTALAÇÃO DO APP — BOTÃO E BARRA DE CARREGAMENTO
+===================================================== */
+
+.install-app-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 15px;
+    border: 1px solid rgba(19, 201, 133, 0.55);
+    border-radius: 10px;
+    background: linear-gradient(135deg, #123f2a, #087d54);
+    color: #eafff4;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(19, 201, 133, 0.18);
+    transition:
+        transform 0.2s ease,
+        filter 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.install-app-button:hover {
+    border-color: var(--green);
+    filter: brightness(1.15);
+    transform: translateY(-2px);
+}
+
+.install-app-button:active {
+    transform: translateY(0);
+}
+
+.install-app-button .install-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid rgba(234, 255, 244, 0.7);
+    border-radius: 50%;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.install-app-button.is-installed {
+    display: none;
+}
+
+/* =====================================================
+   TELA DE CARREGAMENTO DA INSTALAÇÃO
+===================================================== */
+
+.install-loading[hidden] {
+    display: none;
+}
+
+.install-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(3, 9, 6, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.install-loading-card {
+    width: min(100%, 380px);
+    padding: 26px 22px;
+    border: 1px solid rgba(19, 201, 133, 0.45);
+    border-radius: 18px;
+    background: #090f0c;
+    color: #f1f5f2;
+    text-align: center;
+    box-shadow: 0 20px 60px #0009;
+}
+
+.install-loading-logo {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 14px;
+    border: 1px solid var(--green);
+    border-radius: 14px;
+    color: var(--green);
+    font-size: 24px;
+    font-weight: 900;
+}
+
+.install-loading-card strong {
+    display: block;
+    margin-bottom: 18px;
+    font-size: 15px;
+}
+
+.install-progress {
+    width: 100%;
+    height: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #1d2922;
+}
+
+.install-progress span {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #087d54, #13c985);
+    transition: width 0.3s ease;
+}
+
+.install-loading-card small {
+    display: block;
+    margin-top: 12px;
+    color: #84918a;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* =====================================================
+   AJUSTE PARA CELULARES
+===================================================== */
+
+@media (max-width: 700px) {
+    .header {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-bottom: 24px;
+    }
+
+    .brand {
+        flex: 1 1 calc(100% - 80px);
+    }
+
+    .install-app-button {
+        order: 3;
+        width: 100%;
+        min-height: 48px;
+    }
+}
+/* =====================================================
+   DADOS FINAIS — LAYOUT IGUAL À REFERÊNCIA
+===================================================== */
+
+.dice-area {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto);
+    align-items: start;
+    justify-items: center;
+    gap: 18px 22px;
+    padding: 14px 8px 28px;
     overflow: hidden;
 }
 
-.color-panel.scanning::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 6;
-    width: 100%;
-    height: 2px;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        #e9c66c 15%,
-        #fff2c2 50%,
-        #e9c66c 85%,
-        transparent
-    );
-    box-shadow:
-        0 0 4px #e9c66c,
-        0 0 9px #e9c66c55;
-    pointer-events: none;
-    
-    /* Dura o tempo do áudio e roda apenas 1 vez */
-    animation: caScannerSweepColors var(--scan-duration, 7s) linear 1;
+/* Cada dado com sua porcentagem */
+.dice-item {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    min-width: 0;
 }
 
-@keyframes caScannerSweepColors {
-    0% { top: 0; opacity: 0; }
-    10%, 90% { opacity: 1; }
-    100% { top: calc(100% - 2px); opacity: 0; }
+/* Tamanho final dos dados */
+.dice-area .dice {
+    width: 66px;
+    height: 66px;
+    border-width: 3px;
+    border-radius: 12px;
+    box-shadow:
+        0 0 12px rgba(255, 207, 86, 0.46),
+        0 0 24px rgba(255, 166, 0, 0.20);
+}
+
+/* Dados claros com líquido verde */
+.dice-area .white-dice {
+    border-color: #fff1b8;
+    background: linear-gradient(
+        145deg,
+        #ffffff 0%,
+        #f8fff9 100%
+    );
+
+    box-shadow:
+        0 0 8px rgba(255, 239, 166, 0.95),
+        0 0 18px rgba(255, 194, 56, 0.85),
+        0 0 34px rgba(255, 157, 0, 0.42);
+}
+
+/* Líquido verde dos dados claros */
+.dice-area .white-dice .liquid {
+    background: linear-gradient(
+        to top,
+        #079d65 0%,
+        #16d990 48%,
+        #8affd0 100%
+    );
+    box-shadow:
+        0 0 14px rgba(19, 216, 141, 0.88);
+}
+
+/* Dados escuros */
+.dice-area .black-dice {
+    border-color: #ff526d;
+    background:
+        linear-gradient(145deg, #17191f, #050608);
+    box-shadow:
+        0 0 10px rgba(255, 62, 91, 0.82),
+        0 0 23px rgba(255, 38, 76, 0.35),
+        inset 0 0 12px #000;
+}
+
+/* Líquido vermelho dos dados escuros */
+.dice-area .black-dice .liquid {
+    background: linear-gradient(
+        to top,
+        #870019 0%,
+        #e51d45 50%,
+        #ff6b77 100%
+    );
+    box-shadow:
+        0 0 16px rgba(255, 39, 61, 0.95);
+}
+
+/* Pontos menores */
+.dice-area .dot {
+    width: 7px;
+    height: 7px;
+}
+
+.dice-area .d1 {
+    top: 9px;
+    left: 9px;
+}
+
+.dice-area .d2 {
+    top: 9px;
+    right: 9px;
+}
+
+.dice-area .d4 {
+    bottom: 9px;
+    left: 9px;
+}
+
+.dice-area .d5 {
+    right: 9px;
+    bottom: 9px;
+}
+
+.dice-area .d6 {
+    left: 9px;
+}
+
+.dice-area .dice[data-dice="5"] .d3 {
+    left: 9px;
+}
+
+.dice-area .dice[data-dice="5"] .d6 {
+    right: 9px;
+}
+
+/* Porcentagem abaixo de cada dado */
+.dice-percent {
+    min-width: 42px;
+    color: #f4f6f5;
+    font-size: 9px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.4px;
+    text-align: center;
+    text-shadow: 0 1px 7px #000;
+}
+
+/* Porcentagens verdes nos dados claros */
+.dice-item:nth-child(n + 4) .dice-percent{
+    color: #7fffc5;
+}
+
+/* Porcentagens vermelhas nos dados escuros */
+.dice-item:nth-child(n + 4) .dice-percent {
+    color: #ff7180;
+}
+
+/* Brilho final depois da análise */
+.dice-area.scanned .dice-item {
+    animation: diceFinalReveal 0.65s ease both;
+}
+
+.dice-area.scanned .dice-item:nth-child(2) {
+    animation-delay: 0.08s;
+}
+
+.dice-area.scanned .dice-item:nth-child(3) {
+    animation-delay: 0.16s;
+}
+
+.dice-area.scanned .dice-item:nth-child(4) {
+    animation-delay: 0.24s;
+}
+
+.dice-area.scanned .dice-item:nth-child(5) {
+    animation-delay: 0.32s;
+}
+
+.dice-area.scanned .dice-item:nth-child(6) {
+    animation-delay: 0.40s;
+}
+
+@keyframes diceFinalReveal {
+    0% {
+        opacity: 0.35;
+        transform: translateY(5px) scale(0.96);
+    }
+
+    70% {
+        opacity: 1;
+        transform: translateY(0) scale(1.04);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Ajuste para celular */
+@media (max-width: 600px) {
+    .dice-area {
+        gap: 16px 12px;
+        padding-right: 3px;
+        padding-left: 3px;
+    }
+
+    .dice-area .dice {
+        width: 58px;
+        height: 58px;
+        border-radius: 10px;
+    }
+
+    .dice-area .dot {
+        width: 6px;
+        height: 6px;
+    }
+
+    .dice-area .d1,
+    .dice-area .d2 {
+        top: 8px;
+    }
+
+    .dice-area .d1,
+    .dice-area .d4,
+    .dice-area .d6 {
+        left: 8px;
+    }
+
+    .dice-area .d2,
+    .dice-area .d5 {
+        right: 8px;
+    }
+
+    .dice-area .d4,
+    .dice-area .d5 {
+        bottom: 8px;
+    }
+
+    .dice-percent {
+        font-size: 8px;
+    }
+}/* =====================================================
+   CORES DAS PORCENTAGENS DOS DADOS
+===================================================== */
+
+.dice-percent {
+    color: #f4f6f5;
+    font-size: 9px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.4px;
+    text-align: center;
+    text-shadow: 0 1px 7px #000;
+}
+
+.dice-percent-green,
+.dice-item-white .dice-percent {
+    color: #62f5b1 !important;
+    text-shadow:
+        0 0 6px rgba(19, 201, 133, 0.75),
+        0 1px 7px #000;
+}
+
+.dice-percent-red,
+.dice-item-black .dice-percent {
+    color: #ff6478 !important;
+    text-shadow:
+        0 0 6px rgba(255, 49, 86, 0.75),
+        0 1px 7px #000;
+}/* =====================================================
+   ANÁLISE DE IA DOS DUPLOS
+===================================================== */
+
+.doubles-ai-summary {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    margin: 4px 0 22px;
+    padding: 17px 15px 16px;
+    border: 1px solid rgba(214, 169, 52, 0.78);
+    border-radius: 15px;
+    background:
+        linear-gradient(
+            145deg,
+            rgba(45, 34, 12, 0.96),
+            rgba(19, 16, 8, 0.98)
+        );
+    color: #fff3c2;
+    text-align: center;
+    box-shadow:
+        0 0 8px rgba(255, 213, 85, 0.42),
+        0 0 22px rgba(214, 169, 52, 0.24),
+        inset 0 0 18px rgba(255, 210, 80, 0.06);
+    animation: doublesAiAppear 0.55s ease both;
+}
+
+.doubles-ai-summary.hidden {
+    display: none !important;
+}
+
+.doubles-ai-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #ffe89a;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+}
+
+.doubles-ai-icon {
+    color: #ffd65c;
+    font-size: 19px;
+    text-shadow:
+        0 0 6px #ffd65c,
+        0 0 14px rgba(255, 190, 40, 0.8);
+}
+
+.doubles-ai-subtitle {
+    margin-top: 12px;
+    color: #fff3c2;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.doubles-ai-results {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.doubles-ai-result {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 78px;
+    padding: 8px 10px;
+    border: 1px solid rgba(19, 201, 133, 0.72);
+    border-radius: 8px;
+    background: rgba(8, 39, 27, 0.82);
+    color: #77ffc2;
+    font-size: 12px;
+    font-weight: 900;
+    box-shadow:
+        0 0 8px rgba(19, 201, 133, 0.25),
+        inset 0 0 9px rgba(19, 201, 133, 0.08);
+}
+
+.doubles-ai-result strong {
+    color: #d8ffed;
+    font-size: 11px;
+}
+
+.doubles-ai-result span {
+    color: #69f2af;
+    font-size: 12px;
+}
+
+.doubles-ai-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 15px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(214, 169, 52, 0.28);
+    color: #fff1bd;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+}
+
+.doubles-ai-footer strong {
+    color: #ffd45c;
+    font-size: 20px;
+    letter-spacing: 1px;
+    text-shadow:
+        0 0 7px rgba(255, 212, 92, 0.8),
+        0 0 16px rgba(255, 175, 20, 0.45);
+}
+
+@keyframes doublesAiAppear {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 600px) {
+    .doubles-ai-summary {
+        padding: 15px 10px;
+    }
+
+    .doubles-ai-result {
+        min-width: 70px;
+        padding: 7px 8px;
+        font-size: 11px;
+    }
+
+    .doubles-ai-subtitle {
+        font-size: 9px;
+    }
 }

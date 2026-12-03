@@ -218,6 +218,12 @@ function resetAnalysisAfterDelay() {
         // 2. Reseta o Painel de Duplos
         resetDice();
         doublesSummary?.classList.add("hidden");
+        const doublesAiResults =
+    document.getElementById("doublesAiResults");
+
+if (doublesAiResults) {
+    doublesAiResults.innerHTML = "";
+}
 
     }, 10000); // 10.000 ms = 10 segundos
 }
@@ -475,17 +481,26 @@ function showColorSummary(values) {
 }
 
 /* ==========================================
-   ANÁLISE DE CORES
+   ANÁLISE DE CORES COM SCANNER PROFISSIONAL
 ========================================== */
+
 async function generateColorDemo() {
     if (!navigationReady) return;
     if (colorRunning) return;
     if (isCooldownActive("colors")) return;
 
-    if (!colorButton || !playerPercent || !tiePercent || !bankerPercent || !colorSummary) {
+    if (
+        !colorButton ||
+        !playerPercent ||
+        !tiePercent ||
+        !bankerPercent ||
+        !colorSummary
+    ) {
         console.error("Elementos das cores não encontrados.");
         return;
     }
+
+    const colorResults = document.querySelector(".color-results");
 
     colorRunning = true;
     startCooldown("colors");
@@ -498,23 +513,76 @@ async function generateColorDemo() {
         tiePercent.innerHTML = "--<small>%</small>";
         bankerPercent.innerHTML = "--<small>%</small>";
 
-        // Dá um pequeno respiro inicial de 350ms após o clique
+        document.querySelectorAll(".color-card").forEach((card) => {
+            card.classList.remove("highest-percent", "updated");
+            card.style.setProperty("--percent", "0%");
+        });
+
+        document.querySelectorAll(".ca-card-fill").forEach((fill) => {
+            fill.style.setProperty("--percent", "0%");
+        });
+
+        applyMultiplier(null);
+
         await sleep(350);
 
         const values = generateDemoPercentages();
 
-        // Toca o som e começa a subir os números EXATAMENTE juntos
-        if (typeof scannerSound !== "undefined" && typeof scannerSound.start === "function") {
-            try { scannerSound.start(() => {}); } catch (err) { console.warn("Erro no som:", err); }
+        /*
+         * Reinicia o scanner somente dentro da caixa
+         * dos três resultados.
+         */
+        if (colorResults) {
+            colorResults.classList.remove("scanning", "scanned");
+
+            void colorResults.offsetWidth;
+
+            colorResults.classList.add("scanning");
         }
 
+        /*
+         * Inicia o som junto com o scanner.
+         */
+        if (
+            typeof scannerSound !== "undefined" &&
+            typeof scannerSound.start === "function"
+        ) {
+            try {
+                scannerSound.start(() => {
+                    console.log("Som do scanner finalizado.");
+                });
+            } catch (erro) {
+                console.warn("Erro ao iniciar o som:", erro);
+            }
+        }
+
+        /*
+         * O scanner visual dura 2 segundos,
+         * igual ao efeito do vídeo.
+         */
+        await sleep(2100);
+
+        /*
+         * Encerra o scanner somente dentro de .color-results.
+         */
+        if (colorResults) {
+            colorResults.classList.remove("scanning");
+            colorResults.classList.add("scanned");
+        }
+
+        /*
+         * Os percentuais aparecem depois que
+         * a linha termina a varredura.
+         */
         animateNumber(playerPercent, values.player);
         animateNumber(tiePercent, values.tie);
         animateNumber(bankerPercent, values.banker);
 
-        document.querySelectorAll(".color-card").forEach(card => {
+        document.querySelectorAll(".color-card").forEach((card) => {
             card.classList.remove("updated");
+
             void card.offsetWidth;
+
             card.classList.add("updated");
         });
 
@@ -522,22 +590,37 @@ async function generateColorDemo() {
 
         showColorSummary(values);
 
-        // NOVO: Agenda o reset para daqui a 10 segundos
-        resetAnalysisAfterDelay(); 
+        resetAnalysisAfterDelay();
 
     } catch (error) {
         console.error("Erro nas cores:", error);
+
     } finally {
-        // Garante que o som pare se houver algum erro ou quando terminar a análise
-        if (typeof scannerSound !== "undefined" && typeof scannerSound.stop === "function") {
-            try { scannerSound.stop(); } catch {}
+        if (
+            typeof scannerSound !== "undefined" &&
+            typeof scannerSound.stop === "function"
+        ) {
+            try {
+                scannerSound.stop();
+            } catch (erro) {
+                console.warn("Erro ao parar o som:", erro);
+            }
         }
+
+        if (colorResults) {
+            colorResults.classList.remove("scanning");
+            colorResults.classList.add("scanned");
+        }
+
         colorRunning = false;
         updateAnalysisAccess();
     }
 }
 
-colorButton?.addEventListener("click", generateColorDemo);
+colorButton?.addEventListener(
+    "click",
+    generateColorDemo
+);
 
 /* ==========================================
    DADOS - ESTADO INICIAL (RESTAURADO)
@@ -545,22 +628,43 @@ colorButton?.addEventListener("click", generateColorDemo);
 
 function resetDice() {
     if (!diceArea) return;
-    diceArea.classList.remove("scanning");
 
-    dice.forEach(item => {
+    diceArea.classList.remove("scanning", "scanned");
+
+    dice.forEach((item) => {
         item.classList.remove("black-dice");
         item.classList.add("white-dice");
 
         const liquid = item.querySelector(".liquid");
-        if (!liquid) return;
+        const diceItem = item.closest(".dice-item");
+        const percentLabel = diceItem?.querySelector(".dice-percent");
 
-        liquid.style.transition = "none";
-        liquid.style.height = "0%";
-        void liquid.offsetWidth;
-        liquid.style.transition = "height 2.5s cubic-bezier(.18,.7,.25,1)";
+        if (liquid) {
+            liquid.style.transition = "none";
+            liquid.style.height = "0%";
+
+            void liquid.offsetWidth;
+
+            liquid.style.transition =
+                "height 2.5s cubic-bezier(.18,.7,.25,1)";
+        }
+
+        if (diceItem) {
+            diceItem.classList.remove(
+                "dice-item-black",
+                "dice-item-white"
+            );
+        }
+
+        if (percentLabel) {
+            percentLabel.textContent = "--%";
+            percentLabel.classList.remove(
+                "dice-percent-green",
+                "dice-percent-red"
+            );
+        }
     });
 }
-
 function startDiceScanner() { diceArea?.classList.add("scanning"); }
 function stopDiceScanner()  { diceArea?.classList.remove("scanning"); }
 
@@ -572,28 +676,88 @@ function shuffleArray(array) {
     }
     return shuffled;
 }
-
 function fillDice() {
-    const blackIndexes = shuffleArray([0, 1, 2, 3, 4, 5]).slice(0, 3);
+    const blackIndexes = shuffleArray([0, 1, 2, 3, 4, 5])
+        .slice(0, 3);
+
+    const greenDiceResults = [];
 
     dice.forEach((item, index) => {
         const liquid = item.querySelector(".liquid");
+        const diceItem = item.closest(".dice-item");
+        const percentLabel = diceItem?.querySelector(".dice-percent");
+
         if (!liquid) return;
 
         const isBlack = blackIndexes.includes(index);
+        const diceNumber = index + 1;
+
+        let percent;
 
         if (isBlack) {
+            percent = randomInt(15, 30);
+
             item.classList.remove("white-dice");
             item.classList.add("black-dice");
-            liquid.style.height = `${randomInt(CONFIG.blackDiceMin, CONFIG.blackDiceMax)}%`;
+
+            diceItem?.classList.remove("dice-item-white");
+            diceItem?.classList.add("dice-item-black");
+
+            liquid.style.height = `${percent}%`;
+
+            if (percentLabel) {
+                percentLabel.textContent = `${percent}%`;
+                percentLabel.classList.remove("dice-percent-green");
+                percentLabel.classList.add("dice-percent-red");
+            }
         } else {
+            percent = randomInt(70, 88);
+
             item.classList.remove("black-dice");
             item.classList.add("white-dice");
-            liquid.style.height = `${randomInt(CONFIG.whiteDiceMin, CONFIG.whiteDiceMax)}%`;
+
+            diceItem?.classList.remove("dice-item-black");
+            diceItem?.classList.add("dice-item-white");
+
+            liquid.style.height = `${percent}%`;
+
+            if (percentLabel) {
+                percentLabel.textContent = `${percent}%`;
+                percentLabel.classList.remove("dice-percent-red");
+                percentLabel.classList.add("dice-percent-green");
+            }
+
+            greenDiceResults.push({
+                number: diceNumber,
+                percent: percent
+            });
         }
     });
-}
 
+    renderDoublesAISummary(greenDiceResults);
+}
+function renderDoublesAISummary(results) {
+    const summary = document.getElementById("doublesSummary");
+    const resultsContainer =
+        document.getElementById("doublesAiResults");
+
+    if (!summary || !resultsContainer) {
+        return;
+    }
+
+    resultsContainer.innerHTML = results
+        .map((item) => {
+            return `
+                <div class="doubles-ai-result">
+                    <strong>${item.number}</strong>
+                    <span>- ${item.percent}%</span>
+                </div>
+            `;
+        })
+        .join("");
+
+    summary.classList.remove("hidden");
+}
 /* ==========================================
    ANÁLISE DE DUPLOS (com scanner novo)
 ========================================== */
@@ -1529,5 +1693,177 @@ console.log("MEGA SIC - Interface inicializada.");
         document.addEventListener("DOMContentLoaded", createInterface);
     } else {
         createInterface();
+    }
+})();
+/* =====================================================
+   INSTALAÇÃO DO GO PLAY COM BARRA DE PROGRESSO
+===================================================== */
+
+(() => {
+    "use strict";
+
+    const installButton = document.getElementById("installAppButton");
+    const loading = document.getElementById("installLoading");
+    const progressBar = document.getElementById("installProgressBar");
+    const loadingTitle = document.getElementById("installLoadingTitle");
+    const loadingText = document.getElementById("installLoadingText");
+    const progressBox = document.querySelector(".install-progress");
+
+    if (!installButton) {
+        return;
+    }
+
+    let deferredPrompt = null;
+
+    function appJaEstaInstalado() {
+        return (
+            window.matchMedia("(display-mode: standalone)").matches ||
+            window.navigator.standalone === true
+        );
+    }
+
+    function mostrarBotao() {
+        if (!appJaEstaInstalado()) {
+            installButton.classList.remove("is-installed");
+        }
+    }
+
+    function esconderBotao() {
+        installButton.classList.add("is-installed");
+    }
+
+    function atualizarProgresso(valor) {
+        if (progressBar) {
+            progressBar.style.width = `${valor}%`;
+        }
+
+        if (progressBox) {
+            progressBox.setAttribute("aria-valuenow", String(valor));
+        }
+    }
+
+    function abrirCarregamento() {
+        if (!loading) return;
+
+        loading.hidden = false;
+        atualizarProgresso(8);
+    }
+
+    function fecharCarregamento() {
+        if (loading) {
+            loading.hidden = true;
+        }
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+
+        deferredPrompt = event;
+        mostrarBotao();
+    });
+
+    installButton.addEventListener("click", async () => {
+        abrirCarregamento();
+
+        if (loadingTitle) {
+            loadingTitle.textContent = "Preparando seu aplicativo...";
+        }
+
+        if (loadingText) {
+            loadingText.textContent =
+                "Verificando a instalação disponível.";
+        }
+
+        await new Promise((resolve) => {
+            setTimeout(resolve, 350);
+        });
+
+        atualizarProgresso(35);
+
+        if (!deferredPrompt) {
+            atualizarProgresso(100);
+
+            if (loadingTitle) {
+                loadingTitle.textContent =
+                    "Instalação pelo navegador";
+            }
+
+            if (loadingText) {
+                loadingText.textContent =
+                    "Abra o menu do navegador e escolha “Instalar aplicativo” ou “Adicionar à tela inicial”.";
+            }
+
+            setTimeout(fecharCarregamento, 4500);
+            return;
+        }
+
+        try {
+            if (loadingText) {
+                loadingText.textContent =
+                    "Aguardando sua confirmação...";
+            }
+
+            atualizarProgresso(65);
+
+            await deferredPrompt.prompt();
+
+            const resultado =
+                await deferredPrompt.userChoice;
+
+            deferredPrompt = null;
+
+            if (resultado.outcome === "accepted") {
+                atualizarProgresso(100);
+
+                if (loadingTitle) {
+                    loadingTitle.textContent =
+                        "Aplicativo instalado!";
+                }
+
+                if (loadingText) {
+                    loadingText.textContent =
+                        "Abra o ícone do GO PLAY para continuar no painel.";
+                }
+
+                esconderBotao();
+            } else {
+                if (loadingTitle) {
+                    loadingTitle.textContent =
+                        "Instalação cancelada";
+                }
+
+                if (loadingText) {
+                    loadingText.textContent =
+                        "Você poderá instalar o aplicativo depois pelo botão no topo.";
+                }
+            }
+        } catch (erro) {
+            console.error("Erro na instalação:", erro);
+
+            if (loadingTitle) {
+                loadingTitle.textContent =
+                    "Não foi possível instalar agora";
+            }
+
+            if (loadingText) {
+                loadingText.textContent =
+                    "Tente novamente pelo menu do navegador.";
+            }
+        }
+
+        setTimeout(fecharCarregamento, 4500);
+    });
+
+    window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+
+        esconderBotao();
+        atualizarProgresso(100);
+    });
+
+    if (appJaEstaInstalado()) {
+        esconderBotao();
+    } else {
+        mostrarBotao();
     }
 })();
