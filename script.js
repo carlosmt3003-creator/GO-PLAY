@@ -6,8 +6,8 @@
 
 const CONFIG = {
     scannerDuration: 7000,
-    colorCooldown: 30000,
-    doublesCooldown: 30000,
+    colorCooldown: 60000,
+    doublesCooldown: 60000,
     whiteDiceMin: 66,
     whiteDiceMax: 88,
     blackDiceMin: 15,
@@ -225,7 +225,7 @@ if (doublesAiResults) {
     doublesAiResults.innerHTML = "";
 }
 
-    }, 10000); // 10.000 ms = 10 segundos
+    }, 30000); // 10.000 ms = 10 segundos
 }
 
 /* ==========================================
@@ -934,6 +934,11 @@ console.log("MEGA SIC - Interface inicializada.");
 
 (function () {
     const SLOT_MS = 3 * 60 * 1000;
+    const HORA_MS = 60 * 60 * 1000;
+    const MIN_POR_HORA = 4;
+    const MAX_POR_HORA = 6;
+    const MIN_QUENTES = 1;
+    const MAX_QUENTES = 2;
     const QTD_PROXIMOS = 4;
     const QTD_ENCERRADOS = 6;
     const HORARIOS_KEY = "goplay_horarios";
@@ -956,15 +961,18 @@ console.log("MEGA SIC - Interface inicializada.");
     let estado = carregarEstado();
     let assinaturaAtual = "";
 
+    /* ---------- Estado / localStorage ---------- */
+
     function carregarEstado() {
         try {
             const salvo = JSON.parse(localStorage.getItem(HORARIOS_KEY));
-            return {
-                hotId: salvo && typeof salvo.hotId === "number" ? salvo.hotId : null,
-                hotIds: salvo && Array.isArray(salvo.hotIds) ? salvo.hotIds : []
-            };
+            const agendas =
+                salvo && salvo.agendas && typeof salvo.agendas === "object" && !Array.isArray(salvo.agendas)
+                    ? salvo.agendas
+                    : {};
+            return { agendas };
         } catch {
-            return { hotId: null, hotIds: [] };
+            return { agendas: {} };
         }
     }
 
@@ -972,6 +980,8 @@ console.log("MEGA SIC - Interface inicializada.");
         try { localStorage.setItem(HORARIOS_KEY, JSON.stringify(estado)); }
         catch (erro) { console.error("Erro ao salvar horários:", erro); }
     }
+
+    /* ---------- Utilidades ---------- */
 
     const pad = n => String(n).padStart(2, "0");
 
@@ -990,8 +1000,10 @@ console.log("MEGA SIC - Interface inicializada.");
         return pad(Math.floor(total / 60)) + ":" + pad(total % 60);
     }
 
-    function inicioDoSlot(agora) {
-        return Math.floor(agora / SLOT_MS) * SLOT_MS;
+    function inicioDaHora(ms) {
+        const d = new Date(ms);
+        d.setMinutes(0, 0, 0);
+        return d.getTime();
     }
 
     function sorteio(max) {
@@ -1004,9 +1016,128 @@ console.log("MEGA SIC - Interface inicializada.");
         }
     }
 
+    function sorteioEntre(min, max) {
+        return min + sorteio(max - min + 1);
+    }
+
+    /* ---------- Geração da programação de cada hora ---------- */
+
+    function gerarAgenda(horaInicio) {
+        const qtd = sorteioEntre(MIN_POR_HORA, MAX_POR_HORA);
+        const duracaoMin = SLOT_MS / 60000;
+        const inicios = [];
+
+        // Divide a hora em "qtd" faixas e sorteia um minuto de início em cada uma.
+        // Isso garante horários espalhados, sem sobreposição e com pelo menos
+        // 1 minuto de intervalo entre eles. Minutos múltiplos de 3 são evitados.
+        for (let i = 0; i < qtd; i++) {
+            const faixaIni = Math.floor((i * 60) / qtd);
+            const faixaFim = Math.floor(((i + 1) * 60) / qtd);
+            const limite = faixaFim - duracaoMin - 1;
+
+            const candidatos = [];
+            for (let m = faixaIni; m <= limite; m++) {
+                if (m % 3 !== 0) candidatos.push(m);
+            }
+
+            const minuto = candidatos.length
+                ? candidatos[sorteio(candidatos.length)]
+                : faixaIni + 1;
+
+            inicios.push(horaInicio + minuto * 60000);
+        }
+
+        // Sorteia 1 ou 2 horários "MUITO QUENTE" dentro da hora
+        const qtdQuentes = sorteioEntre(MIN_QUENTES, MAX_QUENTES);
+        const pool = inicios.slice();
+        const quentes = [];
+        while (quentes.length < qtdQuentes && pool.length) {
+            quentes.push(pool.splice(sorteio(pool.length), 1)[0]);
+        }
+
+        return { inicios, quentes };
+    }
+
+    function agendaValida(horaInicio, agenda) {
+        if (!agenda || !Array.isArray(agenda.inicios) || !Array.isArray(agenda.quentes)) return false;
+
+        const { inicios, quentes } = agenda;
+        if (inicios.length < MIN_POR_HORA || inicios.length > MAX_POR_HORA) return false;
+        if (quentes.length < MIN_QUENTES || quentes.length > MAX_QUENTES) return false;
+
+        for (let i = 0; i < inicios.length; i++) {
+            const ms = inicios[i];
+            if (typeof ms !== "number" || !isFinite(ms)) return false;
+
+            const deslocamento = ms - horaInicio;
+            if (deslocamento < 0 || deslocamento > HORA_MS - SLOT_MS) return false;
+            if (deslocamento % 60000 !== 0) return false;
+            if (i > 0 && ms - inicios[i - 1] < SLOT_MS) return false;
+        }
+
+        return quentes.every(q => inicios.includes(q));
+    }
+
+    // Retorna a programação salva da hora; se não existir (ou for inválida), gera e salva.
+    function obterAgenda(horaInicio) {
+        const salva = estado.agendas[horaInicio];
+        if (agendaValida(horaInicio, salva)) return salva;
+
+        const nova = gerarAgenda(horaInicio);
+        estado.agendas[horaInicio] = nova;
+        salvarEstado();
+        return nova;
+    }
+
+    function limparAgendasAntigas(horaAtual) {
+        const limite = horaAtual - 5 * HORA_MS;
+        let mudou = false;
+
+        Object.keys(estado.agendas).forEach(chave => {
+            if (Number(chave) < limite) {
+                delete estado.agendas[chave];
+                mudou = true;
+            }
+        });
+
+        if (mudou) salvarEstado();
+    }
+
+    /* ---------- Listas de horários ---------- */
+
+    function montarListas(agora) {
+        const horaAtual = inicioDaHora(agora);
+        const todos = [];
+        const quentes = new Set();
+
+        // 2 horas atrás até a próxima hora: garante 4 próximos e 6 encerrados
+        for (let k = -2; k <= 1; k++) {
+            const hora = inicioDaHora(horaAtual + k * HORA_MS + HORA_MS / 2);
+            const agenda = obterAgenda(hora);
+            agenda.inicios.forEach(ms => todos.push(ms));
+            agenda.quentes.forEach(ms => quentes.add(ms));
+        }
+
+        todos.sort((a, b) => a - b);
+        limparAgendasAntigas(horaAtual);
+
+        const proximos = todos
+            .filter(inicio => inicio + SLOT_MS > agora)
+            .slice(0, QTD_PROXIMOS);
+
+        const encerrados = todos
+            .filter(inicio => inicio + SLOT_MS <= agora)
+            .slice(-QTD_ENCERRADOS)
+            .reverse();
+
+        return { proximos, encerrados, quentes };
+    }
+
+    /* ---------- Histórico / resultados ---------- */
+
+    // Mesmo minuto de início nas 3 horas anteriores (ex.: 16:17 -> 15:17 · 14:17 · 13:17)
     function calcularHistorico(inicio) {
-        const fim = inicio + SLOT_MS;
-        return [1, 2, 3].map(horas => formatarHora(fim - horas * 3600000));
+        return [1, 2, 3].map(horas => formatarHora(inicio - horas * 3600000));
     }
 
     function obterResultado(inicio) {
@@ -1017,19 +1148,11 @@ console.log("MEGA SIC - Interface inicializada.");
         return item && item.confirmado === true ? item : null;
     }
 
-    function garantirDestaque(ids) {
-        if (ids.includes(estado.hotId)) return;
-        estado.hotId = ids[sorteio(ids.length)];
-        if (!estado.hotIds.includes(estado.hotId)) estado.hotIds.push(estado.hotId);
-        estado.hotIds = estado.hotIds.slice(-60);
-        salvarEstado();
-    }
+    /* ---------- Cartões ---------- */
 
-    function montarCartao(inicio, tipo, agora) {
+    function montarCartao(inicio, tipo, agora, quentes) {
         const fim = inicio + SLOT_MS;
-        const destaque = tipo === "proximo"
-            ? inicio === estado.hotId
-            : estado.hotIds.includes(inicio);
+        const destaque = quentes.has(inicio);
 
         const historico = calcularHistorico(inicio)
             .map(hora => `<b>${hora}</b>`)
@@ -1073,26 +1196,22 @@ console.log("MEGA SIC - Interface inicializada.");
     }
 
     function renderizar(agora) {
-        const primeiro = inicioDoSlot(agora);
+        const { proximos, encerrados, quentes } = montarListas(agora);
 
-        const proximos = [];
-        for (let i = 0; i < QTD_PROXIMOS; i++) proximos.push(primeiro + i * SLOT_MS);
+        const assinatura =
+            proximos.map(inicio => inicio + (agora >= inicio ? "a" : "p")).join(",") +
+            "|" + encerrados.join(",") +
+            "|" + Array.from(quentes).sort().join(",");
 
-        const encerrados = [];
-        for (let i = 1; i <= QTD_ENCERRADOS; i++) encerrados.push(primeiro - i * SLOT_MS);
-
-        garantirDestaque(proximos);
-
-        const assinatura = primeiro + "|" + estado.hotId + "|" + estado.hotIds.join(",");
         if (assinatura === assinaturaAtual) return;
         assinaturaAtual = assinatura;
 
         elProximos.innerHTML = proximos
-            .map(inicio => montarCartao(inicio, "proximo", agora))
+            .map(inicio => montarCartao(inicio, "proximo", agora, quentes))
             .join("");
 
         const htmlEncerrados = encerrados
-            .map(inicio => montarCartao(inicio, "encerrado", agora))
+            .map(inicio => montarCartao(inicio, "encerrado", agora, quentes))
             .join("");
 
         elEncerrados.innerHTML =
@@ -1112,6 +1231,8 @@ console.log("MEGA SIC - Interface inicializada.");
         });
     }
 
+    /* ---------- Bloqueio de navegação ---------- */
+
     const elBloqueio = document.getElementById("horariosBloqueio");
 
     function aplicarBloqueio() {
@@ -1121,6 +1242,8 @@ console.log("MEGA SIC - Interface inicializada.");
     }
 
     window.aplicarBloqueioHorarios = aplicarBloqueio;
+
+    /* ---------- Loop principal ---------- */
 
     function tick() {
         const agora = Date.now();
@@ -1136,7 +1259,6 @@ console.log("MEGA SIC - Interface inicializada.");
         if (!document.hidden) tick();
     });
 })();
-
 /* ==========================================
    ALÇA LATERAL: ARRASTAR PARA ROLAR
 ========================================== */
