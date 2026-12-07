@@ -40,6 +40,8 @@ const urlInput = $("#urlInput");
 const siteFrame = $("#siteFrame");
 const iframePlaceholder = $("#iframePlaceholder");
 
+
+
 let colorRunning = false;
 let doublesRunning = false;
 let audioContext = null;
@@ -89,8 +91,31 @@ function saveState(data) {
 }
 
 /* ==========================================
-   COOLDOWNS
+   COOLDOWNS (salvos no navegador)
 ========================================== */
+
+const COOLDOWN_STORAGE_KEY = "goplay_cooldowns";
+
+function loadCooldowns() {
+    try {
+        return JSON.parse(localStorage.getItem(COOLDOWN_STORAGE_KEY)) || {};
+    } catch {
+        return {};
+    }
+}
+
+function saveCooldownDeadline(type, deadline) {
+    try {
+        const saved = loadCooldowns();
+
+        if (deadline > 0) saved[type] = deadline;
+        else delete saved[type];
+
+        localStorage.setItem(COOLDOWN_STORAGE_KEY, JSON.stringify(saved));
+    } catch (error) {
+        console.error("Erro ao salvar cooldown:", error);
+    }
+}
 
 function getCooldownRemaining(type) {
     const cooldown = cooldowns[type];
@@ -102,13 +127,14 @@ function isCooldownActive(type) {
     return getCooldownRemaining(type) > 0;
 }
 
-function startCooldown(type) {
+function startCooldown(type, savedDeadline = 0) {
     const cooldown = cooldowns[type];
     if (!cooldown || !cooldown.button) return;
 
     if (cooldown.timer) clearInterval(cooldown.timer);
 
-    cooldown.deadline = Date.now() + cooldown.duration;
+    cooldown.deadline = savedDeadline || (Date.now() + cooldown.duration);
+    saveCooldownDeadline(type, cooldown.deadline);
     cooldown.button.disabled = true;
 
     function update() {
@@ -118,6 +144,7 @@ function startCooldown(type) {
             clearInterval(cooldown.timer);
             cooldown.timer = null;
             cooldown.deadline = 0;
+            saveCooldownDeadline(type, 0);
             cooldown.button.innerHTML = cooldown.originalText;
             updateAnalysisAccess();
             return;
@@ -141,6 +168,25 @@ function startCooldown(type) {
     cooldown.timer = setInterval(update, 200);
 }
 
+/* Retoma os bloqueios salvos quando a página é carregada */
+function restoreCooldowns() {
+    const saved = loadCooldowns();
+
+    Object.keys(cooldowns).forEach(type => {
+        const cooldown = cooldowns[type];
+        let deadline = Number(saved[type]) || 0;
+
+        // Evita prazo absurdo (dado corrompido ou relógio alterado)
+        deadline = Math.min(deadline, Date.now() + cooldown.duration);
+
+        if (deadline > Date.now()) {
+            startCooldown(type, deadline);
+        } else {
+            saveCooldownDeadline(type, 0);
+        }
+    });
+}
+
 /* ==========================================
    MENSAGENS
 ========================================== */
@@ -161,22 +207,25 @@ function updateAnalysisAccess() {
     window.aplicarBloqueioHorarios?.();
 
     const hasUrl = Boolean(
-        urlInput &&
-        urlInput.value.trim() &&
         siteFrame &&
-        siteFrame.src
+        siteFrame.src &&
+        siteFrame.src !== "about:blank"
     );
 
     const canUseAnalysis = navigationReady && hasUrl;
 
     if (colorButton) {
         colorButton.disabled =
-            !canUseAnalysis || colorRunning || isCooldownActive("colors");
+            !canUseAnalysis ||
+            colorRunning ||
+            isCooldownActive("colors");
     }
 
     if (doublesButton) {
         doublesButton.disabled =
-            !canUseAnalysis || doublesRunning || isCooldownActive("doubles");
+            !canUseAnalysis ||
+            doublesRunning ||
+            isCooldownActive("doubles");
     }
 }
 
@@ -191,7 +240,6 @@ function randomInt(min, max) {
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
-
 /* ==========================================
    RESET AUTOMÁTICO (APÓS 10 SEGUNDOS)
 ========================================== */
@@ -833,68 +881,55 @@ async function generateDoublesDemo() {
 
 doublesButton?.addEventListener("click", generateDoublesDemo);
 
+
 /* ==========================================
    CENTRAL DE NAVEGAÇÃO / IFRAME
 ========================================== */
 
-urlInput?.addEventListener("input", () => {
-    navigationReady = false;
-    updateAnalysisAccess();
+const DEFAULT_IFRAME_URL = "https://tssb019329-befcfqb3gtb2c3fc.a01.azurefd.net/?id=471997048&currency=BRL";
 
-    if (siteFrame) {
-        siteFrame.onload = null;
-        siteFrame.onerror = null;
-        siteFrame.removeAttribute("src");
-        siteFrame.style.display = "none";
-    }
-
-    if (iframePlaceholder) iframePlaceholder.style.display = "flex";
-});
-
-urlForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-
-    let address = urlInput?.value.trim();
-
-    if (!address) {
-        showAccessMessage(
-            "ENDEREÇO INVÁLIDO",
-            "Digite um endereço para continuar.",
-            "error"
-        );
-        return;
-    }
-
+function loadDefaultIframe() {
     try {
-        if (!/^https?:\/\//i.test(address)) address = "https://" + address;
-
-        const parsed = new URL(address);
+        const parsed = new URL(DEFAULT_IFRAME_URL);
 
         if (!["https:", "http:"].includes(parsed.protocol)) {
-            throw new Error("Protocolo inválido.");
+            throw new Error("Endereço inválido.");
         }
 
-        if (!siteFrame) throw new Error("Iframe não encontrado.");
+        if (!siteFrame) return;
 
         navigationReady = false;
         updateAnalysisAccess();
 
-        showAccessMessage("CARREGANDO PÁGINA", "Aguarde enquanto a página é aberta.");
+        showAccessMessage(
+            "CARREGANDO PÁGINA",
+            "Aguarde enquanto a página é aberta."
+        );
 
         siteFrame.onload = () => {
             navigationReady = true;
             updateAnalysisAccess();
+
+            if (iframePlaceholder) {
+                iframePlaceholder.style.display = "none";
+            }
+
             showAccessMessage(
                 "NAVEGAÇÃO INICIADA",
                 "A página foi carregada com sucesso.",
                 "success"
             );
-            saveState({ lastUrl: parsed.href, lastUrlOpened: true });
+
+            saveState({
+                lastUrl: parsed.href,
+                lastUrlOpened: true
+            });
         };
 
         siteFrame.onerror = () => {
             navigationReady = false;
             updateAnalysisAccess();
+
             showAccessMessage(
                 "ERRO DE CARREGAMENTO",
                 "Não foi possível carregar a página.",
@@ -905,18 +940,16 @@ urlForm?.addEventListener("submit", (event) => {
         siteFrame.src = parsed.href;
         siteFrame.style.display = "block";
 
-        if (iframePlaceholder) iframePlaceholder.style.display = "none";
     } catch (error) {
-        navigationReady = false;
-        updateAnalysisAccess();
-        showAccessMessage(
-            "ENDEREÇO INVÁLIDO",
-            "Verifique o endereço digitado.",
-            "error"
-        );
-        console.error(error);
+        console.error("Erro ao iniciar iframe:", error);
     }
-});
+}
+
+loadDefaultIframe();
+
+
+// Abre automaticamente ao iniciar o sistema
+loadDefaultIframe();
 
 /* ==========================================
    INICIALIZAÇÃO
@@ -924,6 +957,7 @@ urlForm?.addEventListener("submit", (event) => {
 
 resetDice();
 applyMultiplier(null);
+restoreCooldowns();  
 updateAnalysisAccess();
 
 console.log("MEGA SIC - Interface inicializada.");

@@ -23,13 +23,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="icon" href="dados.png" type="image/png">
 
-<script src="https://api.notifique.dev/v1/push/scripts/notifique-push.js"></script>
-<script>
-  NotifiquePush.init({
-    appId: 'cmx8ydykszt8up6015nnpior8',
-    swPath: '/sw.js'
-  });
-</script>
+
 
 </head>
 
@@ -504,90 +498,74 @@
 
         </div>
 
-        <!-- CENTRAL DE NAVEGAÇÃO -->
-        <section class="browser-panel">
+        
+<!-- CENTRAL DE NAVEGAÇÃO -->
+<section class="browser-panel">
 
-            <div class="browser-heading">
-                <div>
-                    <span class="eyebrow">NAVEGADOR INTEGRADO</span>
+    <div class="browser-heading">
+        <div>
+            <span class="eyebrow">NAVEGADOR INTEGRADO</span>
 
-                    <h2>Central de navegação</h2>
+            <h2>Central de navegação</h2>
 
-                    <span>ACESSE UMA PÁGINA EXTERNA</span>
-                </div>
+            <span>ACESSO AUTOMÁTICO À PÁGINA</span>
+        </div>
 
-                <span class="browser-icon">↗</span>
-            </div>
+        <span class="browser-icon">↗</span>
+    </div>
 
-            <form
-                id="urlForm"
-                class="url-form"
-            >
-                <input
-                    type="url"
-                    id="urlInput"
-                    placeholder="https://exemplo.com"
-                    autocomplete="url"
-                    required
-                >
+    <div
+        class="iframe-stage"
+        id="iframeStage"
+    >
 
-                <button type="submit">
-                    ABRIR
-                </button>
-            </form>
+        <div class="iframe-container">
 
             <div
-                class="iframe-stage"
-                id="iframeStage"
+                class="iframe-placeholder"
+                id="iframePlaceholder"
             >
+                <span>◎</span>
 
-                <div class="iframe-container">
+                <p>
+                    Carregando página...
+                </p>
 
-                    <div
-                        class="iframe-placeholder"
-                        id="iframePlaceholder"
-                    >
-                        <span>◎</span>
-
-                        <p>
-                            Sua página aparecerá aqui
-                        </p>
-
-                        <small>
-                            Digite um endereço acima para começar.
-                        </small>
-                    </div>
-
-                    <iframe
-                        id="siteFrame"
-                        title="Navegador externo"
-                        loading="lazy"
-                        referrerpolicy="no-referrer"
-                        allow=""
-                    ></iframe>
-
-                </div>
-
-                <button
-                    type="button"
-                    class="iframe-drag-handle"
-                    id="iframeDragHandle"
-                    aria-label="Arraste para reposicionar o navegador"
-                    title="Arraste para movimentar o painel"
-                >
-                    <span class="drag-label">
-                        — — arraste aqui — —
-                    </span>
-                </button>
-
+                <small>
+                    Aguarde enquanto o navegador é iniciado.
+                </small>
             </div>
 
-            <p class="browser-note">
-                Algumas páginas bloqueiam a exibição em iframe por questões de segurança.
-                Nesses casos, abra o endereço em uma nova aba.
-            </p>
+            <iframe
+                id="siteFrame"
+                title="Navegador externo"
+                loading="eager"
+                referrerpolicy="no-referrer"
+                allow=""
+            ></iframe>
 
-        </section>
+        </div>
+
+        <button
+            type="button"
+            class="iframe-drag-handle"
+            id="iframeDragHandle"
+            aria-label="Arraste para reposicionar o navegador"
+            title="Arraste para movimentar o painel"
+        >
+            <span class="drag-label">
+                — — arraste aqui — —
+            </span>
+        </button>
+
+    </div>
+
+    <p class="browser-note">
+        Algumas páginas bloqueiam a exibição em iframe por questões de segurança.
+    </p>
+
+</section>
+
 
         <!-- HORÁRIOS -->
         <section
@@ -689,9 +667,148 @@
         </footer>
 
     </main>
+<!-- ANÁLISE CERTEIRA -->
+<details class="certeira-widget">
 
-    <script src="scanner-sound.js"></script>
-    <script src="script.js"></script>
+    <summary class="certeira-float-button">
+        <span class="certeira-icon">✦</span>
+        Análise Certeira!
+    </summary>
+
+    <div class="certeira-panel">
+
+        <div class="certeira-header">
+            <div>
+                <strong>Análise Certeira!</strong>
+                <span>PAINEL DE ANÁLISE MODO HARD</span>
+            </div>
+
+            <span class="certeira-status">ONLINE</span>
+        </div>
+
+        <div class="certeira-content">
+
+          <p class="certeira-intro">
+    As 4 principais inteligências artificiais em uma única plataforma.
+</p>
+            <div class="certeira-ai-list">
+
+                <label class="certeira-ai-option">
+                    <input type="radio" name="certeiraIA" value="deepseek" checked>
+                    <img src="img/deepseek.png" alt="DeepSeek">
+                    <span class="certeira-ai-info">
+                        <strong>DeepSeek</strong>
+                        <small>DeepSeek V4.1</small>
+                    </span>
+                </label>
+
+                <label class="certeira-ai-option">
+                    <input type="radio" name="certeiraIA" value="gpt">
+                    <img src="img/gpt.png" alt="GPT">
+                    <span class="certeira-ai-info">
+                        <strong>GPT</strong>
+                        <small>GPT-6.2 Astra</small>
+                    </span>
+                </label>
+
+                <label class="certeira-ai-option">
+                    <input type="radio" name="certeiraIA" value="claude">
+                    <img src="img/claude.png" alt="Claude">
+                    <span class="certeira-ai-info">
+                        <strong>Claude</strong>
+                        <small>Claude Fable 5.2</small>
+                    </span>
+                </label>
+
+                <label class="certeira-ai-option">
+                    <input type="radio" name="certeiraIA" value="gemini">
+                    <img src="img/gemini.png" alt="Gemini">
+                    <span class="certeira-ai-info">
+                        <strong>Gemini</strong>
+                        <small>Gemini 3 Carbon</small>
+                    </span>
+                </label>
+
+            </div>
+
+            <div class="certeira-divider"></div>
+
+            <button
+                type="button"
+                class="certeira-generate"
+                id="certeiraGenerate"
+            >
+                ✦ GERAR ANÁLISE
+            </button>
+
+            <div
+                class="certeira-result"
+                id="certeiraResult"
+                aria-live="polite"
+            >
+                Aguardando solicitação de análise.
+            </div>
+
+            <div
+                class="certeira-demo-result"
+                id="certeiraDemoResult"
+                hidden
+                aria-live="polite"
+            >
+                <div class="certeira-signal-label">
+                    <span class="certeira-signal-dot"></span>
+                    RESULTADO DA ANÁLISE
+                </div>
+
+                <div class="certeira-result-card player" id="certeiraPlayer">
+                    <div class="certeira-result-icon" aria-hidden="true">P</div>
+
+                    <div class="certeira-result-copy">
+                        <span class="certeira-result-kicker">ENTRADA INDICADA</span>
+                        <strong>PLAYER</strong>
+                        
+                    </div>
+
+                    <span class="certeira-result-arrow" aria-hidden="true">↗</span>
+                </div>
+
+                <div
+                    class="certeira-result-card banker"
+                    id="certeiraBanker"
+                    hidden
+                >
+                    <div class="certeira-result-icon" aria-hidden="true">B</div>
+
+                    <div class="certeira-result-copy">
+                        <span class="certeira-result-kicker">ENTRADA INDICADA</span>
+                        <strong>BANKER</strong>
+                        
+                    </div>
+
+                    <span class="certeira-result-arrow" aria-hidden="true">↗</span>
+                </div>
+
+                <div class="certeira-result-entry">
+                    <span class="certeira-entry-check" aria-hidden="true">✓</span>
+                    <span>Entrada sem gale!</span>
+                </div>
+
+               
+            </div>
+
+        </div>
+
+        <div class="certeira-footer">
+            GO PLAY · JOGUE COM RESPONSABILIDADE.
+        </div>
+
+    </div>
+
+</details>
+<!-- FIM ANÁLISE CERTEIRA -->
+<script src="scanner-sound.js"></script>
+<script src="script.js"></script>
+<script src="certeira.js"></script>
 
 </body>
 </html>
