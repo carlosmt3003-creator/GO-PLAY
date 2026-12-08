@@ -1588,14 +1588,7 @@ input {
     -webkit-tap-highlight-color: transparent;
 }
 
-.iframe-drag-handle::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: -10px;
-    bottom: 0;
-    left: -10px;
-}
+
 
 .iframe-drag-handle:active,
 .iframe-drag-handle.dragging {
@@ -3849,8 +3842,8 @@ input:focus-visible {
     --cz-font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 
     position: fixed;
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+       right: 24px;
+    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
     z-index: 9999;
     width: fit-content;
     max-width: calc(100vw - 24px);
@@ -3859,9 +3852,7 @@ input:focus-visible {
     -webkit-font-smoothing: antialiased;
 }
 
-.certeira-widget[open] {
-    width: min(372px, calc(100vw - 24px));
-}
+
 
 .certeira-widget *,
 .certeira-widget *::before,
@@ -3946,6 +3937,7 @@ input:focus-visible {
     width: fit-content;
     min-height: 46px;
     padding: 7px 20px 7px 8px;
+     cursor: pointer;
     border: 0;
     border-radius: 999px;
     color: #f4f7fb;
@@ -3967,9 +3959,7 @@ input:focus-visible {
     transition: transform 0.2s ease, box-shadow 0.25s ease;
 }
 
-.certeira-widget[open] .certeira-float-button {
-    margin-left: auto;
-}
+
 
 .certeira-widget .certeira-float-button::marker { content: ""; }
 .certeira-widget .certeira-float-button::-webkit-details-marker { display: none; }
@@ -4030,14 +4020,18 @@ input:focus-visible {
     --cz-c2: rgba(255, 154, 60, 0.75);
     --cz-speed: 9s;
 
-    position: relative;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(372px, calc(100vw - 24px));
+    height: fit-content;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+
     isolation: isolate;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    margin-top: 12px;
-    max-height: calc(100vh - 100px);
-    max-height: calc(100dvh - 100px);
     border-radius: 24px;
     background:
         radial-gradient(110% 50% at 0% 0%, rgba(25, 245, 161, 0.1), transparent 60%),
@@ -4046,10 +4040,62 @@ input:focus-visible {
     box-shadow:
         0 0 0 1px rgba(255, 255, 255, 0.06),
         0 28px 70px rgba(0, 0, 0, 0.65);
-    transform-origin: bottom right;
+    transform-origin: center;
     animation: czPanelIn 0.38s cubic-bezier(0.2, 0.85, 0.25, 1) both;
 }
+/* Painel aberto: o botão some e o fundo escurece */
+.certeira-widget[open] > .certeira-float-button {
+    display: none;
+}
 
+.certeira-widget[open]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: rgba(3, 6, 10, 0.66);
+    -webkit-backdrop-filter: blur(4px);
+            backdrop-filter: blur(4px);
+    animation: czOverlayIn 0.3s ease both;
+}
+
+@keyframes czOverlayIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* Botão X */
+.certeira-widget .certeira-status {
+    margin-left: auto;
+}
+
+.certeira-widget .certeira-close {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--cz-line);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--cz-text);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+@media (hover: hover) {
+    .certeira-widget .certeira-close:hover {
+        background: rgba(255, 255, 255, 0.14);
+    }
+}
+
+.certeira-widget .certeira-close:active {
+    transform: scale(0.9);
+}
 /* ---------- CABEÇALHO ---------- */
 
 .certeira-widget .certeira-header {
@@ -4531,7 +4577,7 @@ input:focus-visible {
     position: relative;
     isolation: isolate;
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 14px;
     padding: 14px 16px;
@@ -4727,9 +4773,7 @@ input:focus-visible {
 /* ---------- CELULAR ---------- */
 
 @media (max-width: 420px) {
-    .certeira-widget[open] {
-        width: calc(100vw - 20px);
-    }
+   
 
     .certeira-widget .certeira-float-button {
         min-height: 44px;
@@ -4745,7 +4789,7 @@ input:focus-visible {
 
     .certeira-widget .certeira-content { padding: 14px; }
     .certeira-widget .certeira-ai-option { padding: 10px; min-height: 128px; }
-    .certeira-widget .certeira-result-card { gap: 12px; padding: 12px; grid-template-columns: 46px minmax(0, 1fr) auto; }
+    .certeira-widget .certeira-result-card { gap: 12px; padding: 12px; grid-template-columns: auto minmax(0, 1fr) auto; }
     .certeira-widget .certeira-result-icon { width: 46px; height: 46px; font-size: 21px; }
     .certeira-widget .certeira-result-copy strong { font-size: 24px; }
 
@@ -4755,15 +4799,213 @@ input:focus-visible {
         filter: blur(5px);
         opacity: 0.4;
     }
+        .certeira-widget .certeira-die { width: 34px; height: 34px; padding: 5px; }
+    .certeira-widget .certeira-die i { width: 6px; height: 6px; }
 }
 
-/* ---------- ACESSIBILIDADE ---------- */
+/* ---------- DADOS (2 dados) ---------- */
 
-@media (prefers-reduced-motion: reduce) {
-    .certeira-widget *,
-    .certeira-widget *::before,
-    .certeira-widget *::after {
-        animation: none !important;
-        transition: none !important;
+.certeira-widget .certeira-dice {
+    --die: 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 4px 6px;
+}
+
+.certeira-widget .certeira-die {
+    /* pontinhos brancos: um por posição da face */
+    --pr: calc(var(--die) * 0.105);
+    --tl: radial-gradient(circle var(--pr) at 27% 27%, #fff 80%, transparent 100%);
+    --tr: radial-gradient(circle var(--pr) at 73% 27%, #fff 80%, transparent 100%);
+    --ml: radial-gradient(circle var(--pr) at 27% 50%, #fff 80%, transparent 100%);
+    --mc: radial-gradient(circle var(--pr) at 50% 50%, #fff 80%, transparent 100%);
+    --mr: radial-gradient(circle var(--pr) at 73% 50%, #fff 80%, transparent 100%);
+    --bl: radial-gradient(circle var(--pr) at 27% 73%, #fff 80%, transparent 100%);
+    --br: radial-gradient(circle var(--pr) at 73% 73%, #fff 80%, transparent 100%);
+
+    position: relative;
+    flex: 0 0 auto;
+    width: var(--die);
+    height: var(--die);
+    border-radius: calc(var(--die) * 0.28);
+
+    background:
+        radial-gradient(120% 120% at 25% 15%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 45%),
+        linear-gradient(150deg, var(--rc-soft) 0%, var(--rc) 45%, var(--rc-dark) 100%);
+
+    box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.55),
+        inset 0 -3px 4px rgba(0, 0, 0, 0.35),
+        inset 2px 0 3px rgba(255, 255, 255, 0.18),
+        inset -2px 0 3px rgba(0, 0, 0, 0.22),
+        2px 3px 0 var(--rc-dark),
+        0 8px 14px rgba(0, 0, 0, 0.55),
+        0 0 18px rgba(var(--rc-rgb), 0.4);
+}
+
+/* leve inclinação, cada dado para um lado */
+.certeira-widget .certeira-die:nth-child(1) { rotate: -9deg; translate: 0 2px; }
+.certeira-widget .certeira-die:nth-child(2) { rotate: 8deg;  translate: 0 -2px; }
+
+/* camada dos pontinhos (brilho suave e lento) */
+.certeira-widget .certeira-die::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-image: var(--tl), var(--mc), var(--br);   /* sem data-v: face 3 */
+    animation: czPipGlow 2.8s ease-in-out infinite;
+}
+
+.certeira-widget .certeira-die[data-v="1"]::after { background-image: var(--mc); }
+.certeira-widget .certeira-die[data-v="2"]::after { background-image: var(--tl), var(--br); }
+.certeira-widget .certeira-die[data-v="3"]::after { background-image: var(--tl), var(--mc), var(--br); }
+.certeira-widget .certeira-die[data-v="4"]::after { background-image: var(--tl), var(--tr), var(--bl), var(--br); }
+.certeira-widget .certeira-die[data-v="5"]::after { background-image: var(--tl), var(--tr), var(--mc), var(--bl), var(--br); }
+.certeira-widget .certeira-die[data-v="6"]::after { background-image: var(--tl), var(--tr), var(--ml), var(--mr), var(--bl), var(--br); }
+
+/* os <i> que o JS cria não são mais usados */
+.certeira-widget .certeira-die i {
+    display: none;
+}
+
+/* dado girando */
+.certeira-widget .certeira-die.is-rolling {
+    animation: czDieRoll 0.38s linear infinite;
+}
+
+@keyframes czPipGlow {
+    0%, 100% { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)); }
+    50%      { filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.95)); }
+}
+
+@keyframes czDieRoll {
+    0%, 50%, 100% { transform: rotate(0) translateY(0); }
+    25%           { transform: rotate(14deg) translateY(-4px); }
+    75%           { transform: rotate(-14deg) translateY(-4px); }
+}
+@media (max-width: 520px) {
+    .certeira-widget {
+        right: 14px;
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
     }
+}/* Navegador integrado: exibe só a página do iframe */
+.browser-panel {
+    width: 100%;
+    max-width: none;
+    padding: 0 !important;
+    margin: 0;
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.browser-heading,
+.browser-note,
+.iframe-drag-handle {
+    display: none !important;
+}
+
+.iframe-stage {
+    width: 100%;
+    height: min(82vh, 900px);
+    min-height: 560px;
+    padding: 0 !important;
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.iframe-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #000;
+    box-shadow: none !important;
+}
+
+#siteFrame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #000;
+}
+
+@media (max-width: 600px) {
+    .iframe-stage {
+        height: 82svh;
+        min-height: 420px;
+    }
+}
+/* Mantém a área da página sem moldura */
+.iframe-stage {
+    position: relative;
+}
+
+/* Alça vertical sobre a lateral direita do iframe */
+.iframe-drag-handle {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    z-index: 20;
+
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: min(48vh, 380px);
+    min-height: 220px;
+    padding: 10px 5px;
+
+    transform: translateY(-50%);
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 18px;
+    background: rgba(3, 9, 6, .72);
+    color: #fff;
+
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 2px;
+
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .35);
+}
+
+.iframe-drag-handle::before {
+    content: "⌃ ⌃ ⌃  DESLIZE POR AQUI  ⌄ ⌄ ⌄";
+}
+
+.iframe-drag-handle:active {
+    cursor: grabbing;
+    background: rgba(3, 9, 6, .9);
+}
+
+@media (max-width: 600px) {
+    .iframe-drag-handle {
+        right: 3px;
+        width: 29px;
+        height: 42vh;
+        min-height: 180px;
+        font-size: 9px;
+    }
+}
+.iframe-drag-handle .drag-label {
+    display: none !important;
 }

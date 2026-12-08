@@ -4,55 +4,48 @@
     const widget = document.querySelector(".certeira-widget");
     const button = document.querySelector(".certeira-float-button");
     const panel = document.querySelector(".certeira-panel");
-    const header = document.querySelector(".certeira-header");
     const generateButton = document.getElementById("certeiraGenerate");
     const result = document.getElementById("certeiraResult");
     const demoResult = document.getElementById("certeiraDemoResult");
 
-    if (!widget || !button || !panel || !header || !generateButton || !result) {
+    if (!widget || !button || !panel || !generateButton || !result) {
         return;
     }
 
     /* CONSTANTES */
 
-    const COOLDOWN = 30 * 60 * 1000;     // bloqueio de 30 minutos
+    const COOLDOWN = 30 * 60 * 1000;     // bloqueio entre análises (30 minutos)
     const DURATION = 40 * 1000;          // duração da análise
     const STEP_DURATION = 10 * 1000;     // tempo de cada IA
     const RESULT_TIME = 30 * 1000;       // tempo que o resultado fica na tela
+    const ALERT_TIME = 3600;             // duração do alarme e das letras vermelhas
     const COOLDOWN_KEY = "goplay_certeira_cooldown";
-    const POSITION_KEY = "goplay_certeira_position";
+    const OLD_POSITION_KEY = "goplay_certeira_position";   // só para limpar
     const MODO_TESTE = false;            // true = sem bloqueio (só para testar)
 
-       const stages = [
+    const stages = [
         {
             ai: "deepseek",
             name: "DeepSeek",
-            logo: "img/deepseek.png",
-            message: "Processando dados históricos...",
-            duration: "10 segundos"
+            message: "Processando dados históricos..."
         },
         {
             ai: "gpt",
             name: "GPT",
-            logo: "img/gpt.png",
-            message: "Detectando padrões estatísticos...",
-            duration: "10 segundos"
+            message: "Detectando padrões estatísticos..."
         },
         {
             ai: "claude",
             name: "Claude",
-            logo: "img/claude.png",
-            message: "Realizando análise comparativa...",
-            duration: "10 segundos"
+            message: "Realizando análise comparativa..."
         },
         {
             ai: "gemini",
             name: "Gemini",
-            logo: "img/gemini.png",
-            message: "Integrando resultados e consolidando relatório...",
-            duration: "10 segundos"
+            message: "Integrando resultados e consolidando relatório..."
         }
     ];
+
     /* ESTADO */
 
     let running = false;
@@ -62,28 +55,14 @@
     let progressInterval = null;
     let analysisStartedAt = 0;
     let audioCtx = null;
-
-    // Arrastar o painel pelo cabeçalho
-    let dragging = false;
-    let startX = 0;
-    let startY = 0;
-    let originX = 0;
-    let originY = 0;
-
-    // Arrastar o botão flutuante
-    let dragPointerId = null;
-    let dragStartX = 0;
-    let dragStartY = 0;
-    let dragOriginX = 0;
-    let dragOriginY = 0;
-    let dragMoved = false;
-    let ignoreSummaryClick = false;
+    let alertTimeout = null;
+    let rollTimer = null;
 
     const cards = Array.from(
         document.querySelectorAll(".certeira-ai-option")
     );
 
-    /* SOM */
+    /* SOM E ALARME */
 
     // Prepara o áudio (precisa ser chamado dentro de um clique)
     function prepareAudio() {
@@ -95,11 +74,7 @@
         } catch {}
     }
 
-    // Três apitos curtos + vibração no celular
-        const ALERT_TIME = 3600;   // quanto tempo dura o alarme e o vermelho
-    let alertTimeout = null;
-
-    // Letras ficam vermelhas enquanto o alarme toca
+    // Letras vermelhas enquanto o alarme toca
     function startAlertStyle() {
         widget.classList.add("certeira-alert");
         clearTimeout(alertTimeout);
@@ -120,7 +95,7 @@
                 master.gain.value = 0.55;
                 master.connect(audioCtx.destination);
 
-                const notes = [1320, 880];     // agudo e grave
+                const notes = [1320, 880];
                 const start = audioCtx.currentTime;
 
                 for (let i = 0; i < 16; i++) {
@@ -128,7 +103,7 @@
                     const gain = audioCtx.createGain();
                     const t = start + i * 0.22;
 
-                    osc.type = "square";       // som mais forte e chamativo
+                    osc.type = "square";
                     osc.frequency.value = notes[i % 2];
 
                     gain.gain.setValueAtTime(0.0001, t);
@@ -147,9 +122,10 @@
             }
         } catch {}
     }
-    /* ESTADO VISUAL */
 
-        function resetCards() {
+    /* ESTADO VISUAL DAS IAs */
+
+    function resetCards() {
         cards.forEach(card => {
             card.classList.remove("certeira-ai-active", "certeira-ai-done");
 
@@ -172,16 +148,67 @@
         stage.textContent = "✓ Análise concluída";
     }
 
-            function setButtonLabel(text, iconSrc) {
+    function setButtonLabel(text, iconSrc) {
         const icon = iconSrc
             ? `<img class="certeira-icon certeira-icon-img" src="${iconSrc}" alt="">`
             : `<span class="certeira-icon">✦</span>`;
 
         button.innerHTML = `${icon}<span class="certeira-label">${text}</span>`;
     }
-    /* RESULTADO DEMONSTRATIVO: EXIBE APENAS PLAYER OU BANKER */
+
+    /* DADOS */
+
+    function randomFace() {
+        return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function renderDie(die, value) {
+        die.dataset.v = String(value);
+    }
+
+    // Os dados giram trocando de face e depois param no resultado
+    function rollDice(card) {
+        const dice = Array.from(card.querySelectorAll(".certeira-die"));
+        const finals = dice.map(randomFace);
+        const settleAt = [12, 17];
+        let ticks = 0;
+
+        clearInterval(rollTimer);
+
+        dice.forEach(die => {
+            die.classList.add("is-rolling");
+            renderDie(die, randomFace());
+        });
+
+        rollTimer = setInterval(() => {
+            ticks++;
+            let rolling = 0;
+
+            dice.forEach((die, i) => {
+                if (ticks >= (settleAt[i] ?? 12)) {
+                    if (die.classList.contains("is-rolling")) {
+                        renderDie(die, finals[i]);
+                        die.classList.remove("is-rolling");
+                    }
+                } else {
+                    renderDie(die, randomFace());
+                    rolling++;
+                }
+            });
+
+            if (!rolling) clearInterval(rollTimer);
+        }, 95);
+    }
+
+    /* RESULTADO DEMONSTRATIVO */
 
     function resetDemoOutcome() {
+        clearInterval(rollTimer);
+
+        document.querySelectorAll(".certeira-die").forEach(die => {
+            die.classList.remove("is-rolling");
+        });
+
         const playerCard = document.getElementById("certeiraPlayer");
         const bankerCard = document.getElementById("certeiraBanker");
 
@@ -207,39 +234,26 @@
         const isPlayer = Math.random() < 0.5;
         const selectedCard = isPlayer ? playerCard : bankerCard;
         const otherCard = isPlayer ? bankerCard : playerCard;
-        const percentage = Math.floor(Math.random() * 7) + 93;
 
         otherCard.hidden = true;
         selectedCard.hidden = false;
 
-        const label = selectedCard.querySelector("strong");
-        const detail = selectedCard.querySelector("span");
-
+        const label = selectedCard.querySelector(".certeira-result-copy strong");
         if (label) {
             label.textContent = isPlayer ? "PLAYER" : "BANKER";
         }
-
-        if (detail) {
-            detail.textContent = `${percentage}% `;
-        }
-
-        let entry = demoResult.querySelector(".certeira-entry");
-        if (!entry) {
-            entry = document.createElement("p");
-            entry.className = "certeira-entry";
-            demoResult.appendChild(entry);
-        }
-        entry.textContent = "Entrada sem gale!";
 
         demoResult.hidden = false;
         demoResult.classList.remove("certeira-result-show");
         void demoResult.offsetWidth;
         demoResult.classList.add("certeira-result-show");
+
+        rollDice(selectedCard);
     }
 
     /* ETAPA ATUAL */
 
-       function activateStage(index) {
+    function activateStage(index) {
         // a IA anterior termina, mas continua acesa
         cards.forEach(card => {
             if (card.classList.contains("certeira-ai-active")) {
@@ -253,6 +267,8 @@
             return input?.value === current.ai;
         });
 
+        let logo = null;
+
         if (card) {
             card.classList.remove("certeira-ai-done");
             card.classList.add("certeira-ai-active");
@@ -264,18 +280,21 @@
             caption.className = "certeira-ai-stage";
             caption.textContent = current.message;
             card.appendChild(caption);
+
+            logo = card.querySelector("img")?.getAttribute("src") || null;
         }
 
         result.textContent = current.message;
-        setButtonLabel(`${current.name} ${index + 1}/4`);
+        setButtonLabel(`${current.name} ${index + 1}/4`, logo);
 
-        if (index === 3) {
+        if (index === stages.length - 1) {
             generateButton.textContent = "FINALIZANDO GO PLAY...";
         } else {
             generateButton.textContent =
                 `${current.name.toUpperCase()} · ETAPA ${index + 1}/4`;
         }
     }
+
     /* PROGRESSO */
 
     function updateProgress() {
@@ -301,7 +320,7 @@
         }
     }
 
-    /* FINALIZAR DEMONSTRAÇÃO */
+    /* FINALIZAR */
 
     function finishAnalysis() {
         clearTimeout(stageTimeout);
@@ -314,24 +333,29 @@
         generateButton.textContent = "ANÁLISE FINALIZADA!";
         setButtonLabel("RESULTADO PRONTO!");
 
-        const progress = document.querySelector(".certeira-progress-fill");
-        if (progress) progress.style.width = "100%";
-
-        showDemoOutcome();
-                // a última IA também termina e as 4 ficam acesas durante o resultado
+        // a última IA também termina: as 4 ficam acesas durante o resultado
         cards.forEach(card => {
             if (card.classList.contains("certeira-ai-active")) {
                 markCardDone(card);
             }
         });
+
+        const progress = document.querySelector(".certeira-progress-fill");
+        if (progress) progress.style.width = "100%";
+
+        try {
+            showDemoOutcome();
+        } catch (error) {
+            console.error("Certeira: erro ao mostrar o resultado", error);
+        }
+
         beep();
 
-        // Resultado fica 30 segundos e depois volta ao normal.
+        // Depois do tempo do resultado, tudo volta ao normal
         setTimeout(() => {
             resultVisible = false;
+            document.querySelector(".certeira-progress")?.remove();
             resetCards();
-
-
 
             if (demoResult) demoResult.hidden = true;
             resetDemoOutcome();
@@ -339,20 +363,7 @@
             if (MODO_TESTE) {
                 generateButton.disabled = false;
                 generateButton.textContent = "✦ GERAR ANÁLISE";
-                result.textContent = "Pronto para uma nova Ánalise.";
-
-                cards.forEach(card => {
-                    let stage = card.querySelector(".certeira-ai-stage");
-
-                    if (!stage) {
-                        stage = document.createElement("small");
-                        stage.className = "certeira-ai-stage";
-                        card.appendChild(stage);
-                    }
-
-                    stage.textContent = "Finalizado!";
-                });
-
+                result.textContent = "Pronto para uma nova demonstração.";
                 setButtonLabel("ANÁLISE CERTEIRA!");
             } else {
                 startCooldown();
@@ -377,7 +388,7 @@
     /* INICIAR ANÁLISE */
 
     function startAnalysis() {
-        if (running) return;              // já está analisando: ignora o clique
+        if (running) return;
 
         if (isLocked()) {
             updateCooldown();
@@ -388,9 +399,7 @@
         prepareAudio();
         widget.classList.add("is-running");
 
-        
-
-        // Trava já no início: análise (40s) + resultado (30s) + 30 min.
+        // Trava já no início: análise + resultado + 30 min.
         // Se a página for atualizada agora, o botão continua bloqueado.
         if (!MODO_TESTE) {
             localStorage.setItem(
@@ -489,14 +498,6 @@
     /* ABERTURA DO PAINEL */
 
     button.addEventListener("click", event => {
-        // Soltou depois de arrastar: não abre/fecha.
-        if (ignoreSummaryClick) {
-            event.preventDefault();
-            event.stopPropagation();
-            event.stopImmediatePropagation();
-            return;
-        }
-
         // Durante a análise e durante o resultado: abrir e fechar livremente.
         if (running || resultVisible) return;
 
@@ -509,156 +510,22 @@
         }
     }, true);
 
-    /* POSIÇÃO SALVA */
+    /* FECHAR O PAINEL: botão X, clique fora ou tecla Esc */
 
-    function savePosition() {
-        const rect = widget.getBoundingClientRect();
-        localStorage.setItem(POSITION_KEY, JSON.stringify({
-            left: rect.left,
-            top: rect.top
-        }));
-    }
-
-    function restorePosition() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(POSITION_KEY));
-            if (!saved) return;
-
-            const maxLeft = window.innerWidth - widget.offsetWidth;
-            const maxTop = window.innerHeight - widget.offsetHeight;
-
-            widget.style.left =
-                `${Math.max(0, Math.min(saved.left, maxLeft))}px`;
-            widget.style.top =
-                `${Math.max(0, Math.min(saved.top, maxTop))}px`;
-            widget.style.right = "auto";
-            widget.style.bottom = "auto";
-        } catch {
-            localStorage.removeItem(POSITION_KEY);
+    document.addEventListener("click", event => {
+        if (event.target.closest(".certeira-close")) {
+            widget.open = false;
         }
-    }
-
-    /* ARRASTAR O BOTÃO FLUTUANTE (PAINEL FECHADO) */
-
-    button.style.touchAction = "none";
-    button.style.userSelect = "none";
-    button.style.cursor = "grab";
-
-    button.addEventListener("pointerdown", event => {
-        if (widget.open) return;
-        if (event.pointerType === "mouse" && event.button !== 0) return;
-
-        dragPointerId = event.pointerId;
-        dragStartX = event.clientX;
-        dragStartY = event.clientY;
-
-        const rect = widget.getBoundingClientRect();
-        dragOriginX = rect.left;
-        dragOriginY = rect.top;
-        dragMoved = false;
-
-        button.setPointerCapture(event.pointerId);
     });
 
-    button.addEventListener("pointermove", event => {
-        if (dragPointerId !== event.pointerId) return;
-
-        const dx = event.clientX - dragStartX;
-        const dy = event.clientY - dragStartY;
-
-        // Evita mover o widget por cliques pequenos.
-        if (!dragMoved && Math.hypot(dx, dy) < 5) return;
-
-        dragMoved = true;
-        event.preventDefault();
-
-        const maxLeft = window.innerWidth - widget.offsetWidth;
-        const maxTop = window.innerHeight - button.offsetHeight;
-
-        const left = Math.max(0, Math.min(dragOriginX + dx, maxLeft));
-        const top = Math.max(0, Math.min(dragOriginY + dy, maxTop));
-
-        widget.style.left = `${left}px`;
-        widget.style.top = `${top}px`;
-        widget.style.right = "auto";
-        widget.style.bottom = "auto";
+    widget.addEventListener("click", event => {
+        // clicou no fundo escurecido (fora do painel)
+        if (event.target === widget) widget.open = false;
     });
 
-    function endFloatingButtonDrag(event) {
-        if (dragPointerId !== event.pointerId) return;
-
-        dragPointerId = null;
-
-        if (dragMoved) {
-            event.preventDefault();
-            ignoreSummaryClick = true;
-            savePosition();
-
-            // Impede que soltar após arrastar abra o painel.
-            setTimeout(() => {
-                ignoreSummaryClick = false;
-            }, 300);
-        }
-
-        dragMoved = false;
-    }
-
-    button.addEventListener("pointerup", endFloatingButtonDrag);
-    button.addEventListener("pointercancel", endFloatingButtonDrag);
-
-    /* ARRASTAR O PAINEL PELO CABEÇALHO (PAINEL ABERTO) */
-
-    header.style.cursor = "grab";
-    header.style.touchAction = "none";
-
-    header.addEventListener("pointerdown", event => {
-        if (event.target.closest("button, input")) return;
-
-        dragging = true;
-        const rect = widget.getBoundingClientRect();
-        originX = rect.left;
-        originY = rect.top;
-        startX = event.clientX;
-        startY = event.clientY;
-
-        widget.style.left = `${originX}px`;
-        widget.style.top = `${originY}px`;
-        widget.style.right = "auto";
-        widget.style.bottom = "auto";
-
-        header.setPointerCapture(event.pointerId);
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && widget.open) widget.open = false;
     });
-
-    header.addEventListener("pointermove", event => {
-        if (!dragging) return;
-
-        const maxLeft = window.innerWidth - widget.offsetWidth;
-        const maxTop = window.innerHeight - widget.offsetHeight;
-
-        const left = Math.max(
-            0,
-            Math.min(originX + event.clientX - startX, maxLeft)
-        );
-        const top = Math.max(
-            0,
-            Math.min(originY + event.clientY - startY, maxTop)
-        );
-
-        widget.style.left = `${left}px`;
-        widget.style.top = `${top}px`;
-    });
-
-    function stopDragging() {
-        if (!dragging) return;
-
-        dragging = false;
-        header.style.cursor = "grab";
-        savePosition();
-    }
-
-    header.addEventListener("pointerup", stopDragging);
-    header.addEventListener("pointercancel", stopDragging);
-    window.addEventListener("resize", restorePosition);
 
     /* INICIALIZAÇÃO */
 
@@ -666,19 +533,27 @@
     if (MODO_TESTE) {
         localStorage.removeItem(COOLDOWN_KEY);
     }
-        // Marca cada caixa com o nome da IA (usado pelo CSS para escolher a cor)
-        cards.forEach(card => {
+
+    // O botão agora é fixo: apaga a posição antiga que ficou salva.
+    try {
+        localStorage.removeItem(OLD_POSITION_KEY);
+    } catch {}
+
+    // Nada vem marcado e o usuário não consegue selecionar as IAs.
+    cards.forEach(card => {
         const input = card.querySelector("input");
+
         if (input) {
-            input.checked = false;    // nada vem marcado
-            input.disabled = true;    // usuário não consegue selecionar
+            input.checked = false;
+            input.disabled = true;
         }
+
+        // Usado pelo CSS para escolher a cor de cada IA
         card.dataset.ai = input?.value || "";
     });
 
     resetCards();
     resetDemoOutcome();
-    restorePosition();
 
     if (isLocked()) {
         runCooldownTimer();     // retoma o contador sem reiniciar os 30 minutos

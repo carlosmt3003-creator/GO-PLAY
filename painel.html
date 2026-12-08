@@ -553,9 +553,7 @@
             aria-label="Arraste para reposicionar o navegador"
             title="Arraste para movimentar o painel"
         >
-            <span class="drag-label">
-                — — arraste aqui — —
-            </span>
+           
         </button>
 
     </div>
@@ -683,13 +681,15 @@
             </div>
 
             <span class="certeira-status">ONLINE</span>
+<button type="button" class="certeira-close" aria-label="Fechar painel"
+        onclick="this.closest('details').open = false">✕</button>
         </div>
 
         <div class="certeira-content">
 
           <p class="certeira-intro">
     As 4 principais inteligências artificiais em uma única plataforma.
-</p>
+          </p>
             <div class="certeira-ai-list">
 
                 <label class="certeira-ai-option">
@@ -748,7 +748,7 @@
                 Aguardando solicitação de análise.
             </div>
 
-            <div
+                        <div
                 class="certeira-demo-result"
                 id="certeiraDemoResult"
                 hidden
@@ -760,28 +760,28 @@
                 </div>
 
                 <div class="certeira-result-card player" id="certeiraPlayer">
-                    <div class="certeira-result-icon" aria-hidden="true">P</div>
+                    <div class="certeira-dice" aria-hidden="true">
+                        <div class="certeira-die" data-v="5"></div>
+                        <div class="certeira-die" data-v="3"></div>
+                    </div>
 
                     <div class="certeira-result-copy">
-                        <span class="certeira-result-kicker">ENTRADA INDICADA</span>
+                        <span class="certeira-result-kicker">ENTRADA CERTEIRA!</span>
                         <strong>PLAYER</strong>
-                        
                     </div>
 
                     <span class="certeira-result-arrow" aria-hidden="true">↗</span>
                 </div>
 
-                <div
-                    class="certeira-result-card banker"
-                    id="certeiraBanker"
-                    hidden
-                >
-                    <div class="certeira-result-icon" aria-hidden="true">B</div>
+                <div class="certeira-result-card banker" id="certeiraBanker" hidden>
+                    <div class="certeira-dice" aria-hidden="true">
+                        <div class="certeira-die" data-v="4"></div>
+                        <div class="certeira-die" data-v="6"></div>
+                    </div>
 
                     <div class="certeira-result-copy">
                         <span class="certeira-result-kicker">ENTRADA INDICADA</span>
                         <strong>BANKER</strong>
-                        
                     </div>
 
                     <span class="certeira-result-arrow" aria-hidden="true">↗</span>
@@ -791,8 +791,6 @@
                     <span class="certeira-entry-check" aria-hidden="true">✓</span>
                     <span>Entrada sem gale!</span>
                 </div>
-
-               
             </div>
 
         </div>
