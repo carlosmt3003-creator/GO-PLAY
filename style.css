@@ -5009,3 +5009,15 @@ input:focus-visible {
 .iframe-drag-handle .drag-label {
     display: none !important;
 }
+.iframe-stage {
+    height: min(88vh, 1000px);
+    min-height: 640px;
+}
+
+@media (max-width: 600px) {
+    .iframe-stage {
+        height: 92svh;
+        height: 92svh;
+        min-height: 500px;
+    }
+}
