@@ -3828,700 +3828,942 @@ input:focus-visible {
 
 /* --------------------------------------------------------------------------
    1) Variáveis
-   -------------------------------------------------------------------------- */
-@property --certeira-angle {
+/* =========================================================
+   ANÁLISE CERTEIRA · CSS COMPLETO
+   ========================================================= */
+
+@property --cz-angle {
     syntax: "<angle>";
     inherits: false;
     initial-value: 0deg;
 }
 
-.certeira-widget {
-    --cz-bg: #080d0a;
-    --cz-card: #101813;
-    --cz-border: #26372e;
-    --cz-border-idle: #38413c;
-    --cz-green: #13c985;
-    --cz-green-dark: #087c53;
-    --cz-green-light: #c5ffe8;
-    --cz-orange: #ff9b35;
-    --cz-text: #e5eee8;
-    --cz-muted: #82968a;
-    --cz-soft: #aab8af;
-}
+/* ---------- BASE ---------- */
 
-
-/* --------------------------------------------------------------------------
-   2) Widget e botão flutuante
-   -------------------------------------------------------------------------- */
 .certeira-widget {
+    --cz-text: #eaf0f8;
+    --cz-muted: #8a96a8;
+    --cz-line: rgba(255, 255, 255, 0.08);
+    --cz-green: #19f5a1;
+    --cz-orange: #ff9a3c;
+    --cz-font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+
     position: fixed;
-    right: 24px;
-    bottom: 24px;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 9999;
-    font-family: "Inter", sans-serif;
+    width: fit-content;
+    max-width: calc(100vw - 24px);
+    font-family: var(--cz-font);
+    color: var(--cz-text);
+    -webkit-font-smoothing: antialiased;
 }
 
-/* Aviso acima do botão */
-.certeira-widget::before {
-    content: "↕ Arraste o cabeçalho para mover";
+.certeira-widget[open] {
+    width: min(372px, calc(100vw - 24px));
+}
+
+.certeira-widget *,
+.certeira-widget *::before,
+.certeira-widget *::after {
+    box-sizing: border-box;
+}
+
+/* ---------- FEIXE DE LUZ (anel + glow) REUTILIZÁVEL ---------- */
+
+.certeira-widget .certeira-float-button::before,
+.certeira-widget .certeira-panel::before,
+.certeira-widget .certeira-ai-option.certeira-ai-active::before,
+.certeira-widget .certeira-result-card::before {
+    content: "";
     position: absolute;
-    right: 0;
-    bottom: calc(100% + 9px);
-    padding: 7px 10px;
-    border: 1px solid rgba(19, 201, 133, .3);
-    border-radius: 8px;
-    background: var(--cz-card);
-    color: #c7d5cd;
-    font: 600 10px/1.3 "Inter", sans-serif;
-    white-space: nowrap;
+    inset: 0;
+    padding: var(--cz-ring, 2px);
+    border-radius: inherit;
     pointer-events: none;
-    box-shadow: 0 5px 16px rgba(0, 0, 0, .25);
+    z-index: 3;
+    background: conic-gradient(
+        from var(--cz-angle),
+        transparent 0deg 215deg,
+        var(--cz-c1) 300deg,
+        var(--cz-c2) 345deg,
+        #fff 360deg
+    );
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+    animation: czSpin var(--cz-speed, 4s) linear infinite;
 }
 
-.certeira-float-button {
+.certeira-widget .certeira-float-button::after,
+.certeira-widget .certeira-ai-option.certeira-ai-active::after,
+.certeira-widget .certeira-result-card::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--cz-gr, 10px) * -1);
+    padding: var(--cz-gr, 10px);
+    border-radius: calc(var(--cz-r, 16px) + var(--cz-gr, 10px));
+    pointer-events: none;
+    z-index: -1;
+    opacity: var(--cz-glow, 0.55);
+    background: conic-gradient(
+        from var(--cz-angle),
+        transparent 0deg 230deg,
+        var(--cz-c1) 320deg,
+        var(--cz-c2) 350deg,
+        transparent 360deg
+    );
+    filter: blur(7px);
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+    animation: czSpin var(--cz-speed, 4s) linear infinite;
+}
+
+/* ---------- BOTÃO FLUTUANTE ---------- */
+
+.certeira-widget .certeira-float-button {
+    --cz-r: 999px;
+    --cz-ring: 1.5px;
+    --cz-c1: rgba(25, 245, 161, 0.9);
+    --cz-c2: #ffb066;
+    --cz-speed: 6s;
+    --cz-glow: 0.5;
+
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 10px;
-    padding: 15px 21px;
-    border: 1px solid rgba(90, 255, 190, .45);
-    border-radius: 50px;
-    background: linear-gradient(135deg, var(--cz-green), var(--cz-green-dark));
-    color: #fff;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: .3px;
+    width: fit-content;
+    min-height: 46px;
+    padding: 7px 20px 7px 8px;
+    border: 0;
+    border-radius: 999px;
+    color: #f4f7fb;
+    font: 700 13px/1 var(--cz-font);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
     list-style: none;
-    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    background: linear-gradient(145deg, rgba(26, 34, 47, 0.94), rgba(8, 11, 17, 0.97));
+    -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
     box-shadow:
-        0 8px 30px rgba(0, 0, 0, .45),
-        0 0 20px rgba(19, 201, 133, .18);
-    transition: transform .25s ease, box-shadow .25s ease;
+        0 0 0 1px rgba(255, 255, 255, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+        0 10px 28px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s ease, box-shadow 0.25s ease;
 }
 
-.certeira-float-button::-webkit-details-marker {
-    display: none;
+.certeira-widget[open] .certeira-float-button {
+    margin-left: auto;
 }
 
-.certeira-float-button:hover {
-    transform: translateY(-3px);
+.certeira-widget .certeira-float-button::marker { content: ""; }
+.certeira-widget .certeira-float-button::-webkit-details-marker { display: none; }
+
+@media (hover: hover) {
+    .certeira-widget .certeira-float-button:hover {
+        transform: translateY(-1px);
+        box-shadow:
+            0 0 0 1px rgba(255, 255, 255, 0.1),
+            inset 0 1px 0 rgba(255, 255, 255, 0.12),
+            inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+            0 14px 34px rgba(0, 0, 0, 0.55);
+    }
+}
+
+.certeira-widget .certeira-float-button:active {
+    transform: scale(0.97);
+}
+
+.certeira-widget .certeira-float-button .certeira-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 15px;
+    line-height: 1;
+    color: #0a0f14;
+    background: linear-gradient(135deg, var(--cz-green), var(--cz-orange));
     box-shadow:
-        0 10px 35px rgba(0, 0, 0, .5),
-        0 0 25px rgba(19, 201, 133, .3);
+        0 0 14px rgba(25, 245, 161, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
-.certeira-icon {
-    font-size: 19px;
+.certeira-widget .certeira-float-button .certeira-icon-img {
+    padding: 3px;
+    object-fit: contain;
+    background: #0d1218;
+    box-shadow:
+        0 0 0 1.5px rgba(255, 255, 255, 0.18),
+        0 0 14px rgba(255, 255, 255, 0.12);
 }
 
-
-/* --------------------------------------------------------------------------
-   3) Painel
-   -------------------------------------------------------------------------- */
-.certeira-panel {
-    position: absolute;
-    right: 0;
-    bottom: 70px;
-    width: 340px;
-    max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 120px);
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #26372e transparent;
-    border: 1px solid var(--cz-border);
-    border-radius: 19px;
-    background: var(--cz-bg);
-    box-shadow: 0 15px 55px rgba(0, 0, 0, .65);
-    animation: certeira-abrir .25s ease;
+.certeira-widget.is-running .certeira-float-button {
+    --cz-speed: 1.8s;
 }
 
-/* Cabeçalho */
-.certeira-header {
+.certeira-widget.is-running .certeira-float-button span.certeira-icon {
+    animation: czIconSpin 3.2s linear infinite;
+}
+
+/* ---------- PAINEL ---------- */
+
+.certeira-widget .certeira-panel {
+    --cz-ring: 1.5px;
+    --cz-c1: rgba(25, 245, 161, 0.55);
+    --cz-c2: rgba(255, 154, 60, 0.75);
+    --cz-speed: 9s;
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    margin-top: 12px;
+    max-height: calc(100vh - 100px);
+    max-height: calc(100dvh - 100px);
+    border-radius: 24px;
+    background:
+        radial-gradient(110% 50% at 0% 0%, rgba(25, 245, 161, 0.1), transparent 60%),
+        radial-gradient(110% 50% at 100% 0%, rgba(255, 154, 60, 0.1), transparent 60%),
+        linear-gradient(180deg, #0d121b, #070a10);
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.06),
+        0 28px 70px rgba(0, 0, 0, 0.65);
+    transform-origin: bottom right;
+    animation: czPanelIn 0.38s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+
+/* ---------- CABEÇALHO ---------- */
+
+.certeira-widget .certeira-header {
+    position: relative;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 19px;
-    border-bottom: 1px solid var(--cz-border);
-    background: linear-gradient(135deg, rgba(19, 201, 133, .13), rgba(8, 13, 10, .95));
+    gap: 12px;
+    padding: 16px 18px 14px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0));
+    border-bottom: 1px solid var(--cz-line);
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-.certeira-header div {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.certeira-header strong {
-    color: #fff;
-    font-size: 15px;
-    font-weight: 800;
-}
-
-.certeira-header div span {
-    color: var(--cz-muted);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: .8px;
-}
-
-.certeira-header .certeira-status {
-    padding: 6px 9px;
-    border: 1px solid rgba(19, 201, 133, .2);
-    border-radius: 20px;
-    background: rgba(19, 201, 133, .1);
-    color: var(--cz-green);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: .8px;
-}
-
-/* Conteúdo */
-.certeira-content {
-    padding: 19px;
-}
-
-.certeira-intro {
-    margin: 0 0 14px;
-    color: var(--cz-soft);
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1.55;
-    text-align: center;
-}
-
-.certeira-intro::before {
-    content: "✦";
-    display: inline-block;
-    margin-right: 6px;
-    color: var(--cz-green);
-    font-size: 12px;
-}
-
-.certeira-divider {
+.certeira-widget .certeira-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
     height: 1px;
-    margin: 19px 0;
-    background: var(--cz-border);
+    background: linear-gradient(90deg, transparent, var(--cz-green), var(--cz-orange), transparent);
+    background-size: 200% 100%;
+    opacity: 0.85;
+    animation: czScan 4s linear infinite;
 }
 
-/* Rodapé */
-.certeira-footer {
-    padding: 12px;
-    border-top: 1px solid #202c24;
-    background: #070b08;
-    color: #52645a;
-    font-size: 9px;
+.certeira-widget .certeira-header strong {
+    display: block;
+    font-size: 17px;
     font-weight: 800;
-    letter-spacing: .8px;
-    text-align: center;
+    letter-spacing: 0.01em;
+    background: linear-gradient(90deg, #fff, #bff8e2 55%, #ffd2a6);
+    -webkit-background-clip: text;
+            background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 
+.certeira-widget .certeira-header > div > span {
+    display: block;
+    margin-top: 5px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--cz-muted);
+}
 
-/* --------------------------------------------------------------------------
-   4) Lista de IAs
-   -------------------------------------------------------------------------- */
-.certeira-ai-list {
+.certeira-widget .certeira-status {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 6px 11px 6px 22px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--cz-green);
+    background: rgba(25, 245, 161, 0.1);
+    border: 1px solid rgba(25, 245, 161, 0.3);
+}
+
+.certeira-widget .certeira-status::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: var(--cz-green);
+    animation: czPulse 1.8s ease-out infinite;
+}
+
+/* ---------- CONTEÚDO ---------- */
+
+.certeira-widget .certeira-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 16px 18px 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.certeira-widget .certeira-intro {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--cz-muted);
+}
+
+.certeira-widget .certeira-intro,
+.certeira-widget .certeira-ai-list,
+.certeira-widget .certeira-generate,
+.certeira-widget .certeira-result {
+    animation: czRise 0.5s cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
+}
+.certeira-widget .certeira-ai-list  { animation-delay: 0.06s; }
+.certeira-widget .certeira-generate { animation-delay: 0.12s; }
+.certeira-widget .certeira-result   { animation-delay: 0.18s; }
+
+.certeira-widget .certeira-divider {
+    height: 1px;
+    margin: 16px 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+}
+
+/* ---------- CAIXAS DAS IAs ---------- */
+
+.certeira-widget .certeira-ai-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: 10px;
 }
 
-.certeira-ai-option {
+.certeira-widget .certeira-ai-option {
+    --ai-main: #19f5a1;
+    --ai-soft: #8ff5d2;
+    --ai-bg: rgba(8, 60, 46, 0.78);
+
+    --cz-r: 16px;
+    --cz-ring: 2px;
+    --cz-c1: var(--ai-main);
+    --cz-c2: var(--ai-soft);
+    --cz-speed: 2.4s;
+    --cz-gr: 12px;
+
     position: relative;
-    min-width: 0;
-    min-height: 55px;
-    padding: 10px;
-    display: grid;
-    grid-template-columns: 27px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-items: center;
-    column-gap: 9px;
-    row-gap: 5px;
-    border: 1px solid var(--cz-border-idle);
-    border-radius: 11px;
-    background: var(--cz-card);
-    cursor: pointer;
-    transition: filter .4s ease, opacity .4s ease, border-color .4s ease;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 134px;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid var(--cz-line);
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+        cursor: default;
+    pointer-events: none;     /* usuário não clica nas IAs */
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.25s ease, border-color 0.25s ease,
+                background 0.35s ease, box-shadow 0.3s ease, opacity 0.3s ease;
 }
 
-.certeira-ai-option input {
+.certeira-widget .certeira-ai-option[data-ai="deepseek"] {
+    --ai-main: #4d8dff; --ai-soft: #a5c8ff; --ai-bg: rgba(18, 40, 92, 0.78);
+}
+.certeira-widget .certeira-ai-option[data-ai="gpt"] {
+    --ai-main: #10e0a0; --ai-soft: #8ff5d2; --ai-bg: rgba(8, 60, 46, 0.78);
+}
+.certeira-widget .certeira-ai-option[data-ai="claude"] {
+    --ai-main: #ff8a3d; --ai-soft: #ffc197; --ai-bg: rgba(78, 34, 10, 0.78);
+}
+.certeira-widget .certeira-ai-option[data-ai="gemini"] {
+    --ai-main: #a78bfa; --ai-soft: #d4c7ff; --ai-bg: rgba(40, 27, 90, 0.78);
+}
+
+.certeira-widget .certeira-ai-option input {
     position: absolute;
+    width: 1px;
+    height: 1px;
     opacity: 0;
     pointer-events: none;
 }
 
-.certeira-ai-option:has(input:focus-visible) {
-    outline: 2px solid var(--cz-green);
-    outline-offset: 3px;
-}
-
-/* Ícone ocupa as duas linhas */
-.certeira-ai-option > img {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    width: 27px;
-    height: 27px;
+.certeira-widget .certeira-ai-option img {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    padding: 5px;
     object-fit: contain;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.07);
+    filter: grayscale(1) brightness(0.85);
+    opacity: 0.8;
+    transition: filter 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease;
 }
 
-/* Nome + versão */
-.certeira-ai-info {
-    grid-column: 2;
-    grid-row: 1;
-    min-width: 0;
+.certeira-widget .certeira-ai-info {
     display: flex;
     flex-direction: column;
     gap: 3px;
+    min-width: 0;
+    margin-top: auto;
 }
 
-.certeira-ai-info strong {
-    color: var(--cz-text);
-    font-size: 11px;
-    font-weight: 800;
-}
-
-.certeira-ai-info small {
-    color: var(--cz-muted);
-    font-size: 9px;
-    font-weight: 600;
-}
-
-/* Frase da etapa: só aparece na IA ativa */
-.certeira-ai-stage {
-    grid-column: 2;
-    grid-row: 2;
-    display: none;
-    width: 100%;
-    margin: 0;
-    color: var(--cz-green);
-    font-size: 8px;
+.certeira-widget .certeira-ai-info strong {
+    font-size: 14px;
     font-weight: 700;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
+    letter-spacing: 0.01em;
+    color: var(--cz-text);
 }
 
-.certeira-ai-option.certeira-ai-active .certeira-ai-stage {
-    display: block;
-}
-
-
-/* --------------------------------------------------------------------------
-   5) Estados das IAs
-   -------------------------------------------------------------------------- */
-
-/* Repouso e finalizado: cinza e parado */
-.certeira-widget .certeira-ai-option {
-    filter: grayscale(1);
-    opacity: .55;
-}
-
-/* Analisando: colorido, flutuando e com feixe neon na borda */
-.certeira-widget.is-running .certeira-ai-option {
-    isolation: isolate;
+.certeira-widget .certeira-ai-info small {
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    color: var(--cz-muted);
+    white-space: nowrap;
     overflow: hidden;
-    border-color: transparent;
-    filter: none;
-    opacity: 1;
-    box-shadow:
-        0 0 10px rgba(19, 201, 133, .14),
-        0 0 15px rgba(255, 155, 53, .08);
-    animation: certeira-card-float 2.8s ease-in-out infinite;
-    will-change: transform;
+    text-overflow: ellipsis;
 }
 
-.certeira-widget.is-running .certeira-ai-option img {
-    animation: certeira-icon-float 2.2s ease-in-out infinite;
-}
-
-.certeira-widget.is-running .certeira-ai-option:nth-child(2),
-.certeira-widget.is-running .certeira-ai-option:nth-child(2) img { animation-delay: .18s; }
-
-.certeira-widget.is-running .certeira-ai-option:nth-child(3),
-.certeira-widget.is-running .certeira-ai-option:nth-child(3) img { animation-delay: .36s; }
-
-.certeira-widget.is-running .certeira-ai-option:nth-child(4),
-.certeira-widget.is-running .certeira-ai-option:nth-child(4) img { animation-delay: .54s; }
-
-/* Anel de luz (mascarado: aparece só na borda) */
-.certeira-widget.is-running .certeira-ai-option::before {
+/* bolinha de seleção */
+.certeira-widget .certeira-ai-info::after {
     content: "";
     position: absolute;
-    z-index: -1;
-    inset: 0;
-    padding: 1.5px;
-    border-radius: inherit;
-    pointer-events: none;
-    background: conic-gradient(
-        from var(--certeira-angle),
-        transparent 0deg 285deg,
-        var(--cz-green) 310deg,
-        var(--cz-green-light) 325deg,
-        var(--cz-orange) 340deg,
-        var(--cz-green) 350deg,
-        transparent 360deg
-    );
-    -webkit-mask:
-        linear-gradient(#fff 0 0) content-box,
-        linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    animation: certeira-border-spin 2.4s linear infinite;
+    top: 12px;
+    right: 12px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
-
-/* --------------------------------------------------------------------------
-   6) Botão, progresso e texto de status
-   -------------------------------------------------------------------------- */
-.certeira-generate {
-    width: 100%;
-    margin-top: 15px;
-    padding: 14px;
-    border: 0;
-    border-radius: 10px;
-    background: linear-gradient(135deg, var(--cz-green), var(--cz-green-dark));
-    color: #fff;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 900;
-    letter-spacing: .6px;
-    cursor: pointer;
-    transition: filter .2s ease, transform .2s ease;
-}
-
-.certeira-generate:hover {
-    filter: brightness(1.12);
-    transform: translateY(-2px);
-}
-
-.certeira-generate:disabled {
-    opacity: .55;
-    cursor: not-allowed;
-    transform: none;
+.certeira-widget .certeira-ai-option input:checked ~ img {
     filter: none;
+    opacity: 1;
 }
 
-.certeira-progress {
-    height: 4px;
-    margin-top: 12px;
+.certeira-widget .certeira-ai-option input:checked ~ .certeira-ai-info::after {
+    border-color: var(--ai-main);
+    background: radial-gradient(circle, var(--ai-main) 0 38%, transparent 42%);
+    box-shadow: 0 0 10px var(--ai-main);
+}
+
+.certeira-widget .certeira-ai-option:has(input:checked) {
+    border-color: var(--ai-main);
+    background: linear-gradient(160deg, var(--ai-bg), rgba(255, 255, 255, 0.02));
+}
+
+@media (hover: hover) {
+    .certeira-widget .certeira-ai-option:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+}
+
+/* legenda da etapa (criada pelo JS) */
+.certeira-widget .certeira-ai-stage {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    border-radius: 20px;
-    background: #1b2920;
+    font-size: 10.5px;
+    line-height: 1.35;
+    color: var(--ai-soft);
+    animation: czFade 0.4s ease both;
 }
 
-.certeira-progress-fill {
-    width: 0;
-    height: 100%;
-    background: var(--cz-green);
-    box-shadow: 0 0 10px var(--cz-green);
-    transition: width .3s linear;
+/* caixa ATIVA durante a análise */
+.certeira-widget .certeira-ai-option.certeira-ai-active {
+    border-color: transparent;
+    background: var(--ai-bg);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+    animation: czFloat 2.6s ease-in-out infinite;
 }
 
-.certeira-result {
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid #24332a;
-    border-radius: 10px;
-    background: #0c120e;
-    color: #9eafa4;
-    font-size: 11px;
-    line-height: 1.6;
-    transition: opacity .3s ease;
+.certeira-widget .certeira-ai-option.certeira-ai-active img {
+    filter: none;
+    opacity: 1;
+    box-shadow: 0 0 18px rgba(255, 255, 255, 0.16);
+}
+/* IA já analisada: continua acesa e "em pé" até o fim do tempo */
+.certeira-widget .certeira-ai-option.certeira-ai-done {
+    border-color: var(--ai-main);
+    background: linear-gradient(160deg, var(--ai-bg), rgba(255, 255, 255, 0.02));
+    transform: translateY(-3px);
+    box-shadow:
+        0 14px 28px rgba(0, 0, 0, 0.35),
+        0 0 22px -6px var(--ai-main);
+}
+
+.certeira-widget .certeira-ai-option.certeira-ai-done img {
+    filter: none;
+    opacity: 1;
+    box-shadow: 0 0 16px rgba(255, 255, 255, 0.14);
+}
+
+.certeira-widget .certeira-ai-option.certeira-ai-done .certeira-ai-info small {
+    display: none;
+}
+
+/* bolinha marcada na que está sendo analisada e nas já analisadas */
+.certeira-widget .certeira-ai-option.certeira-ai-active .certeira-ai-info::after,
+.certeira-widget .certeira-ai-option.certeira-ai-done .certeira-ai-info::after {
+    border-color: var(--ai-main);
+    background: radial-gradient(circle, var(--ai-main) 0 38%, transparent 42%);
+    box-shadow: 0 0 10px var(--ai-main);
+}
+
+.certeira-widget .certeira-ai-option.certeira-ai-active .certeira-ai-info small {
+    display: none;
+}
+
+.certeira-widget.is-running .certeira-ai-option {
+    pointer-events: none;
+}
+
+.certeira-widget.is-running .certeira-ai-option:not(.certeira-ai-active):not(.certeira-ai-done) {
+    opacity: 0.45;
 }
 
 
-/* --------------------------------------------------------------------------
-   7) Resultado (PLAYER / BANKER)
-   -------------------------------------------------------------------------- */
-.certeira-demo-result {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);   /* uma coluna só */
-    gap: 10px;
+/* ---------- BOTÃO GERAR ANÁLISE ---------- */
+
+.certeira-widget .certeira-generate {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: block;
     width: 100%;
-    margin: 16px auto 0;
-    animation: certeira-aparecer .35s ease-out both;
+    min-height: 54px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 16px;
+    font: 800 13.5px/1 var(--cz-font);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #04130c;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    background: linear-gradient(120deg, #19f5a1 0%, #5df0b8 35%, #ffb066 75%, #ff9a3c 100%);
+    box-shadow:
+        0 10px 26px rgba(25, 245, 161, 0.28),
+        0 4px 14px rgba(255, 154, 60, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform 0.2s ease, box-shadow 0.25s ease;
 }
 
-.certeira-demo-result[hidden],
-.certeira-result-card[hidden] {
-    display: none !important;
+.certeira-widget .certeira-generate::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 40%;
+    height: 100%;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+    transform: skewX(-20deg);
+    animation: czShine 3.6s ease-in-out infinite;
 }
 
-/* Título */
-.certeira-signal-label {
+@media (hover: hover) {
+    .certeira-widget .certeira-generate:not(:disabled):hover {
+        transform: translateY(-2px);
+        box-shadow:
+            0 14px 32px rgba(25, 245, 161, 0.36),
+            0 6px 18px rgba(255, 154, 60, 0.26),
+            inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+}
+
+.certeira-widget .certeira-generate:not(:disabled):active {
+    transform: scale(0.98);
+}
+
+/* bloqueado / finalizado */
+.certeira-widget .certeira-generate:disabled {
+    cursor: not-allowed;
+    color: #7d8899;
+    background: linear-gradient(145deg, #1a212d, #12171f);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.certeira-widget .certeira-generate:disabled::before {
+    display: none;
+}
+
+/* analisando */
+.certeira-widget.is-running .certeira-generate:disabled {
+    color: #c8fbe6;
+    background: linear-gradient(110deg,
+        rgba(25, 245, 161, 0.18),
+        rgba(255, 154, 60, 0.24),
+        rgba(25, 245, 161, 0.18));
+    background-size: 220% 100%;
+    box-shadow:
+        inset 0 0 0 1px rgba(25, 245, 161, 0.35),
+        0 0 26px rgba(25, 245, 161, 0.14);
+    animation: czFlow 1.8s linear infinite;
+}
+
+/* ---------- STATUS E PROGRESSO ---------- */
+
+.certeira-widget .certeira-result {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--cz-line);
+    background: rgba(255, 255, 255, 0.035);
+    font-size: 12.5px;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--cz-muted);
+    transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.certeira-widget.is-running .certeira-result {
+    color: #bff8e2;
+    border-color: rgba(25, 245, 161, 0.28);
+}
+
+.certeira-widget .certeira-progress {
+    height: 6px;
+    margin-top: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.certeira-widget .certeira-progress-fill {
+    position: relative;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--cz-green), var(--cz-orange));
+    box-shadow: 0 0 12px rgba(25, 245, 161, 0.6);
+    transition: width 0.12s linear;
+}
+
+.certeira-widget .certeira-progress-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    animation: czShimmer 1.4s linear infinite;
+}
+
+/* ---------- RESULTADO ---------- */
+
+.certeira-widget .certeira-demo-result {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 20px;
+    border: 1px solid var(--cz-line);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.certeira-widget .certeira-demo-result.certeira-result-show {
+    animation: czPop 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+
+.certeira-widget .certeira-signal-label {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    color: var(--cz-soft);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cz-muted);
 }
 
-.certeira-signal-dot {
-    width: 7px;
-    height: 7px;
-    flex: 0 0 7px;
+.certeira-widget .certeira-signal-dot {
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: #e8bd61;
-    box-shadow: 0 0 9px rgba(232, 189, 97, .55);
+    background: var(--cz-green);
+    animation: czPulse 1.8s ease-out infinite;
 }
 
-/* Cartão */
-.certeira-result-card {
+.certeira-widget .certeira-result-card {
+    --cz-r: 18px;
+    --cz-ring: 2px;
+    --cz-speed: 3.2s;
+    --cz-gr: 10px;
+    --cz-glow: 0.6;
+
     position: relative;
     isolation: isolate;
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 94px;
-    padding: 16px;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 20px;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    overflow: hidden;
-    border: 1px solid transparent;
-    border-radius: 16px;
-    color: #fff;
-    text-align: left;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background:
+        linear-gradient(135deg, rgba(var(--rc-rgb), 0.22), rgba(var(--rc-rgb), 0.06) 60%),
+        #0a0e15;
 }
 
-.certeira-result-card.player {
-    --cz-glow: #63c8ff;
-    border-color: rgba(75, 177, 255, .36);
-    background: linear-gradient(135deg, #102a43, #0b1724 78%);
-    box-shadow:
-        0 0 18px rgba(35, 139, 255, .12),
-        0 10px 26px rgba(0, 0, 0, .3);
-}
-
-.certeira-result-card.banker {
-    --cz-glow: #ff6475;
-    border-color: rgba(255, 83, 101, .36);
-    background: linear-gradient(135deg, #3b1b23, #1d1014 78%);
-    box-shadow:
-        0 0 18px rgba(255, 55, 75, .12),
-        0 10px 26px rgba(0, 0, 0, .3);
-}
-
-/* Feixe de luz girando só na borda */
-.certeira-result-card::before {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    padding: 1.5px;
-    border-radius: inherit;
-    pointer-events: none;
-    background: conic-gradient(
-        from var(--certeira-angle),
-        transparent 0deg 300deg,
-        var(--cz-glow) 322deg,
-        #fff 336deg,
-        var(--cz-glow) 348deg,
-        transparent 360deg
-    );
-    -webkit-mask:
-        linear-gradient(#fff 0 0) content-box,
-        linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    animation: certeira-border-spin 2.8s linear infinite;
-}
-/* Ícone: três dados (PLAYER azul / BANKER vermelho) */
-.certeira-result-icon {
-    width: 60px;
-    height: 54px;
-    display: block;
-    border: 0;
-    border-radius: 0;
-    background: center / contain no-repeat;
-    color: transparent;
-    font-size: 0;                 /* esconde a letra P/B do HTML */
-    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .45));
-}
-
-/* PLAYER — dados azuis, pontos brancos */
-.certeira-result-card.player .certeira-result-icon {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 62'%3E%3Cg transform='translate(2 6) rotate(-12 15 15)'%3E%3Crect width='30' height='30' rx='8' fill='%231e86ff' stroke='%230a4aa8' stroke-width='1.2'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='15' cy='15' r='2.6'/%3E%3Ccircle cx='22.5' cy='22.5' r='2.6'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(36 0) rotate(12 15 15)'%3E%3Crect width='30' height='30' rx='8' fill='%231e86ff' stroke='%230a4aa8' stroke-width='1.2'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='22.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='7.5' cy='22.5' r='2.6'/%3E%3Ccircle cx='22.5' cy='22.5' r='2.6'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(19 29) rotate(-4 15 15)'%3E%3Crect width='30' height='30' rx='8' fill='%231e86ff' stroke='%230a4aa8' stroke-width='1.2'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='22.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='15' cy='15' r='2.6'/%3E%3Ccircle cx='7.5' cy='22.5' r='2.6'/%3E%3Ccircle cx='22.5' cy='22.5' r='2.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-    filter:
-        drop-shadow(0 3px 6px rgba(0, 0, 0, .45))
-        drop-shadow(0 0 8px rgba(35, 139, 255, .35));
-}
-
-/* BANKER — dados vermelhos, pontos brancos */
-.certeira-result-card.banker .certeira-result-icon {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 62'%3E%3Cg transform='translate(2 6) rotate(-12 15 15)'%3E%3Crect width='30' height='30' rx='8' fill='%23ef4458' stroke='%238f1226' stroke-width='1.2'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='15' cy='15' r='2.6'/%3E%3Ccircle cx='22.5' cy='22.5' r='2.6'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(36 0) rotate(12 15 15)'%3E%3Crect width='30' height='30' rx='8' fill='%23ef4458' stroke='%238f1226' stroke-width='1.2'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='22.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='7.5' cy='22.5' r='2.6'/%3E%3Ccircle cx='22.5' cy='22.5' r='2.6'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(19 29) rotate(-4 15 15)'%3E%3Crect width='30' height='30' rx='8' fill='%23ef4458' stroke='%238f1226' stroke-width='1.2'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='7.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='22.5' cy='7.5' r='2.6'/%3E%3Ccircle cx='15' cy='15' r='2.6'/%3E%3Ccircle cx='7.5' cy='22.5' r='2.6'/%3E%3Ccircle cx='22.5' cy='22.5' r='2.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-    filter:
-        drop-shadow(0 3px 6px rgba(0, 0, 0, .45))
-        drop-shadow(0 0 8px rgba(255, 64, 85, .35));
-}
-/* Evita a frase duplicada, caso o JavaScript crie outro parágrafo igual */
-.certeira-demo-result > .certeira-entry {
-    display: none;
-}
-
-/* Aviso demonstrativo */
-.certeira-demo-footer {
-    margin: 0;
-    color: #78877e;
-    font-size: 8px;
-    line-height: 1.5;
-    letter-spacing: .7px;
-    text-align: center;
-}
-
-
-/* --------------------------------------------------------------------------
-   8) Animações
-   -------------------------------------------------------------------------- */
-@keyframes certeira-abrir {
-    from { opacity: 0; transform: translateY(12px) scale(.97); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes certeira-aparecer {
-    from { opacity: 0; transform: translateY(8px) scale(.98); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes certeira-border-spin {
-    to { --certeira-angle: 360deg; }
-}
-
-@keyframes certeira-card-float {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-4px); }
-}
-
-@keyframes certeira-icon-float {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-3px); }
-}
-
-
-/* --------------------------------------------------------------------------
-   9) Responsivo e movimento reduzido
-   -------------------------------------------------------------------------- */
-@media (max-width: 600px) {
-    .certeira-widget {
-        right: 14px;
-        bottom: 16px;
-    }
-
-    .certeira-widget::before {
-        font-size: 9px;
-    }
-
-    .certeira-float-button {
-        padding: 13px 17px;
-        font-size: 12px;
-    }
-
-    .certeira-panel {
-        bottom: 65px;
-        width: min(340px, calc(100vw - 28px));
-    }
-
-    .certeira-content {
-        padding: 15px;
-    }
-}
-
-@media (max-width: 360px) {
-    .certeira-ai-list {
-        gap: 7px;
-    }
-
-    .certeira-ai-option {
-        padding: 8px;
-        column-gap: 7px;
-    }
-
-    .certeira-ai-option > img {
-        width: 23px;
-        height: 23px;
-    }
-
-    .certeira-result-card {
-        grid-template-columns: 38px minmax(0, 1fr) 16px;
-        gap: 9px;
-        padding: 13px;
-    }
-
-    .certeira-result-icon {
-        width: 36px;
-        height: 36px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .certeira-panel,
-    .certeira-demo-result,
-    .certeira-result-card::before,
-    .certeira-widget.is-running .certeira-ai-option,
-    .certeira-widget.is-running .certeira-ai-option img,
-    .certeira-widget.is-running .certeira-ai-option::before {
-        animation: none;
-    }
-}
-/* =====================================================
-   CORREÇÃO: LAYOUT DO CARTÃO DE RESULTADO
-===================================================== */
-
-/* Cartão: ícone | texto | seta */
-#certeiraDemoResult .certeira-result-card {
-    display: grid !important;
-    grid-template-columns: 60px minmax(0, 1fr) 20px;
-    align-items: center !important;
-    gap: 12px !important;
-    text-align: left !important;
-}
-
-#certeiraDemoResult .certeira-result-card[hidden] {
+.certeira-widget .certeira-result-card[hidden] {
     display: none !important;
 }
 
-/* Coluna do texto: uma linha embaixo da outra */
-#certeiraDemoResult .certeira-result-copy {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    justify-content: center;
+.certeira-widget .certeira-result-card.player {
+    --rc: #4d94ff; --rc-soft: #a9cdff; --rc-dark: #1e57c9; --rc-rgb: 77, 148, 255;
+    --cz-c1: #4d94ff; --cz-c2: #a9cdff;
+}
+
+.certeira-widget .certeira-result-card.banker {
+    --rc: #ff5262; --rc-soft: #ffb0b8; --rc-dark: #c21f33; --rc-rgb: 255, 82, 98;
+    --cz-c1: #ff5262; --cz-c2: #ffb0b8;
+}
+
+.certeira-widget .certeira-result-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    font-size: 24px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(145deg, var(--rc-soft), var(--rc) 45%, var(--rc-dark));
+    box-shadow:
+        0 8px 22px rgba(var(--rc-rgb), 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.certeira-widget .certeira-result-copy {
+    display: flex;
+    flex-direction: column;
     gap: 4px;
     min-width: 0;
 }
 
-#certeiraDemoResult .certeira-result-copy > * {
-    display: block !important;
-    width: 100%;
-    margin: 0 !important;
-    color: #fff !important;
-    text-align: left !important;
-    white-space: normal;
+.certeira-widget .certeira-result-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--rc-soft);
 }
 
-/* Linha 1: porcentagem */
-#certeiraDemoResult .certeira-result-copy > span:first-child {
-    color: #c9d5ce !important;
-    font-size: 13px !important;
-    font-weight: 800 !important;
-    letter-spacing: .6px;
+.certeira-widget .certeira-result-copy strong {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: #fff;
+    text-shadow: 0 0 18px rgba(var(--rc-rgb), 0.6);
 }
 
-/* Linha 2: PLAYER / BANKER */
-#certeiraDemoResult .certeira-result-copy > strong {
-    font-size: 22px !important;
-    font-weight: 900 !important;
-    letter-spacing: 1.5px;
-    line-height: 1.1;
+.certeira-widget .certeira-result-arrow {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 16px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    animation: czArrow 1.8s ease-in-out infinite;
 }
 
-/* Linha 3: indicador demonstrativo */
-#certeiraDemoResult .certeira-result-copy > .certeira-result-confidence {
-    color: #aebbb3 !important;
-    font-size: 10px !important;
-    font-weight: 600 !important;
-    line-height: 1.35;
+.certeira-widget .certeira-result-entry {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 14px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #8ff5d2;
+    background: rgba(25, 245, 161, 0.08);
+    border: 1px solid rgba(25, 245, 161, 0.25);
+}
+
+.certeira-widget .certeira-entry-check {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 800;
+    color: #04130c;
+    background: var(--cz-green);
+    box-shadow: 0 0 12px rgba(25, 245, 161, 0.55);
+}
+
+/* o JS cria um texto duplicado: escondido porque o HTML já tem o seu */
+.certeira-widget .certeira-demo-result .certeira-entry {
+    display: none;
+}
+
+/* ---------- RODAPÉ ---------- */
+
+.certeira-widget .certeira-footer {
+    flex: 0 0 auto;
+    padding: 12px 16px;
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #667286;
+    background: rgba(0, 0, 0, 0.28);
+    border-top: 1px solid var(--cz-line);
+}
+
+/* ---------- ALARME: LETRAS VERMELHAS ---------- */
+
+.certeira-widget.certeira-alert .certeira-float-button,
+.certeira-widget.certeira-alert .certeira-float-button *,
+.certeira-widget.certeira-alert .certeira-header > div > span,
+.certeira-widget.certeira-alert .certeira-status,
+.certeira-widget.certeira-alert #certeiraResult,
+.certeira-widget.certeira-alert #certeiraGenerate,
+.certeira-widget.certeira-alert .certeira-ai-option,
+.certeira-widget.certeira-alert .certeira-ai-option * {
+    color: #ff2a2a !important;
+    text-shadow: 0 0 8px rgba(255, 42, 42, 0.55);
+    transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.certeira-widget.certeira-alert .certeira-header strong {
+    -webkit-text-fill-color: #ff2a2a !important;
+    text-shadow: 0 0 8px rgba(255, 42, 42, 0.55);
+}
+
+/* ---------- ANIMAÇÕES ---------- */
+
+@keyframes czSpin       { to { --cz-angle: 360deg; } }
+@keyframes czIconSpin   { to { transform: rotate(360deg); } }
+@keyframes czScan       { to { background-position: -200% 0; } }
+@keyframes czFlow       { to { background-position: -220% 0; } }
+@keyframes czShimmer    { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+
+@keyframes czShine {
+    0%, 55%  { left: -60%; }
+    100%     { left: 130%; }
+}
+
+@keyframes czPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(25, 245, 161, 0.6); }
+    70%  { box-shadow: 0 0 0 8px rgba(25, 245, 161, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(25, 245, 161, 0); }
+}
+
+@keyframes czPanelIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.96); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes czRise {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes czFade {
+    from { opacity: 0; transform: translateY(3px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes czFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-3px); }
+}
+
+@keyframes czPop {
+    from { opacity: 0; transform: translateY(14px) scale(0.95); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes czArrow {
+    0%, 100% { transform: translate(0, 0); }
+    50%      { transform: translate(2px, -2px); }
+}
+
+/* ---------- CELULAR ---------- */
+
+@media (max-width: 420px) {
+    .certeira-widget[open] {
+        width: calc(100vw - 20px);
+    }
+
+    .certeira-widget .certeira-float-button {
+        min-height: 44px;
+        gap: 8px;
+        padding: 6px 16px 6px 7px;
+        font-size: 12px;
+    }
+
+    .certeira-widget .certeira-float-button .certeira-icon {
+        width: 28px;
+        height: 28px;
+    }
+
+    .certeira-widget .certeira-content { padding: 14px; }
+    .certeira-widget .certeira-ai-option { padding: 10px; min-height: 128px; }
+    .certeira-widget .certeira-result-card { gap: 12px; padding: 12px; grid-template-columns: 46px minmax(0, 1fr) auto; }
+    .certeira-widget .certeira-result-icon { width: 46px; height: 46px; font-size: 21px; }
+    .certeira-widget .certeira-result-copy strong { font-size: 24px; }
+
+    .certeira-widget .certeira-float-button::after,
+    .certeira-widget .certeira-ai-option.certeira-ai-active::after,
+    .certeira-widget .certeira-result-card::after {
+        filter: blur(5px);
+        opacity: 0.4;
+    }
+}
+
+/* ---------- ACESSIBILIDADE ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .certeira-widget *,
+    .certeira-widget *::before,
+    .certeira-widget *::after {
+        animation: none !important;
+        transition: none !important;
+    }
 }
