@@ -356,11 +356,10 @@ const MULTIPLIER_STATES = {
 
 function classifyMultiplier(percent) {
     if (percent == null || Number.isNaN(percent)) return null;
-    if (percent < 35) return "BAIXA";
-    if (percent < 70) return "MÉDIA";
+    if (percent < 60) return "BAIXA";
+    if (percent < 80) return "MÉDIA";
     return "ALTA";
 }
-
 function stateFromLabel(label) {
     return MULTIPLIER_STATES[label] || "empty";
 }
