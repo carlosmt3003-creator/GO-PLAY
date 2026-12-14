@@ -2058,3 +2058,21 @@ console.log("MEGA SIC - Interface inicializada.");
         mostrarBotao();
     }
 })();
+/* ==========================================
+   GOPLAY — WHATSAPP OFICIAL
+========================================== */
+
+window.GOPlay = window.GOPlay || {};
+
+window.GOPlay.WHATSAPP_ADMIN = "5538997425368";
+
+window.GOPlay.abrirWhatsApp = function (plano) {
+
+    const mensagem =
+        `Olá! Tenho interesse em contratar o plano ${plano} do GOPlay. Gostaria de receber as informações para pagamento e ativação.`;
+
+    const url =
+        `https://wa.me/${window.GOPlay.WHATSAPP_ADMIN}?text=${encodeURIComponent(mensagem)}`;
+
+    window.open(url, "_blank", "noopener,noreferrer");
+};

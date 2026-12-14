@@ -5677,3 +5677,46 @@ input:focus-visible {
     .doubles-ai-result span { font-size: 14px; }
     .doubles-ai-footer strong { font-size: 24px; }
 }
+/* BOTÕES CINZA ENQUANTO ESTÃO BLOQUEADOS */
+.main-button:disabled,
+.main-button:disabled:hover {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    cursor: not-allowed;
+    color: #8b8b92;
+    border-color: #38383e;
+    background: #2a2a2f;
+    box-shadow: none;
+}/* ==========================================
+   GO PLAY — SUPORTE WHATSAPP
+========================================== */
+
+.whatsapp-support {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: fit-content;
+    margin: 24px auto;
+    padding: 13px 22px;
+    border: 1px solid rgba(19, 201, 133, 0.35);
+    border-radius: 12px;
+    background: rgba(19, 201, 133, 0.08);
+    color: #13c985;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+    transition: 0.25s ease;
+}
+
+.whatsapp-support:hover {
+    background: rgba(19, 201, 133, 0.16);
+    border-color: #13c985;
+    transform: translateY(-2px);
+}
+
+.whatsapp-support span {
+    font-size: 20px;
+}
