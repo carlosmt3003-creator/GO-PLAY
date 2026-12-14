@@ -2047,22 +2047,46 @@ footer span {
 .qia-launcher {
     position: fixed;
     right: 24px;
-    bottom: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     z-index: 9998;
-    padding: 14px 20px;
-    border: 1px solid #5940ed;
-    border-radius: 14px;
-    background: #17132e;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 48px;
+    padding: 0 20px;
+    border: 1px solid #7a68ff;
+    border-radius: 999px;
+    background: linear-gradient(110deg, #3a24c9, #6c5dff);
     color: #fff;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .8px;
     cursor: pointer;
-    box-shadow: 0 8px 30px #0008;
-    transition: .2s;
+    box-shadow: 0 8px 28px #5940ed55, 0 0 0 4px #5940ed14;
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+
+.qia-launcher-icon {
+    font-size: 16px;
+    line-height: 1;
 }
 
 .qia-launcher:hover {
-    background: #5940ed;
+    filter: brightness(1.12);
     transform: translateY(-3px);
+    box-shadow: 0 12px 34px #5940ed70, 0 0 0 5px #5940ed1f;
+}
+
+.qia-launcher:focus-visible,
+.qia-btn:focus-visible,
+.qia-close:focus-visible {
+    outline: 2px solid #a995ff;
+    outline-offset: 2px;
+}
+
+body.qia-open .qia-launcher {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .qia-overlay {
@@ -2070,8 +2094,8 @@ footer span {
     inset: 0;
     z-index: 9999;
     display: none;
-    background: #000b;
-    backdrop-filter: blur(8px);
+    background: #000c;
+    backdrop-filter: blur(10px);
 }
 
 .qia-overlay.active {
@@ -2085,8 +2109,10 @@ footer span {
     height: 100%;
     overflow-y: auto;
     padding: 28px;
-    border-left: 1px solid #242f29;
-    background: #030906;
+    border-left: 1px solid #2a2650;
+    background:
+        radial-gradient(ellipse at top right, #1a1540 0%, transparent 45%),
+        #030906;
     color: #f1f5f2;
     animation: qiaEnter .25s ease;
 }
@@ -2119,6 +2145,10 @@ footer span {
     letter-spacing: -.7px;
 }
 
+.qia-accent {
+    color: #8b78ff;
+}
+
 .qia-header p {
     margin: 6px 0 0;
     color: #84918a;
@@ -2141,7 +2171,7 @@ footer span {
 
 .qia-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
     margin-bottom: 20px;
 }
@@ -2152,6 +2182,18 @@ footer span {
     border: 1px solid #242f29;
     border-radius: 15px;
     background: #090f0c;
+    transition: border-color .2s ease, transform .2s ease;
+}
+
+.qia-card:hover {
+    border-color: #3b3470;
+    transform: translateY(-2px);
+}
+
+.qia-card-main {
+    border-color: #3b3470;
+    background: linear-gradient(145deg, #17132e, #0b0a1a);
+    box-shadow: 0 0 28px #5940ed1a;
 }
 
 .qia-card span {
@@ -2198,6 +2240,10 @@ footer span {
     gap: 13px;
 }
 
+.qia-form-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .qia-field {
     display: flex;
     flex-direction: column;
@@ -2226,6 +2272,7 @@ footer span {
 .qia-field input:focus,
 .qia-field select:focus {
     border-color: #5940ed;
+    box-shadow: 0 0 0 3px #5940ed26;
 }
 
 
@@ -2282,8 +2329,113 @@ footer span {
     width: 0;
     height: 100%;
     border-radius: inherit;
-    background: #5940ed;
-    transition: width .3s;
+    background: linear-gradient(90deg, #5940ed, #13c985);
+    box-shadow: 0 0 14px #5940ed80;
+    transition: width .5s cubic-bezier(.22, 1, .36, 1);
+}
+
+.qia-goal-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.qia-goal-hint {
+    margin-top: 12px;
+    color: #84918a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* ALERTA DE STOP WIN / STOP LOSS */
+
+.qia-alert {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 15px 18px;
+    margin-bottom: 18px;
+    border: 1px solid;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.qia-alert strong {
+    font-size: 14px;
+}
+
+.qia-alert.win {
+    border-color: #087d54;
+    background: #071d15;
+    color: #54d69b;
+}
+
+.qia-alert.loss {
+    border-color: #803737;
+    background: #200d0d;
+    color: #ff8f8f;
+}
+
+/* CABEÇALHO DA SEÇÃO COM FILTROS */
+
+.qia-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.qia-section-head h3 {
+    margin: 0;
+}
+
+.qia-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.qia-filters select {
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid #242f29;
+    border-radius: 9px;
+    outline: none;
+    background: #030906;
+    color: #f1f5f2;
+    font: inherit;
+    font-size: 12px;
+}
+
+.qia-filters select:focus {
+    border-color: #5940ed;
+}
+
+.qia-history-count {
+    margin-top: 12px;
+    color: #84918a;
+    font-size: 12px;
+}
+
+.qia-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.qia-tag.income {
+    background: #0b2a1e;
+    color: #54d69b;
+}
+
+.qia-tag.expense {
+    background: #2a1010;
+    color: #ff8f8f;
 }
 
 
@@ -2377,7 +2529,7 @@ footer span {
 .qia-notice {
     position: fixed;
     right: 24px;
-    bottom: 85px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     z-index: 10001;
     max-width: min(350px, calc(100vw - 32px));
     padding: 13px 17px;
@@ -2527,7 +2679,8 @@ footer span {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .qia-form-grid {
+    .qia-form-grid,
+    .qia-form-grid-4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -2874,7 +3027,8 @@ footer span {
         font-size: 19px;
     }
 
-    .qia-form-grid {
+    .qia-form-grid,
+    .qia-form-grid-4 {
         grid-template-columns: 1fr;
     }
 
@@ -2884,7 +3038,20 @@ footer span {
 
     .qia-launcher {
         right: 14px;
-        bottom: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        height: 44px;
+        padding: 0 16px;
+        font-size: 12px;
+    }
+
+    .qia-notice {
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .qia-filters,
+    .qia-filters select {
+        width: 100%;
     }
 }
 
@@ -5719,4 +5886,227 @@ input:focus-visible {
 
 .whatsapp-support span {
     font-size: 20px;
+}
+
+/* =====================================================
+   29. ANÁLISE CERTEIRA — ALINHADA COM O VISUAL DO SITE
+   (sobrescreve as cores e formas do widget para usar
+    a mesma paleta verde-escuro / roxo do painel)
+===================================================== */
+
+.certeira-widget {
+    --cz-text: var(--text, #f1f5f2);
+    --cz-muted: var(--muted, #84918a);
+    --cz-line: var(--panel-border, #242f29);
+    --cz-green: var(--green, #13c985);
+    --cz-orange: var(--orange, #ff9700);
+    --cz-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* botão flutuante: mesma família do botão do painel */
+.certeira-widget .certeira-float-button {
+    --cz-c1: rgba(19, 201, 133, .9);
+    --cz-c2: #a995ff;
+    background: linear-gradient(145deg, #0d1511, #070c09);
+    box-shadow:
+        0 0 0 1px var(--panel-border, #242f29),
+        inset 0 1px 0 rgba(255, 255, 255, .06),
+        0 10px 28px rgba(0, 0, 0, .55);
+}
+
+.certeira-widget .certeira-float-button .certeira-icon {
+    background: linear-gradient(135deg, var(--green, #13c985), var(--purple-light, #655cff));
+    color: #fff;
+    box-shadow: 0 0 14px rgba(19, 201, 133, .4), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+/* painel */
+.certeira-widget .certeira-panel {
+    --cz-c1: rgba(19, 201, 133, .55);
+    --cz-c2: rgba(101, 92, 255, .8);
+    border-radius: var(--radius-lg, 24px);
+    background:
+        radial-gradient(110% 50% at 0% 0%, rgba(19, 201, 133, .10), transparent 60%),
+        radial-gradient(110% 50% at 100% 0%, rgba(89, 64, 237, .14), transparent 60%),
+        linear-gradient(180deg, #0b120e, var(--background, #030906));
+    box-shadow:
+        0 0 0 1px var(--panel-border, #242f29),
+        0 28px 70px rgba(0, 0, 0, .7);
+}
+
+.certeira-widget[open]::before {
+    background: rgba(3, 9, 6, .78);
+}
+
+.certeira-widget .certeira-header {
+    background: linear-gradient(180deg, rgba(19, 201, 133, .06), rgba(19, 201, 133, 0));
+}
+
+.certeira-widget .certeira-header::after {
+    background: linear-gradient(90deg, transparent, var(--green, #13c985), var(--purple-light, #655cff), transparent);
+    background-size: 200% 100%;
+}
+
+.certeira-widget .certeira-header strong {
+    background: linear-gradient(90deg, #fff, #b6f5dc 60%, #c9c2ff);
+    -webkit-background-clip: text;
+            background-clip: text;
+    font-weight: 800;
+}
+
+.certeira-widget .certeira-header > div > span {
+    font-weight: 800;
+    letter-spacing: 1.6px;
+}
+
+.certeira-widget .certeira-status {
+    color: var(--green, #13c985);
+    background: rgba(19, 201, 133, .10);
+    border-color: rgba(19, 201, 133, .35);
+}
+
+.certeira-widget .certeira-status::before {
+    background: var(--green, #13c985);
+}
+
+.certeira-widget .certeira-close {
+    background: var(--panel, #090f0c);
+    border-color: var(--panel-border, #242f29);
+}
+
+.certeira-widget .certeira-divider {
+    background: linear-gradient(90deg, transparent, var(--panel-border, #242f29), transparent);
+}
+
+/* caixas das IAs */
+.certeira-widget .certeira-ai-option {
+    border-radius: var(--radius-md, 17px);
+    border-color: var(--panel-border, #242f29);
+    background: var(--panel, #090f0c);
+}
+
+.certeira-widget .certeira-ai-option img {
+    background: var(--panel-soft, #0d1511);
+}
+
+/* botão gerar: igual ao botão roxo do painel de cores */
+.certeira-widget .certeira-generate {
+    border: 1px solid #ffffff20;
+    border-radius: 15px;
+    color: #fff;
+    letter-spacing: 2px;
+    background: linear-gradient(110deg, #4325d9, #655dff);
+    box-shadow: 0 8px 28px #5940ed40, inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+
+@media (hover: hover) {
+    .certeira-widget .certeira-generate:not(:disabled):hover {
+        filter: brightness(1.14);
+        box-shadow: 0 12px 32px #5940ed55, inset 0 1px 0 rgba(255, 255, 255, .3);
+    }
+}
+
+.certeira-widget .certeira-generate:disabled {
+    color: var(--muted, #84918a);
+    background: var(--panel-soft, #0d1511);
+    box-shadow: inset 0 0 0 1px var(--panel-border, #242f29);
+}
+
+.certeira-widget.is-running .certeira-generate:disabled {
+    color: #d8fff0;
+    background: linear-gradient(110deg,
+        rgba(19, 201, 133, .18), rgba(101, 92, 255, .28), rgba(19, 201, 133, .18));
+    background-size: 220% 100%;
+    box-shadow: inset 0 0 0 1px rgba(19, 201, 133, .35), 0 0 26px rgba(19, 201, 133, .14);
+}
+
+/* status e progresso */
+.certeira-widget .certeira-result {
+    border-color: var(--panel-border, #242f29);
+    background: var(--panel, #090f0c);
+}
+
+.certeira-widget.is-running .certeira-result {
+    color: #b6f5dc;
+    border-color: rgba(19, 201, 133, .3);
+}
+
+.certeira-widget .certeira-progress {
+    background: #1c2820;
+}
+
+.certeira-widget .certeira-progress-fill {
+    background: linear-gradient(90deg, #5940ed, var(--green, #13c985));
+    box-shadow: 0 0 12px rgba(89, 64, 237, .6);
+}
+
+/* resultado: mesmas cores de JOGADOR e BANCA do painel */
+.certeira-widget .certeira-demo-result {
+    border-color: var(--panel-border, #242f29);
+    background: var(--panel, #090f0c);
+}
+
+.certeira-widget .certeira-result-card {
+    background:
+        linear-gradient(135deg, rgba(var(--rc-rgb), .22), rgba(var(--rc-rgb), .05) 60%),
+        #080809;
+}
+
+.certeira-widget .certeira-result-card.player {
+    --rc: #2f7bff; --rc-soft: #a9cdff; --rc-dark: #1553c4; --rc-rgb: 47, 123, 255;
+    --cz-c1: #2f7bff; --cz-c2: #a9cdff;
+}
+
+.certeira-widget .certeira-result-card.banker {
+    --rc: #ff2a68; --rc-soft: #ffb0c4; --rc-dark: #b5123f; --rc-rgb: 255, 42, 104;
+    --cz-c1: #ff2a68; --cz-c2: #ffb0c4;
+}
+
+.certeira-widget .certeira-result-entry {
+    color: #7ff0c5;
+    background: rgba(19, 201, 133, .08);
+    border-color: rgba(19, 201, 133, .3);
+}
+
+.certeira-widget .certeira-entry-check {
+    background: var(--green, #13c985);
+    box-shadow: 0 0 12px rgba(19, 201, 133, .55);
+}
+
+.certeira-widget .certeira-footer {
+    color: var(--muted, #84918a);
+    background: rgba(0, 0, 0, .35);
+    border-top-color: var(--panel-border, #242f29);
+    font-weight: 800;
+    letter-spacing: 1.4px;
+}
+
+/* Os dois botões flutuantes (Certeira e Gestão) ficam alinhados
+   na mesma coluna, com espaço entre eles */
+.certeira-widget { right: 24px; }
+
+@media (max-width: 520px) {
+    .certeira-widget { right: 14px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+}
+
+
+/* =====================================================
+   30. CORREÇÃO — FACE 6 DO DADO (DUPLOS)
+   A bolinha d6 herdava "left" das regras gerais e ficava
+   em cima da d3 (lado esquerdo). Aqui ela vai pro lado direito.
+===================================================== */
+
+.dice-area .dice[data-dice="5"] .d6 {
+    left: auto;
+    right: 13px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+}
+
+@media (max-width: 600px) {
+    .dice-area .dice[data-dice="5"] .d6 {
+        left: auto;
+        right: 8px;
+    }
 }

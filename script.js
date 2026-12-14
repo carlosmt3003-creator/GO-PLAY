@@ -1377,7 +1377,17 @@ console.log("MEGA SIC - Interface inicializada.");
 
     const STORAGE_KEY = "goplay_qia_personal_finance_v1";
 
-    const defaultState = { initialBalance: 0, goal: 0, days: 30, transactions: [] };
+    const defaultState = {
+        initialBalance: 0,
+        goal: 0,
+        days: 30,
+        stopWin: 0,
+        stopLoss: 0,
+        startDate: null,
+        transactions: []
+    };
+
+    const filters = { period: "all", type: "all" };
 
     let state = loadState();
     let editingId = null;
@@ -1391,7 +1401,12 @@ console.log("MEGA SIC - Interface inicializada.");
     }
 
     function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+            console.error("Erro ao salvar:", error);
+            notify("Não foi possível salvar os dados neste navegador.");
+        }
     }
 
     function money(value) {
@@ -1406,10 +1421,23 @@ console.log("MEGA SIC - Interface inicializada.");
         })[char]);
     }
 
-    function today() {
-        const date = new Date();
+    function dateToISO(date) {
         const offset = date.getTimezoneOffset();
         return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+    }
+
+    function today() {
+        return dateToISO(new Date());
+    }
+
+    function daysBetween(fromISO, toISO) {
+        const a = new Date(`${fromISO}T12:00:00`);
+        const b = new Date(`${toISO}T12:00:00`);
+        return Math.round((b - a) / 86400000);
+    }
+
+    function formatDate(iso) {
+        return new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR");
     }
 
     function notify(message) {
@@ -1425,6 +1453,10 @@ console.log("MEGA SIC - Interface inicializada.");
         notify.timer = setTimeout(() => notice.classList.remove("show"), 2800);
     }
 
+    function signed(item) {
+        return item.type === "income" ? item.amount : -item.amount;
+    }
+
     function transactionsSorted() {
         return [...state.transactions].sort((a, b) =>
             a.date.localeCompare(b.date) || a.createdAt - b.createdAt
@@ -1432,10 +1464,8 @@ console.log("MEGA SIC - Interface inicializada.");
     }
 
     function calculateBalance() {
-        return state.transactions.reduce((balance, item) =>
-            balance + (item.type === "income" ? item.amount : -item.amount),
-            Number(state.initialBalance || 0)
-        );
+        return state.transactions.reduce((balance, item) => balance + signed(item),
+            Number(state.initialBalance || 0));
     }
 
     function totals() {
@@ -1444,13 +1474,33 @@ console.log("MEGA SIC - Interface inicializada.");
         return { income, expenses, balance: calculateBalance() };
     }
 
+    function todayResult() {
+        const t = today();
+        return state.transactions
+            .filter(i => i.date === t)
+            .reduce((sum, i) => sum + signed(i), 0);
+    }
+
+    /* Período (dias): contagem a partir da data de início da meta */
+    function periodInfo() {
+        const total = Number(state.days) || 1;
+        const start = state.startDate || today();
+        const elapsed = Math.max(0, daysBetween(start, today()));
+        const left = Math.max(0, total - elapsed);
+        const endDate = new Date(`${start}T12:00:00`);
+        endDate.setDate(endDate.getDate() + total);
+        return { total, start, elapsed, left, end: dateToISO(endDate) };
+    }
+
     function openPanel() {
         document.querySelector(".qia-overlay")?.classList.add("active");
+        document.body.classList.add("qia-open");
         render();
     }
 
     function closePanel() {
         document.querySelector(".qia-overlay")?.classList.remove("active");
+        document.body.classList.remove("qia-open");
     }
 
     function createInterface() {
@@ -1459,7 +1509,7 @@ console.log("MEGA SIC - Interface inicializada.");
         const launcher = document.createElement("button");
         launcher.className = "qia-launcher";
         launcher.type = "button";
-        launcher.textContent = "GESTÃO COM IA";
+        launcher.innerHTML = `<span class="qia-launcher-icon" aria-hidden="true">◈</span><span>GESTÃO COM IA</span>`;
         launcher.addEventListener("click", openPanel);
 
         const overlay = document.createElement("div");
@@ -1469,35 +1519,44 @@ console.log("MEGA SIC - Interface inicializada.");
             <main class="qia-panel" role="dialog" aria-modal="true" aria-label="Gestão financeira com IA">
                 <header class="qia-header">
                     <div>
-                        <h2>GESTÃO <span style="color:#8b78ff">COM IA</span></h2>
+                        <h2>GESTÃO <span class="qia-accent">COM IA</span></h2>
                         <p>Seu controle financeiro pessoal</p>
                     </div>
                     <button class="qia-close" type="button" aria-label="Fechar">×</button>
                 </header>
+
+                <div id="qia-alert"></div>
+
                 <section class="qia-grid" id="qia-summary"></section>
+
                 <section class="qia-section">
                     <h3>Configuração financeira</h3>
                     <div class="qia-form-grid">
                         <div class="qia-field"><label for="qia-initial">Saldo inicial (R$)</label><input id="qia-initial" type="number" min="0" step="0.01" placeholder="0,00"></div>
                         <div class="qia-field"><label for="qia-goal">Meta financeira (R$)</label><input id="qia-goal" type="number" min="0" step="0.01" placeholder="0,00"></div>
                         <div class="qia-field"><label for="qia-days">Período (dias)</label><input id="qia-days" type="number" min="1" max="3650" step="1"></div>
+                        <div class="qia-field"><label for="qia-stopwin">Stop win diário (R$)</label><input id="qia-stopwin" type="number" min="0" step="0.01" placeholder="0 = desligado"></div>
+                        <div class="qia-field"><label for="qia-stoploss">Stop loss diário (R$)</label><input id="qia-stoploss" type="number" min="0" step="0.01" placeholder="0 = desligado"></div>
                     </div>
-                    <div class="qia-actions"><button class="qia-btn" id="qia-save-config">Salvar configurações</button></div>
+                    <div class="qia-actions"><button class="qia-btn" id="qia-save-config" type="button">Salvar configurações</button></div>
                 </section>
+
                 <section class="qia-section">
                     <h3>Progresso da meta</h3>
-                    <div style="display:flex;justify-content:space-between;gap:10px">
+                    <div class="qia-goal-row">
                         <span id="qia-goal-label">0% concluído</span>
                         <strong id="qia-goal-value">R$ 0,00</strong>
                     </div>
                     <div class="qia-progress"><div id="qia-goal-bar"></div></div>
+                    <p class="qia-goal-hint" id="qia-goal-hint"></p>
                 </section>
+
                 <section class="qia-section">
-                    <h3>Registrar movimentação</h3>
+                    <h3 id="qia-form-title">Registrar movimentação</h3>
                     <form id="qia-transaction-form">
-                        <div class="qia-form-grid">
+                        <div class="qia-form-grid qia-form-grid-4">
                             <div class="qia-field"><label for="qia-type">Tipo</label><select id="qia-type" required><option value="income">Entrada</option><option value="expense">Saída</option></select></div>
-                            <div class="qia-field"><label for="qia-description">Descrição</label><input id="qia-description" maxlength="80" placeholder="Ex.: salário, compra..." required></div>
+                            <div class="qia-field"><label for="qia-description">Descrição</label><input id="qia-description" maxlength="80" placeholder="Ex.: PLAYER..." ></div>
                             <div class="qia-field"><label for="qia-amount">Valor (R$)</label><input id="qia-amount" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
                             <div class="qia-field"><label for="qia-date">Data</label><input id="qia-date" type="date" required></div>
                         </div>
@@ -1507,22 +1566,41 @@ console.log("MEGA SIC - Interface inicializada.");
                         </div>
                     </form>
                 </section>
+
                 <section class="qia-section"><h3>Evolução financeira</h3><div class="qia-chart" id="qia-chart"></div></section>
+
                 <section class="qia-section">
-                    <h3>Histórico de movimentações</h3>
+                    <div class="qia-section-head">
+                        <h3>Histórico de movimentações</h3>
+                        <div class="qia-filters">
+                            <select id="qia-filter-period" aria-label="Filtrar por período">
+                                <option value="all">Todo o período</option>
+                                <option value="today">Hoje</option>
+                                <option value="7">Últimos 7 dias</option>
+                                <option value="30">Últimos 30 dias</option>
+                            </select>
+                            <select id="qia-filter-type" aria-label="Filtrar por tipo">
+                                <option value="all">Entradas e saídas</option>
+                                <option value="income">Só entradas</option>
+                                <option value="expense">Só saídas</option>
+                            </select>
+                        </div>
+                    </div>
                     <div class="qia-table-wrap">
                         <table class="qia-table">
                             <thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead>
                             <tbody id="qia-history"></tbody>
                         </table>
                     </div>
+                    <p class="qia-history-count" id="qia-history-count"></p>
                 </section>
+
                 <section class="qia-section">
                     <h3>Backup e relatórios</h3>
                     <div class="qia-actions">
-                        <button class="qia-btn secondary" id="qia-export-json">Exportar backup JSON</button>
-                        <button class="qia-btn secondary" id="qia-import-json">Importar backup JSON</button>
-                        <button class="qia-btn secondary" id="qia-export-csv">Exportar CSV</button>
+                        <button class="qia-btn secondary" id="qia-export-json" type="button">Exportar backup JSON</button>
+                        <button class="qia-btn secondary" id="qia-import-json" type="button">Importar backup JSON</button>
+                        <button class="qia-btn secondary" id="qia-export-csv" type="button">Exportar CSV</button>
                         <input type="file" id="qia-file" accept=".json,application/json" class="qia-hidden">
                     </div>
                 </section>
@@ -1533,7 +1611,9 @@ console.log("MEGA SIC - Interface inicializada.");
 
         overlay.querySelector(".qia-close").addEventListener("click", closePanel);
         overlay.addEventListener("click", event => { if (event.target === overlay) closePanel(); });
-        document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && !document.querySelector(".qia-confirm-overlay")) closePanel();
+        });
 
         document.getElementById("qia-save-config").addEventListener("click", saveConfig);
         document.getElementById("qia-transaction-form").addEventListener("submit", saveTransaction);
@@ -1543,6 +1623,15 @@ console.log("MEGA SIC - Interface inicializada.");
         document.getElementById("qia-file").addEventListener("change", importJSON);
         document.getElementById("qia-export-csv").addEventListener("click", exportCSV);
 
+        document.getElementById("qia-filter-period").addEventListener("change", event => {
+            filters.period = event.target.value;
+            renderHistory();
+        });
+        document.getElementById("qia-filter-type").addEventListener("change", event => {
+            filters.type = event.target.value;
+            renderHistory();
+        });
+
         document.getElementById("qia-date").value = today();
         render();
     }
@@ -1551,17 +1640,26 @@ console.log("MEGA SIC - Interface inicializada.");
         const initial = Number(document.getElementById("qia-initial").value);
         const goal = Number(document.getElementById("qia-goal").value);
         const days = Number(document.getElementById("qia-days").value);
+        const stopWin = Number(document.getElementById("qia-stopwin").value || 0);
+        const stopLoss = Number(document.getElementById("qia-stoploss").value || 0);
 
         if (!Number.isFinite(initial) || initial < 0 ||
             !Number.isFinite(goal) || goal < 0 ||
+            !Number.isFinite(stopWin) || stopWin < 0 ||
+            !Number.isFinite(stopLoss) || stopLoss < 0 ||
             !Number.isInteger(days) || days < 1 || days > 3650) {
             notify("Confira os valores informados.");
             return;
         }
 
+        // O prazo recomeça a contar quando o período muda (ou na primeira vez)
+        if (!state.startDate || days !== state.days) state.startDate = today();
+
         state.initialBalance = initial;
         state.goal = goal;
         state.days = days;
+        state.stopWin = stopWin;
+        state.stopLoss = stopLoss;
 
         saveState();
         render();
@@ -1612,6 +1710,7 @@ console.log("MEGA SIC - Interface inicializada.");
         document.getElementById("qia-amount").value = item.amount;
         document.getElementById("qia-date").value = item.date;
         document.getElementById("qia-submit").textContent = "Salvar alterações";
+        document.getElementById("qia-form-title").textContent = "Editando movimentação";
         document.getElementById("qia-cancel-edit").classList.remove("qia-hidden");
 
         document.getElementById("qia-transaction-form")
@@ -1640,18 +1739,18 @@ console.log("MEGA SIC - Interface inicializada.");
             overlay.querySelector(".qia-confirm-message").textContent = message;
             document.body.appendChild(overlay);
 
-            const finish = result => { overlay.remove(); resolve(result); };
+            const escapeHandler = event => {
+                if (event.key === "Escape") finish(false);
+            };
+            const finish = result => {
+                document.removeEventListener("keydown", escapeHandler);
+                overlay.remove();
+                resolve(result);
+            };
 
             overlay.querySelector(".qia-confirm-cancel").addEventListener("click", () => finish(false));
             overlay.querySelector(".qia-confirm-accept").addEventListener("click", () => finish(true));
             overlay.addEventListener("click", event => { if (event.target === overlay) finish(false); });
-
-            const escapeHandler = event => {
-                if (event.key === "Escape") {
-                    document.removeEventListener("keydown", escapeHandler);
-                    finish(false);
-                }
-            };
             document.addEventListener("keydown", escapeHandler);
             overlay.querySelector(".qia-confirm-cancel").focus();
         });
@@ -1668,6 +1767,7 @@ console.log("MEGA SIC - Interface inicializada.");
         if (!confirmed) return;
 
         state.transactions = state.transactions.filter(t => t.id !== id);
+        if (editingId === id) resetForm();
         saveState();
         render();
         notify("Movimentação excluída com sucesso.");
@@ -1678,17 +1778,42 @@ console.log("MEGA SIC - Interface inicializada.");
         document.getElementById("qia-transaction-form").reset();
         document.getElementById("qia-date").value = today();
         document.getElementById("qia-submit").textContent = "Registrar movimentação";
+        document.getElementById("qia-form-title").textContent = "Registrar movimentação";
         document.getElementById("qia-cancel-edit").classList.add("qia-hidden");
+    }
+
+    function renderAlert() {
+        const box = document.getElementById("qia-alert");
+        const result = todayResult();
+        let html = "";
+
+        if (state.stopWin > 0 && result >= state.stopWin) {
+            html = `<div class="qia-alert win"><strong>Stop win atingido</strong><span>Hoje você já está com ${money(result)}. Que tal encerrar por hoje e proteger o lucro?</span></div>`;
+        } else if (state.stopLoss > 0 && result <= -state.stopLoss) {
+            html = `<div class="qia-alert loss"><strong>Stop loss atingido</strong><span>Hoje o resultado está em ${money(result)}. Pare por hoje e volte amanhã com a cabeça fria.</span></div>`;
+        }
+        box.innerHTML = html;
     }
 
     function renderSummary() {
         const data = totals();
+        const period = periodInfo();
+        const result = todayResult();
+        const remaining = Math.max(0, state.goal - data.balance);
+        const perDay = period.left > 0 ? remaining / period.left : remaining;
+
+        const resultClass = result > 0 ? "qia-positive" : result < 0 ? "qia-negative" : "";
+        const resultText = `${result > 0 ? "+" : result < 0 ? "−" : ""} ${money(Math.abs(result))}`.trim();
+
         document.getElementById("qia-summary").innerHTML = `
-            <article class="qia-card"><span>Saldo atual</span><strong>${money(data.balance)}</strong><small>Saldo inicial + movimentações</small></article>
+            <article class="qia-card qia-card-main"><span>Saldo atual</span><strong>${money(data.balance)}</strong><small>Saldo inicial + movimentações</small></article>
+            <article class="qia-card"><span>Resultado de hoje</span><strong class="${resultClass}">${resultText}</strong><small>${formatDate(today())}</small></article>
             <article class="qia-card"><span>Total de entradas</span><strong class="qia-positive">${money(data.income)}</strong><small>Entradas registradas</small></article>
             <article class="qia-card"><span>Total de saídas</span><strong class="qia-negative">${money(data.expenses)}</strong><small>Saídas registradas</small></article>
-            <article class="qia-card"><span>Meta financeira</span><strong>${money(state.goal)}</strong><small>Objetivo definido</small></article>
+            <article class="qia-card"><span>Meta financeira</span><strong>${money(state.goal)}</strong><small>Faltam ${money(remaining)}</small></article>
+            <article class="qia-card"><span>Meta por dia</span><strong>${state.goal > 0 ? money(perDay) : "—"}</strong><small>${period.left} ${period.left === 1 ? "dia restante" : "dias restantes"} de ${period.total}</small></article>
         `;
+
         const progress = state.goal > 0
             ? Math.max(0, Math.min(100, data.balance / state.goal * 100))
             : 0;
@@ -1696,24 +1821,53 @@ console.log("MEGA SIC - Interface inicializada.");
             `${progress.toFixed(1).replace(".", ",")}% concluído`;
         document.getElementById("qia-goal-value").textContent = money(data.balance);
         document.getElementById("qia-goal-bar").style.width = `${progress}%`;
+
+        const hint = document.getElementById("qia-goal-hint");
+        if (state.goal <= 0) {
+            hint.textContent = "Defina uma meta financeira para acompanhar seu progresso.";
+        } else if (data.balance >= state.goal) {
+            hint.textContent = "Meta atingida! Parabéns pelo resultado.";
+        } else if (period.left === 0) {
+            hint.textContent = `O prazo de ${period.total} dias terminou em ${formatDate(period.end)}. Ajuste o período para continuar.`;
+        } else {
+            hint.textContent = `Prazo até ${formatDate(period.end)}. Para chegar lá, você precisa de ${money(perDay)} por dia.`;
+        }
+    }
+
+    function filteredTransactions() {
+        const now = today();
+        return state.transactions.filter(item => {
+            if (filters.type !== "all" && item.type !== filters.type) return false;
+            if (filters.period === "today") return item.date === now;
+            if (filters.period === "7" || filters.period === "30") {
+                const diff = daysBetween(item.date, now);
+                return diff >= 0 && diff < Number(filters.period);
+            }
+            return true;
+        });
     }
 
     function renderHistory() {
         const tbody = document.getElementById("qia-history");
-        const items = [...state.transactions].sort((a, b) =>
+        const count = document.getElementById("qia-history-count");
+        const items = filteredTransactions().sort((a, b) =>
             b.date.localeCompare(a.date) || b.createdAt - a.createdAt
         );
 
         if (!items.length) {
-            tbody.innerHTML = `<tr><td colspan="5" class="qia-empty">Nenhuma movimentação registrada.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="qia-empty">${state.transactions.length ? "Nenhuma movimentação neste filtro." : "Nenhuma movimentação registrada."}</td></tr>`;
+            count.textContent = "";
             return;
         }
 
+        const sum = items.reduce((s, i) => s + signed(i), 0);
+        count.textContent = `${items.length} ${items.length === 1 ? "movimentação" : "movimentações"} · resultado ${sum < 0 ? "−" : ""}${money(Math.abs(sum))}`;
+
         tbody.innerHTML = items.map(item => `
             <tr>
-                <td>${new Date(`${item.date}T12:00:00`).toLocaleDateString("pt-BR")}</td>
+                <td>${formatDate(item.date)}</td>
                 <td>${escapeHTML(item.description)}</td>
-                <td>${item.type === "income" ? "Entrada" : "Saída"}</td>
+                <td><span class="qia-tag ${item.type}">${item.type === "income" ? "Entrada" : "Saída"}</span></td>
                 <td class="${item.type === "income" ? "qia-positive" : "qia-negative"}">${item.type === "income" ? "+" : "−"} ${money(item.amount)}</td>
                 <td><div class="qia-row-actions">
                     <button type="button" data-edit="${escapeHTML(item.id)}">Editar</button>
@@ -1731,42 +1885,60 @@ console.log("MEGA SIC - Interface inicializada.");
     function renderChart() {
         const container = document.getElementById("qia-chart");
         const items = transactionsSorted();
-        const daily = new Map();
-        let balance = Number(state.initialBalance || 0);
-        daily.set("Saldo inicial", balance);
+        const entries = [{ label: "Início", value: Number(state.initialBalance || 0) }];
+        let balance = entries[0].value;
 
+        // um ponto por dia, com o saldo no fim do dia
         items.forEach(item => {
-            balance += item.type === "income" ? item.amount : -item.amount;
-            daily.set(item.date, balance);
+            balance += signed(item);
+            const last = entries[entries.length - 1];
+            if (last.label === item.date) last.value = balance;
+            else entries.push({ label: item.date, value: balance });
         });
 
-        const values = [...daily.values()];
-        if (values.length < 2) {
+        if (entries.length < 2) {
             container.innerHTML = `<div class="qia-chart-empty">Registre movimentações para visualizar sua evolução financeira.</div>`;
             return;
         }
 
-        const width = 900, height = 210, padding = 25;
+        const width = 900, height = 230, padX = 30, padTop = 24, padBottom = 34;
+        const values = entries.map(e => e.value);
         let min = Math.min(...values, 0);
-        let max = Math.max(...values, 0);
+        let max = Math.max(...values, state.goal > 0 ? state.goal : 0, 0);
         if (min === max) max = min + 1;
-
         const range = max - min;
-        const points = values.map((value, index) => {
-            const x = padding + index * (width - padding * 2) / (values.length - 1);
-            const y = height - padding - ((value - min) / range) * (height - padding * 2);
-            return `${x},${y}`;
-        });
-        const polyline = points.join(" ");
+
+        const xOf = i => padX + i * (width - padX * 2) / (entries.length - 1);
+        const yOf = v => height - padBottom - ((v - min) / range) * (height - padTop - padBottom);
+
+        const points = entries.map((e, i) => [xOf(i), yOf(e.value)]);
+        const line = points.map(p => p.join(",")).join(" ");
+        const baseY = yOf(0);
+        const area = `${xOf(0)},${baseY} ${line} ${xOf(entries.length - 1)},${baseY}`;
+
+        const goalLine = state.goal > 0
+            ? `<line x1="${padX}" y1="${yOf(state.goal)}" x2="${width - padX}" y2="${yOf(state.goal)}" stroke="#d7a934" stroke-width="1.5" stroke-dasharray="6 6"/>
+               <text x="${width - padX}" y="${yOf(state.goal) - 6}" text-anchor="end" fill="#d7a934" font-size="12">Meta ${escapeHTML(money(state.goal))}</text>`
+            : "";
+
+        const first = entries[1].label, lastLabel = entries[entries.length - 1].label;
 
         container.innerHTML = `
             <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfico da evolução do saldo">
-                <line x1="${padding}" y1="${height - padding}" x2="${width - padding}" y2="${height - padding}" stroke="#29362d" stroke-width="1"/>
-                <polyline points="${polyline}" fill="none" stroke="#8b78ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                ${points.map(p => {
-                    const [x, y] = p.split(",");
-                    return `<circle cx="${x}" cy="${y}" r="4" fill="#8b78ff" stroke="#030906" stroke-width="2"/>`;
-                }).join("")}
+                <defs>
+                    <linearGradient id="qiaArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#8b78ff" stop-opacity=".35"/>
+                        <stop offset="100%" stop-color="#8b78ff" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <line x1="${padX}" y1="${baseY}" x2="${width - padX}" y2="${baseY}" stroke="#29362d" stroke-width="1"/>
+                ${goalLine}
+                <polygon points="${area}" fill="url(#qiaArea)"/>
+                <polyline points="${line}" fill="none" stroke="#8b78ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                ${points.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#8b78ff" stroke="#030906" stroke-width="2"><title>${i === 0 ? "Saldo inicial" : formatDate(entries[i].label)}: ${escapeHTML(money(entries[i].value))}</title></circle>`).join("")}
+                <text x="${padX}" y="${height - 10}" fill="#84918a" font-size="12">Início</text>
+                <text x="${width - padX}" y="${height - 10}" text-anchor="end" fill="#84918a" font-size="12">${formatDate(lastLabel)}</text>
+                ${entries.length > 2 ? `<text x="${xOf(1)}" y="${height - 10}" text-anchor="middle" fill="#84918a" font-size="12">${formatDate(first)}</text>` : ""}
             </svg>
         `;
     }
@@ -1776,6 +1948,9 @@ console.log("MEGA SIC - Interface inicializada.");
         document.getElementById("qia-initial").value = state.initialBalance;
         document.getElementById("qia-goal").value = state.goal;
         document.getElementById("qia-days").value = state.days;
+        document.getElementById("qia-stopwin").value = state.stopWin || "";
+        document.getElementById("qia-stoploss").value = state.stopLoss || "";
+        renderAlert();
         renderSummary();
         renderHistory();
         renderChart();
@@ -1804,6 +1979,7 @@ console.log("MEGA SIC - Interface inicializada.");
         reader.onload = async () => {
             try {
                 const imported = JSON.parse(reader.result);
+                const optionalMoney = v => v === undefined || (Number.isFinite(Number(v)) && Number(v) >= 0);
                 const valid =
                     imported &&
                     Array.isArray(imported.transactions) &&
@@ -1813,6 +1989,9 @@ console.log("MEGA SIC - Interface inicializada.");
                     Number(imported.goal) >= 0 &&
                     Number.isInteger(Number(imported.days)) &&
                     Number(imported.days) >= 1 && Number(imported.days) <= 3650 &&
+                    optionalMoney(imported.stopWin) &&
+                    optionalMoney(imported.stopLoss) &&
+                    (imported.startDate == null || /^\d{4}-\d{2}-\d{2}$/.test(imported.startDate)) &&
                     imported.transactions.every(item =>
                         item && ["income", "expense"].includes(item.type) &&
                         Number.isFinite(Number(item.amount)) && Number(item.amount) > 0 &&
@@ -1832,11 +2011,14 @@ console.log("MEGA SIC - Interface inicializada.");
                     initialBalance: Number(imported.initialBalance),
                     goal: Number(imported.goal),
                     days: Number(imported.days),
+                    stopWin: Number(imported.stopWin || 0),
+                    stopLoss: Number(imported.stopLoss || 0),
+                    startDate: imported.startDate || today(),
                     transactions: imported.transactions.map(item => ({
                         ...item,
                         description: item.description.trim(),
                         amount: Number(item.amount),
-                        id: String(item.id || `${Date.now()}-${Math.random()}`),
+                        id: String(item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`),
                         createdAt: Number(item.createdAt) || Date.now()
                     }))
                 };
@@ -1872,7 +2054,7 @@ console.log("MEGA SIC - Interface inicializada.");
             ])
         ];
 
-        const csv = "\uFEFF" + rows.map(row =>
+        const csv = "﻿" + rows.map(row =>
             row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")
         ).join("\n");
 
