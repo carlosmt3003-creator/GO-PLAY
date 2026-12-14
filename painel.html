@@ -127,6 +127,28 @@
                     </p>
                 </div>
 
+                <div class="color-stage" id="colorStage">
+
+                <div class="color-scanner" id="colorScanner" hidden aria-live="polite" aria-busy="false">
+                    <div class="cs-grid" aria-hidden="true"></div>
+                    <div class="cs-beam" aria-hidden="true"></div>
+
+                    <div class="cs-box">
+                        <span class="cs-logo" aria-hidden="true">
+                            <svg viewBox="0 0 32 32" width="32" height="32" fill="none"
+                                 stroke="#fff" stroke-width="1.5" stroke-linecap="round">
+                                <g class="cs-rays">
+                                    <path d="M16 6.5v19"/><path d="M6.5 16h19"/>
+                                    <path d="M9.3 9.3l13.4 13.4"/><path d="M22.7 9.3L9.3 22.7"/>
+                                    <path d="M12 7.5l8 17"/><path d="M20 7.5l-8 17"/>
+                                    <path d="M7.5 12l17 8"/><path d="M7.5 20l17-8"/>
+                                </g>
+                            </svg>
+                        </span>
+                        <strong class="cs-status" id="colorScannerStatus">ANALISANDO...</strong>
+                    </div>
+                </div>
+
                 <div class="color-results">
 
                     <div class="color-card player">
@@ -178,6 +200,8 @@
                     </div>
 
                 </div>
+
+                </div><!-- /color-stage -->
 
                 <div class="ca-multiplier" id="caMultiplierBox">
 
@@ -328,6 +352,28 @@
                     </p>
                 </div>
 
+                <div class="dice-stage" id="diceStage">
+
+                <div class="color-scanner cs-amber" id="diceScanner" hidden aria-live="polite" aria-busy="false">
+                    <div class="cs-grid" aria-hidden="true"></div>
+                    <div class="cs-beam" aria-hidden="true"></div>
+
+                    <div class="cs-box">
+                        <span class="cs-logo" aria-hidden="true">
+                            <svg viewBox="0 0 32 32" width="32" height="32" fill="none"
+                                 stroke="#fff" stroke-width="1.5" stroke-linecap="round">
+                                <g class="cs-rays">
+                                    <path d="M16 6.5v19"/><path d="M6.5 16h19"/>
+                                    <path d="M9.3 9.3l13.4 13.4"/><path d="M22.7 9.3L9.3 22.7"/>
+                                    <path d="M12 7.5l8 17"/><path d="M20 7.5l-8 17"/>
+                                    <path d="M7.5 12l17 8"/><path d="M7.5 20l17-8"/>
+                                </g>
+                            </svg>
+                        </span>
+                        <strong class="cs-status" id="diceScannerStatus">ANALISANDO...</strong>
+                    </div>
+                </div>
+
                 <div class="dice-area" id="diceArea">
 
     <div class="dice-item">
@@ -419,6 +465,8 @@
 
 </div>
 
+                </div><!-- /dice-stage -->
+
                 <!-- ANÁLISE DE IA DOS DUPLOS -->
 <div
     id="doublesSummary"
@@ -477,8 +525,6 @@
                     <span>ϟ</span>
                     GERAR ANÁLISE DE DUPLOS
                 </button>
-
-                <div id="doublesSummary"></div>
 
                 <div class="responsibility">
                     <div class="age">18+</div>

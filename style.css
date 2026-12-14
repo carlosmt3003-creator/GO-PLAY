@@ -5265,3 +5265,415 @@ input:focus-visible {
         letter-spacing: 1.5px;
     }
 }
+
+/* =====================================================
+   MEGA SIC BAC — SCANNER DE CORES (escopo local)
+===================================================== */
+.color-panel .color-results {
+    gap: clamp(8px, 2vw, 18px);
+    margin-bottom: 18px;
+    overflow: visible;
+}
+.color-panel .color-card {
+    height: clamp(150px, 22vw, 230px);
+    border-radius: 18px;
+}
+.color-panel .color-card.player {
+    border-color: #2455a4;
+    box-shadow: inset 0 0 24px #1f6cff0d;
+}
+.color-panel .color-card.banker {
+    border-color: #8c2442;
+    box-shadow: inset 0 0 24px #ff31500d;
+}
+.color-panel .color-card.tie {
+    width: min(100%, 170px);
+    height: auto;
+    aspect-ratio: 1;
+    border-color: #16845b;
+    box-shadow: 0 0 18px #12c98520, inset 0 0 24px #12c9850c;
+}
+.color-panel .color-card.player .ca-card-fill {
+    background: linear-gradient(180deg, #397eff 0%, #1452bf 100%);
+    box-shadow: 0 0 24px #3288ff70;
+}
+.color-panel .color-card.tie .ca-card-fill {
+    background: linear-gradient(180deg, #18c783, #087548);
+    box-shadow: inset 0 0 28px #52ffc580;
+}
+.color-panel .color-card.banker .ca-card-fill {
+    background: linear-gradient(180deg, #ff496d 0%, #a90e3b 100%);
+    box-shadow: 0 0 24px #ff315070;
+}
+.color-panel .ca-card-content { gap: 12px; }
+.color-panel .color-card span { letter-spacing: 1.5px; }
+.color-panel .color-card.highest-percent { filter: brightness(1.12); }
+.color-panel .color-card.highest-percent::after {
+    content: "✦ APOSTA";
+    top: 10px;
+    padding: 5px 11px;
+    font-size: 9px;
+    letter-spacing: 1.2px;
+    border: 1px solid currentColor;
+}
+.color-panel .color-card.player.highest-percent::after {
+    color: #fff; background: #286ce0; border-color: #56a0ff;
+    box-shadow: 0 0 16px #3288ff70;
+}
+.color-panel .color-card.banker.highest-percent::after {
+    color: #fff; background: #c4254e; border-color: #ff6683;
+    box-shadow: 0 0 16px #ff315070;
+}
+.color-panel .color-card.tie.highest-percent::after { display: none; content: none; }
+
+.color-panel .ca-multiplier-heading > span { color: #ffd54a; }
+.color-panel .ca-ai-card {
+    border-color: #2b2450; background: linear-gradient(145deg, #0c0b17, #090a0d);
+    box-shadow: 0 0 22px #7c5cff14;
+}
+@media (max-width: 600px) {
+    .color-panel .color-results { gap: 8px; margin-bottom: 14px; }
+    .color-panel .color-card { height: clamp(126px, 43vw, 184px); border-radius: 15px; }
+    .color-panel .color-card.tie { width: min(100%, 128px); height: auto; }
+    .color-panel .color-card strong { font-size: clamp(21px, 6vw, 27px); }
+    .color-panel .color-card strong small { font-size: .55em; }
+    .color-panel .color-card span { font-size: 9px; letter-spacing: .8px; }
+    .color-panel .color-card.highest-percent::after { top: 6px; padding: 4px 7px; font-size: 7px; }
+}
+@media (max-width: 360px) {
+    .color-panel .color-results { gap: 5px; }
+    .color-panel .color-card { height: 122px; border-radius: 13px; }
+    .color-panel .color-card.tie { width: min(100%, 105px); }
+    .color-panel .color-card span { font-size: 8px; }
+}
+
+/* =====================================================
+   SCANNER DE CORES — IDÊNTICO AO VÍDEO (megasicscanner)
+   Fases: VERIFICANDO (botão) → grade + feixe + caixa central
+   → resultado com revelação em blur
+===================================================== */
+
+.color-stage { position: relative; }
+
+.color-scanner[hidden] { display: none !important; }
+
+.color-scanner {
+    position: absolute;
+    inset: -10px 0;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at 50% 50%, rgba(78, 62, 230, .30) 0%, rgba(30, 24, 96, .30) 42%, rgba(5, 5, 12, 0) 78%),
+        rgba(6, 6, 13, .84);
+    animation: csIn .28s ease-out both;
+}
+
+.cs-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(125, 112, 255, .17) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 112, 255, .17) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: center;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 28%, transparent 78%);
+            mask-image: radial-gradient(ellipse at 50% 50%, #000 28%, transparent 78%);
+}
+
+/* Feixe horizontal: uma única varredura de cima para baixo */
+.cs-beam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 1;
+    height: 3px;
+    opacity: 0;
+    background: #5b5bff;
+    box-shadow:
+        0 0 8px 2px rgba(98, 98, 255, .95),
+        0 0 26px 8px rgba(98, 98, 255, .45),
+        0 0 60px 18px rgba(80, 70, 230, .22);
+    animation: csBeam .95s cubic-bezier(.45, .05, .55, .95) .12s 1 both;
+}
+
+/* Caixa central */
+.cs-box {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+    max-width: calc(100% - 24px);
+    padding: 23px 32px 22px;
+    border: 1px solid rgba(112, 100, 255, .30);
+    border-radius: 20px;
+    background: rgba(8, 8, 17, .93);
+    box-shadow:
+        0 0 34px 6px rgba(82, 64, 255, .26),
+        inset 0 0 22px rgba(60, 50, 170, .16);
+}
+
+.cs-logo {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f08a68 0%, #dc6a4c 55%, #c4553a 100%);
+    box-shadow: 0 0 14px rgba(236, 112, 82, .45);
+    animation: csLogoPulse 1.1s ease-in-out infinite;
+}
+
+.cs-logo svg { width: 25px; height: 25px; opacity: .9; }
+
+.cs-rays { transform-origin: 16px 16px; animation: csSpin 6s linear infinite; }
+
+.cs-status {
+    color: #8e8cdc;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    line-height: 1.2;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    animation: csText 1.2s ease-in-out infinite;
+}
+
+/* Botão cinza enquanto analisa */
+.color-panel.is-scanning #colorButton,
+.color-panel.is-scanning #colorButton:disabled {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    color: #8b8b92;
+    border-color: #38383e;
+    background: #2a2a2f;
+    box-shadow: none;
+    letter-spacing: 2px;
+}
+
+/* Cartões ficam apagados por trás do scanner */
+.color-panel .color-results { transition: opacity .3s ease, filter .3s ease; }
+.color-panel.scan-active .color-results { opacity: .22; filter: blur(1.5px); }
+.color-panel.scan-active .ca-multiplier { opacity: .68; }
+
+/* Revelação do resultado */
+.color-results.cs-reveal { animation: csReveal .55s ease-out both; }
+
+@keyframes csIn { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes csBeam {
+    0%   { top: 0;    opacity: 0; }
+    10%  { top: 6%;   opacity: 1; }
+    88%  { top: 94%;  opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+}
+
+@keyframes csLogoPulse {
+    0%, 100% { transform: scale(.96); box-shadow: 0 0 10px rgba(236, 112, 82, .35); }
+    50%      { transform: scale(1.05); box-shadow: 0 0 20px rgba(236, 112, 82, .65); }
+}
+
+@keyframes csSpin { to { transform: rotate(360deg); } }
+
+@keyframes csText {
+    0%, 100% { opacity: .82; }
+    50%      { opacity: 1; }
+}
+
+@keyframes csReveal {
+    from { opacity: .25; filter: blur(8px); }
+    to   { opacity: 1;   filter: blur(0); }
+}
+
+@media (max-width: 600px) {
+    .color-scanner { inset: -6px 0; border-radius: 15px; }
+    .cs-box { padding: 18px 20px 17px; gap: 12px; border-radius: 18px; }
+    .cs-logo { width: 30px; height: 30px; }
+    .cs-logo svg { width: 22px; height: 22px; }
+    .cs-status { font-size: 11.5px; letter-spacing: 1.6px; }
+}
+
+@media (max-width: 360px) {
+    .cs-box { padding: 15px 14px 14px; }
+    .cs-status { font-size: 9.5px; letter-spacing: 1.2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-beam, .cs-logo, .cs-rays, .cs-status { animation-duration: .01ms; }
+}
+
+/* =====================================================
+   AJUSTES: EMPATE REDONDO + LÍQUIDO MAIS RÁPIDO
+===================================================== */
+.color-panel .color-card.tie {
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.color-panel .color-card.tie .ca-card-fill {
+    border-radius: 0;
+}
+
+.color-panel .ca-card-fill {
+    transition: height .55s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* =====================================================
+   SCANNER DOS DUPLOS — IGUAL AO DAS CORES, EM AMARELO ALARANJADO
+===================================================== */
+
+.dice-stage { position: relative; }
+.doubles-panel .dice-stage { margin-top: auto; }
+.doubles-panel .dice-area { margin-top: 0; }
+
+.color-scanner.cs-amber {
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 50% 50%, rgba(255, 150, 20, .26) 0%, rgba(110, 60, 8, .26) 42%, rgba(5, 5, 4, 0) 78%),
+        rgba(8, 7, 5, .86);
+}
+
+.cs-amber .cs-grid {
+    background-image:
+        linear-gradient(rgba(255, 175, 50, .16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 175, 50, .16) 1px, transparent 1px);
+}
+
+.cs-amber .cs-beam {
+    background: #ffb02e;
+    box-shadow:
+        0 0 8px 2px rgba(255, 170, 40, .95),
+        0 0 26px 8px rgba(255, 150, 20, .45),
+        0 0 60px 18px rgba(230, 120, 10, .22);
+}
+
+.cs-amber .cs-box {
+    border-color: rgba(255, 178, 60, .32);
+    background: rgba(12, 9, 5, .93);
+    box-shadow:
+        0 0 34px 6px rgba(255, 150, 20, .24),
+        inset 0 0 22px rgba(190, 110, 20, .16);
+}
+
+.cs-amber .cs-status {
+    color: #f2b84a;
+    text-shadow: 0 0 12px rgba(255, 170, 40, .35);
+}
+
+.doubles-panel.is-scanning #doublesButton,
+.doubles-panel.is-scanning #doublesButton:disabled {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    color: #8b8b92;
+    border-color: #38383e;
+    background: #2a2a2f;
+    box-shadow: none;
+    letter-spacing: 2px;
+}
+
+.doubles-panel .dice-area { transition: opacity .3s ease, filter .3s ease; }
+.doubles-panel.scan-active .dice-area { opacity: .22; filter: blur(1.5px); }
+.dice-area.cs-reveal { animation: csReveal .55s ease-out both; }
+
+/* =====================================================
+   DUPLOS — VISUAL MAIS BONITO NO PC
+===================================================== */
+
+.dice-area .liquid { transition: height 1.2s cubic-bezier(.22, 1, .36, 1); }
+
+@media (min-width: 700px) {
+
+    .doubles-panel .dice-area {
+        gap: 18px;
+        padding: 6px 2px 6px;
+        overflow: visible;
+    }
+
+    .doubles-panel .dice-item {
+        gap: 14px;
+        padding: 26px 12px 20px;
+        border: 1px solid rgba(255, 176, 46, .16);
+        border-radius: 20px;
+        background:
+            radial-gradient(ellipse at 50% 0%, rgba(255, 170, 40, .09), transparent 70%),
+            rgba(255, 255, 255, .018);
+        box-shadow: inset 0 0 22px rgba(255, 150, 20, .035);
+        transition: border-color .4s ease, background .4s ease, box-shadow .4s ease, transform .25s ease;
+    }
+
+    .doubles-panel .dice-item:hover { transform: translateY(-3px); }
+
+    .doubles-panel .dice-item.dice-item-white {
+        border-color: rgba(34, 214, 143, .42);
+        background:
+            radial-gradient(ellipse at 50% 0%, rgba(19, 201, 133, .16), transparent 72%),
+            rgba(19, 201, 133, .03);
+        box-shadow: 0 0 22px rgba(19, 201, 133, .10), inset 0 0 22px rgba(19, 201, 133, .05);
+    }
+
+    .doubles-panel .dice-item.dice-item-black {
+        border-color: rgba(255, 82, 109, .38);
+        background:
+            radial-gradient(ellipse at 50% 0%, rgba(255, 49, 86, .14), transparent 72%),
+            rgba(255, 49, 86, .03);
+        box-shadow: 0 0 22px rgba(255, 49, 86, .09), inset 0 0 22px rgba(255, 49, 86, .05);
+    }
+
+    .doubles-panel .dice-area .dice {
+        width: 92px;
+        height: 92px;
+        border-width: 4px;
+        border-radius: 21px;
+    }
+
+    .doubles-panel .dice-area .dot { width: 10px; height: 10px; }
+    .doubles-panel .dice-area .d1,
+    .doubles-panel .dice-area .d2 { top: 13px; }
+    .doubles-panel .dice-area .d4,
+    .doubles-panel .dice-area .d5 { bottom: 13px; }
+    .doubles-panel .dice-area .d1,
+    .doubles-panel .dice-area .d4,
+    .doubles-panel .dice-area .d6,
+    .doubles-panel .dice-area .dice[data-dice="5"] .d3 { left: 13px; }
+    .doubles-panel .dice-area .d2,
+    .doubles-panel .dice-area .d5,
+    .doubles-panel .dice-area .dice[data-dice="5"] .d6 { right: 13px; }
+
+    .doubles-panel .dice-percent {
+        min-width: 74px;
+        padding: 7px 16px;
+        border: 1px solid rgba(255, 255, 255, .12);
+        border-radius: 999px;
+        background: rgba(0, 0, 0, .45);
+        font-size: 14px;
+        letter-spacing: .8px;
+    }
+
+    .doubles-panel .dice-item-white .dice-percent {
+        border-color: rgba(98, 245, 177, .45);
+        background: rgba(19, 201, 133, .12);
+    }
+
+    .doubles-panel .dice-item-black .dice-percent {
+        border-color: rgba(255, 100, 120, .45);
+        background: rgba(255, 49, 86, .12);
+    }
+
+    .doubles-panel #doublesButton { margin-top: 24px; }
+
+    .doubles-ai-summary { padding: 22px 22px 20px; border-radius: 18px; }
+    .doubles-ai-title { font-size: 13px; }
+    .doubles-ai-subtitle { font-size: 11px; letter-spacing: 1.4px; }
+    .doubles-ai-result { min-width: 104px; padding: 10px 14px; font-size: 14px; border-radius: 10px; }
+    .doubles-ai-result strong { font-size: 13px; }
+    .doubles-ai-result span { font-size: 14px; }
+    .doubles-ai-footer strong { font-size: 24px; }
+}

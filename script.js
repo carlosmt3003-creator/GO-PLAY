@@ -43,6 +43,8 @@ const iframePlaceholder = $("#iframePlaceholder");
 
 
 let colorRunning = false;
+let colorButtonStatus = "ANALISANDO...";
+let doublesButtonStatus = "ANALISANDO...";
 let doublesRunning = false;
 let audioContext = null;
 let navigationReady = false;
@@ -156,7 +158,8 @@ function startCooldown(type, savedDeadline = 0) {
             (type === "colors" && colorRunning) ||
             (type === "doubles" && doublesRunning)
         ) {
-            cooldown.button.innerHTML = "ϟ ANALISANDO...";
+            cooldown.button.innerHTML =
+                type === "colors" ? colorButtonStatus : doublesButtonStatus;
         } else {
             cooldown.button.innerHTML = `ϟ AGUARDE ${seconds}s`;
         }
@@ -429,29 +432,13 @@ function generateDemoPercentages() {
 }
 
 function animateNumber(element, target) {
+    // Revela o percentual final de uma vez, sem contagem incremental.
     if (!element) return;
     if (element._animFrame) {
         cancelAnimationFrame(element._animFrame);
         element._animFrame = null;
     }
-
-    const duration = 1200;
-    const start = performance.now();
-
-    function update(now) {
-        const progress = Math.min((now - start) / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const current = Math.round(target * eased);
-        element.innerHTML = `${current}<small>%</small>`;
-
-        if (progress < 1) {
-            element._animFrame = requestAnimationFrame(update);
-        } else {
-            element._animFrame = null;
-        }
-    }
-
-    element._animFrame = requestAnimationFrame(update);
+    element.innerHTML = `${Number(target)}<small>%</small>`;
 }
 
 function showColorSummary(values) {
@@ -571,56 +558,71 @@ async function generateColorDemo() {
 
         applyMultiplier(null);
 
-        await sleep(350);
+        const colorPanel = document.querySelector(".color-panel");
+        const colorScanner = document.getElementById("colorScanner");
+        const scannerStatus = document.getElementById("colorScannerStatus");
+        const resultsBox = document.querySelector(".color-results");
 
+        /* Textos e tempos copiados do vídeo (somam ~2,05s = duração do áudio) */
+        const scannerStages = [
+            { text: "ANALISANDO DADOS RECENTES...", ms: 350 },
+            { text: "CALCULANDO PROBABILIDADES...", ms: 600 },
+            { text: "PROCESSANDO DADOS DA MESA...", ms: 400 },
+            { text: "IA AVALIANDO TENDÊNCIA...",    ms: 700 }
+        ];
+
+        const setColorButton = (text) => {
+            colorButtonStatus = text;
+            if (colorButton) colorButton.innerHTML = text;
+        };
+
+        resultsBox?.classList.remove("cs-reveal");
+        colorPanel?.classList.add("is-scanning");
+
+        /* Fase 1: botão cinza "VERIFICANDO..." com os cartões ainda visíveis */
+        setColorButton("VERIFICANDO...");
+
+        /* Mantém a fonte/cálculo existente; apenas substitui a apresentação do processamento. */
         const values = generateDemoPercentages();
 
-        /*
-         * Reinicia o scanner somente dentro da caixa
-         * dos três resultados.
-         */
-        if (colorResults) {
-            colorResults.classList.remove("scanning", "scanned");
-
-            void colorResults.offsetWidth;
-
-            colorResults.classList.add("scanning");
-        }
-
-        /*
-         * Inicia o som junto com o scanner.
-         */
+        /* Som começa já no clique: a parte forte do áudio cai quando o scanner aparece */
         if (
             typeof scannerSound !== "undefined" &&
             typeof scannerSound.start === "function"
         ) {
-            try {
-                scannerSound.start(() => {
-                    console.log("Som do scanner finalizado.");
-                });
-            } catch (erro) {
-                console.warn("Erro ao iniciar o som:", erro);
-            }
+            try { scannerSound.start(() => {}); }
+            catch (erro) { console.warn("Erro ao iniciar o som:", erro); }
         }
 
-        /*
-         * O scanner visual dura 2 segundos,
-         * igual ao efeito do vídeo.
-         */
-        await sleep(2100);
+        await sleep(550);
 
-        /*
-         * Encerra o scanner somente dentro de .color-results.
-         */
-        if (colorResults) {
-            colorResults.classList.remove("scanning");
-            colorResults.classList.add("scanned");
+        /* Fase 2: grade + feixe + caixa central */
+        setColorButton("ANALISANDO...");
+        colorPanel?.classList.add("scan-active");
+
+        if (colorScanner) {
+            colorScanner.hidden = false;
+            colorScanner.setAttribute("aria-busy", "true");
         }
 
-        /*
-         * Os percentuais aparecem depois que
-         * a linha termina a varredura.
-         */
+        for (const stage of scannerStages) {
+            if (scannerStatus) scannerStatus.textContent = stage.text;
+            await sleep(stage.ms);
+        }
+
+        if (colorScanner) {
+            colorScanner.hidden = true;
+            colorScanner.setAttribute("aria-busy", "false");
+        }
+        colorPanel?.classList.remove("scan-active");
+
+        /* Fase 3: resultado aparece saindo do blur */
+        if (resultsBox) {
+            void resultsBox.offsetWidth;
+            resultsBox.classList.add("cs-reveal");
+            setTimeout(() => resultsBox.classList.remove("cs-reveal"), 700);
+        }
+
         animateNumber(playerPercent, values.player);
         animateNumber(tiePercent, values.tie);
         animateNumber(bankerPercent, values.banker);
@@ -633,7 +635,7 @@ async function generateColorDemo() {
             card.classList.add("updated");
         });
 
-        await sleep(1400);
+        await sleep(250);
 
         showColorSummary(values);
 
@@ -654,10 +656,9 @@ async function generateColorDemo() {
             }
         }
 
-        if (colorResults) {
-            colorResults.classList.remove("scanning");
-            colorResults.classList.add("scanned");
-        }
+        document.getElementById("colorScanner")?.setAttribute("aria-busy", "false");
+        document.getElementById("colorScanner")?.setAttribute("hidden", "");
+        document.querySelector(".color-panel")?.classList.remove("is-scanning", "scan-active");
 
         colorRunning = false;
         updateAnalysisAccess();
@@ -693,7 +694,7 @@ function resetDice() {
             void liquid.offsetWidth;
 
             liquid.style.transition =
-                "height 2.5s cubic-bezier(.18,.7,.25,1)";
+                "height 1.2s cubic-bezier(.22,1,.36,1)";
         }
 
         if (diceItem) {
@@ -831,33 +832,66 @@ async function generateDoublesDemo() {
             diceArea.classList.remove("scanned");
         }
 
-        // Pega a duração do som apenas para o fallback (caso o áudio falhe)
-        let duracaoAudio = 3; 
-        if (typeof scannerSound !== "undefined" && typeof scannerSound.getDuration === "function") {
-            duracaoAudio = scannerSound.getDuration();
+        const doublesPanel = document.querySelector(".doubles-panel");
+        const diceScanner = document.getElementById("diceScanner");
+        const diceScannerStatus = document.getElementById("diceScannerStatus");
+
+        /* Mesmos textos e tempos do scanner de cores (~2,05s = duração do áudio) */
+        const scannerStages = [
+            { text: "ANALISANDO DADOS RECENTES...", ms: 350 },
+            { text: "CALCULANDO PROBABILIDADES...", ms: 600 },
+            { text: "PROCESSANDO DADOS DA MESA...", ms: 400 },
+            { text: "IA AVALIANDO TENDÊNCIA...",    ms: 700 }
+        ];
+
+        const setDoublesButton = (text) => {
+            doublesButtonStatus = text;
+            if (doublesButton) doublesButton.innerHTML = text;
+        };
+
+        diceArea.classList.remove("cs-reveal");
+        doublesPanel?.classList.add("is-scanning");
+
+        /* Fase 1: botão cinza "VERIFICANDO..." */
+        setDoublesButton("VERIFICANDO...");
+
+        /* Som começa já no clique: a parte forte do áudio cai quando o scanner aparece */
+        if (typeof scannerSound !== "undefined" && typeof scannerSound.start === "function") {
+            try { scannerSound.start(() => {}); }
+            catch (erro) { console.warn("Erro ao iniciar o som:", erro); }
         }
 
-        // Inicia o scanner visual (o CSS agora controla a velocidade para 1s)
-        startDiceScanner();
+        await sleep(550);
 
-        // Toca o som e ESPERA o áudio terminar
-        await new Promise((resolve) => {
-            if (typeof scannerSound !== "undefined" && typeof scannerSound.start === "function") {
-                scannerSound.start(resolve); 
-            } else {
-                setTimeout(resolve, duracaoAudio * 1000);
-            }
-        });
+        /* Fase 2: grade + feixe + caixa central (amarelo alaranjado) */
+        setDoublesButton("ANALISANDO...");
+        doublesPanel?.classList.add("scan-active");
 
-        // O áudio acabou! Adiciona a classe "scanned" para matar o scanner 
-        if (diceArea) {
-            diceArea.classList.add("scanned");
+        if (diceScanner) {
+            diceScanner.hidden = false;
+            diceScanner.setAttribute("aria-busy", "true");
         }
-        
-        stopDiceScanner();
+
+        for (const stage of scannerStages) {
+            if (diceScannerStatus) diceScannerStatus.textContent = stage.text;
+            await sleep(stage.ms);
+        }
+
+        if (diceScanner) {
+            diceScanner.hidden = true;
+            diceScanner.setAttribute("aria-busy", "false");
+        }
+        doublesPanel?.classList.remove("scan-active");
+
+        /* Fase 3: resultado saindo do blur */
+        diceArea.classList.add("scanned");
+        void diceArea.offsetWidth;
+        diceArea.classList.add("cs-reveal");
+        setTimeout(() => diceArea.classList.remove("cs-reveal"), 700);
+
         fillDice();
 
-        await sleep(2600);
+        await sleep(1300);
         doublesSummary.classList.remove("hidden");
 
         // NOVO: Agenda o reset para daqui a 10 segundos
@@ -872,6 +906,8 @@ async function generateDoublesDemo() {
         // Garante que o scanner sumiu no final
         if (diceArea) diceArea.classList.add("scanned");
         stopDiceScanner();
+        document.getElementById("diceScanner")?.setAttribute("hidden", "");
+        document.querySelector(".doubles-panel")?.classList.remove("is-scanning", "scan-active");
         
         doublesRunning = false;
         updateAnalysisAccess();

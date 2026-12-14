@@ -10,6 +10,8 @@ const scannerSound = (() => {
         if (!audio) {
             audio = new Audio("scanner-sound.mp3");
             audio.loop = false; // Toca apenas uma vez
+            audio.preload = "auto";
+            audio.load();
             
             // Quando o áudio terminar naturalmente, avisa o sistema
             audio.addEventListener("ended", () => {
@@ -65,6 +67,13 @@ const scannerSound = (() => {
         }
         return 7; // Padrão de 7s caso o áudio ainda não tenha carregado
     };
+
+    // Pré-carrega o áudio assim que a página abre (evita atraso no primeiro clique)
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", loadAudio);
+    } else {
+        loadAudio();
+    }
 
     return { start, stop, setVolume, getDuration };
 })();
