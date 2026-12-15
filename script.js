@@ -6,7 +6,7 @@
 
 const CONFIG = {
     scannerDuration: 7000,
-    colorCooldown: 60000,      // cores: 60 s (1 min) — mantém
+    colorCooldown: 90000,      // cores: 60 s (1 min) — mantém
     doublesCooldown: 120000,   // duplos: 120 s (2 min) — alterado
     whiteDiceMin: 66,
     whiteDiceMax: 88,
@@ -292,7 +292,7 @@ function resetAnalysisAfterDelay() {
             doublesAiResults.innerHTML = "";
         }
 
-    }, 30000); // 30 segundos
+    }, 40000); // 30 segundos
 }
 
 /* ==========================================
