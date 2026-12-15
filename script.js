@@ -6,8 +6,8 @@
 
 const CONFIG = {
     scannerDuration: 7000,
-    colorCooldown: 60000,
-    doublesCooldown: 60000,
+    colorCooldown: 60000,      // cores: 60 s (1 min) — mantém
+    doublesCooldown: 120000,   // duplos: 120 s (2 min) — alterado
     whiteDiceMin: 66,
     whiteDiceMax: 88,
     blackDiceMin: 15,
@@ -40,14 +40,17 @@ const urlInput = $("#urlInput");
 const siteFrame = $("#siteFrame");
 const iframePlaceholder = $("#iframePlaceholder");
 
-
-
 let colorRunning = false;
 let colorButtonStatus = "ANALISANDO...";
 let doublesButtonStatus = "ANALISANDO...";
 let doublesRunning = false;
 let audioContext = null;
 let navigationReady = false;
+
+/* ID do timeout do reset automático (30s).
+   Guardado para poder cancelar agendamentos antigos e evitar
+   que um reset dispare em cima de uma análise recém-gerada. */
+let resetTimerId = null;
 
 const STORAGE_KEY = "goplay_state";
 
@@ -243,40 +246,53 @@ function randomInt(min, max) {
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
+
 /* ==========================================
-   RESET AUTOMÁTICO (APÓS 10 SEGUNDOS)
+   RESET AUTOMÁTICO (APÓS 30 SEGUNDOS)
+   Guarda o ID do timeout para cancelar
+   agendamentos antigos e evitar que um reset
+   dispare em cima de uma análise recém-gerada.
 ========================================== */
+
 function resetAnalysisAfterDelay() {
-    setTimeout(() => {
+    // Cancela qualquer reset pendente antes de agendar um novo
+    if (resetTimerId !== null) {
+        clearTimeout(resetTimerId);
+        resetTimerId = null;
+    }
+
+    resetTimerId = setTimeout(() => {
+        resetTimerId = null;
+
         // 1. Reseta o Painel de Cores
         if (playerPercent) playerPercent.innerHTML = "--<small>%</small>";
         if (tiePercent) tiePercent.innerHTML = "--<small>%</small>";
         if (bankerPercent) bankerPercent.innerHTML = "--<small>%</small>";
-        
+
         colorSummary?.classList.add("hidden");
-        
+
         document.querySelectorAll(".color-card").forEach(card => {
             card.classList.remove("highest-percent", "updated");
             card.style.setProperty("--percent", "0%");
         });
-        
+
         document.querySelectorAll(".ca-card-fill").forEach(fill => {
             fill.style.setProperty("--percent", "0%");
         });
-        
+
         applyMultiplier(null);
 
         // 2. Reseta o Painel de Duplos
         resetDice();
         doublesSummary?.classList.add("hidden");
         const doublesAiResults =
-    document.getElementById("doublesAiResults");
+            document.getElementById("doublesAiResults");
 
-if (doublesAiResults) {
-    doublesAiResults.innerHTML = "";
-}
+        if (doublesAiResults) {
+            doublesAiResults.innerHTML = "";
+        }
 
-    }, 30000); // 10.000 ms = 10 segundos
+    }, 30000); // 30 segundos
 }
 
 /* ==========================================
@@ -421,18 +437,41 @@ window.GOPlay.setAnalysisMeta = function (meta = {}) {
 
 /* ==========================================
    SIMULAÇÃO VISUAL DE CORES
+   - Vencedora (JOGADOR ou BANCA) sempre > 90%
+   - EMPATE sempre entre 0 e tieMax (3)
+   - A outra opção (perdedora) fica com o restante
 ========================================== */
 
 function generateDemoPercentages() {
+    // Sorteia qual entre JOGADOR e BANCA será a vencedora (> 90%)
+    const vencedora = randomInt(0, 1) === 0 ? "player" : "banker";
+    const perdedora = vencedora === "player" ? "banker" : "player";
+
+    // Empate: sempre entre 0 e o máximo permitido (3)
     const tie = randomInt(0, CONFIG.tieMax);
-    const remaining = 100 - tie;
-    const player = randomInt(1, remaining - 1);
-    const banker = remaining - player;
-    return { player, tie, banker };
+
+    // Vencedora: sempre acima de 90, respeitando o espaço do empate
+    // Ex.: se tie = 3, vencedora pode ir de 91 a 96 (perdedora fica com 1 a 6)
+    //      se tie = 0, vencedora pode ir de 91 a 99 (perdedora fica com 1 a 9)
+    const maxVencedora = 100 - tie - 1; // deixa pelo menos 1 para a perdedora
+    const minVencedora = 91;
+    const vencedoraValor = randomInt(minVencedora, Math.min(99, maxVencedora));
+
+    const perdedoraValor = 100 - tie - vencedoraValor;
+
+    const valores = {
+        player: 0,
+        tie: tie,
+        banker: 0
+    };
+
+    valores[vencedora] = vencedoraValor;
+    valores[perdedora] = perdedoraValor;
+
+    return valores;
 }
 
 function animateNumber(element, target) {
-    // Revela o percentual final de uma vez, sem contagem incremental.
     if (!element) return;
     if (element._animFrame) {
         cancelAnimationFrame(element._animFrame);
@@ -540,6 +579,14 @@ async function generateColorDemo() {
     startCooldown("colors");
     updateAnalysisAccess();
 
+    // Cancela qualquer reset pendente de uma análise anterior.
+    // Sem isso, um timeout antigo podia disparar em cima do resultado
+    // recém-gerado (o "bug de 1 ms").
+    if (resetTimerId !== null) {
+        clearTimeout(resetTimerId);
+        resetTimerId = null;
+    }
+
     try {
         colorSummary.classList.add("hidden");
 
@@ -639,6 +686,7 @@ async function generateColorDemo() {
 
         showColorSummary(values);
 
+        // Agenda o reset para 30 segundos após o resultado.
         resetAnalysisAfterDelay();
 
     } catch (error) {
@@ -806,6 +854,7 @@ function renderDoublesAISummary(results) {
 
     summary.classList.remove("hidden");
 }
+
 /* ==========================================
    ANÁLISE DE DUPLOS (com scanner novo)
 ========================================== */
@@ -822,6 +871,14 @@ async function generateDoublesDemo() {
     doublesRunning = true;
     startCooldown("doubles");
     updateAnalysisAccess();
+
+    // Cancela qualquer reset pendente de uma análise anterior.
+    // Mesmo cuidado do fluxo de cores para evitar resets em cima
+    // de uma análise recém-gerada.
+    if (resetTimerId !== null) {
+        clearTimeout(resetTimerId);
+        resetTimerId = null;
+    }
 
     try {
         doublesSummary.classList.add("hidden");
@@ -894,7 +951,7 @@ async function generateDoublesDemo() {
         await sleep(1300);
         doublesSummary.classList.remove("hidden");
 
-        // NOVO: Agenda o reset para daqui a 10 segundos
+        // Agenda o reset para 30 segundos após o resultado.
         resetAnalysisAfterDelay();
 
     } catch (error) {
@@ -908,7 +965,7 @@ async function generateDoublesDemo() {
         stopDiceScanner();
         document.getElementById("diceScanner")?.setAttribute("hidden", "");
         document.querySelector(".doubles-panel")?.classList.remove("is-scanning", "scan-active");
-        
+
         doublesRunning = false;
         updateAnalysisAccess();
     }
@@ -1387,13 +1444,30 @@ console.log("MEGA SIC - Interface inicializada.");
         });
     }
 
-    /* ---------- Bloqueio de navegação ---------- */
+    /* ---------- BLOQUEIO DOS HORÁRIOS ----------
+       O bloqueio atua em #horariosPanel (seção inteira),
+       escondendo abas, painéis "Agora" e "Histórico", horários
+       normais, horários quentes, horários finalizados e resultados.
+       O aviso de bloqueio é mostrado no lugar. */
+
+    const elHorariosPanel = document.getElementById("horariosPanel");
+
+      /* ---------- BLOQUEIO DOS HORÁRIOS ----------
+       O bloqueio atua em #horariosBloqueio (cabeçalho + aviso).
+       As abas, os painéis "Agora" e "Histórico", os horários
+       normais, os horários quentes, os horários finalizados e
+       os resultados de triplos ficam fora desse bloco e
+       continuam visíveis mesmo quando bloqueado. */
 
     const elBloqueio = document.getElementById("horariosBloqueio");
 
     function aplicarBloqueio() {
         if (!elBloqueio) return;
-        const liberado = typeof navigationReady !== "undefined" && navigationReady === true;
+
+        const liberado =
+            typeof navigationReady !== "undefined" &&
+            navigationReady === true;
+
         elBloqueio.classList.toggle("bloqueado", !liberado);
     }
 
@@ -1415,6 +1489,7 @@ console.log("MEGA SIC - Interface inicializada.");
         if (!document.hidden) tick();
     });
 })();
+
 /* ==========================================
    ALÇA LATERAL: ARRASTAR PARA ROLAR
 ========================================== */
@@ -2155,6 +2230,7 @@ console.log("MEGA SIC - Interface inicializada.");
         createInterface();
     }
 })();
+
 /* =====================================================
    INSTALAÇÃO DO GO PLAY COM BARRA DE PROGRESSO
 ===================================================== */
@@ -2327,6 +2403,7 @@ console.log("MEGA SIC - Interface inicializada.");
         mostrarBotao();
     }
 })();
+
 /* ==========================================
    GOPLAY — WHATSAPP OFICIAL
 ========================================== */
@@ -2345,3 +2422,32 @@ window.GOPlay.abrirWhatsApp = function (plano) {
 
     window.open(url, "_blank", "noopener,noreferrer");
 };
+/* =====================================================
+   AVISO DE ALTA DEMANDA — lembrar fechamento
+===================================================== */
+
+(function () {
+    "use strict";
+
+    const notice = document.getElementById("demandNotice");
+    if (!notice) return;
+
+    const STORAGE_KEY = "goplay_demand_notice_closed";
+
+    // Se o usuário já fechou antes, esconde o aviso
+    try {
+        if (localStorage.getItem(STORAGE_KEY) === "1") {
+            notice.classList.add("hidden");
+        }
+    } catch {}
+
+    // Marca como fechado ao clicar no X
+    const closeBtn = notice.querySelector(".demand-close");
+    if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+            try {
+                localStorage.setItem(STORAGE_KEY, "1");
+            } catch {}
+        });
+    }
+})();

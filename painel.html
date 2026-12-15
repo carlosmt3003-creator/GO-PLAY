@@ -28,6 +28,26 @@
 </head>
 
 <body>
+    <!-- AVISO DE ALTA DEMANDA -->
+<div id="demandNotice" class="demand-notice" role="alert" aria-live="polite">
+    <span class="demand-icon" aria-hidden="true">ⓘ</span>
+
+    <div class="demand-content">
+        <strong>AVISO DE ALTA DEMANDA</strong>
+        <p>
+           Devido aos custos de processamento e ao consumo de tokens, realizaremos um pequeno ajuste nas minutagens. Essa medida é necessária para garantir a estabilidade e o bom desempenho da plataforma, mantendo nosso serviço gratuito para todos.
+        </p>
+    </div>
+
+    <button
+        type="button"
+        class="demand-close"
+        aria-label="Fechar aviso"
+        onclick="document.getElementById('demandNotice').classList.add('hidden')"
+    >
+        ✕
+    </button>
+</div>
 
     <!-- Tela de carregamento da instalação -->
     <div
