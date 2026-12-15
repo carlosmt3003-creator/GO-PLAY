@@ -978,7 +978,7 @@ doublesButton?.addEventListener("click", generateDoublesDemo);
    CENTRAL DE NAVEGAÇÃO / IFRAME
 ========================================== */
 
-const DEFAULT_IFRAME_URL = "https://tssb019329-befcfqb3gtb2c3fc.a01.azurefd.net/?id=471997048&currency=BRL";
+const DEFAULT_IFRAME_URL = "https://yyyb122817-dcg8d7a7bhgjhdc4.a01.azurefd.net/?dl=dhtpj3";
 
 function loadDefaultIframe() {
     try {
