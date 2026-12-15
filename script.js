@@ -1075,6 +1075,36 @@ console.log("MEGA SIC - Interface inicializada.");
         return d.getTime();
     }
 
+    // Chave baseada na data/hora local exibida no painel.
+    // Assim, celulares na mesma região e no mesmo horário geram a mesma agenda.
+    function chaveHorarioLocal(ms, incluirMinuto = false) {
+        const d = new Date(ms);
+        return [
+            d.getFullYear(),
+            pad(d.getMonth() + 1),
+            pad(d.getDate()),
+            pad(d.getHours()),
+            ...(incluirMinuto ? [pad(d.getMinutes())] : [])
+        ].join("");
+    }
+
+    // PRNG determinístico: mesma chave = mesma sequência em qualquer navegador.
+    function criarGeradorDeterministico(chave) {
+        let estado = 2166136261;
+        for (let i = 0; i < chave.length; i++) {
+            estado ^= chave.charCodeAt(i);
+            estado = Math.imul(estado, 16777619);
+        }
+
+        return function () {
+            estado += 0x6D2B79F5;
+            let t = estado;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
     function sorteio(max) {
         try {
             const buffer = new Uint32Array(1);
@@ -1092,13 +1122,15 @@ console.log("MEGA SIC - Interface inicializada.");
     /* ---------- Geração da programação de cada hora ---------- */
 
     function gerarAgenda(horaInicio) {
-        const qtd = sorteioEntre(MIN_POR_HORA, MAX_POR_HORA);
+        const aleatorio = criarGeradorDeterministico(chaveHorarioLocal(horaInicio));
+        const sortear = max => Math.floor(aleatorio() * max);
+        const sortearEntreLocal = (min, max) => min + sortear(max - min + 1);
+
+        const qtd = sortearEntreLocal(MIN_POR_HORA, MAX_POR_HORA);
         const duracaoMin = SLOT_MS / 60000;
         const inicios = [];
 
-        // Divide a hora em "qtd" faixas e sorteia um minuto de início em cada uma.
-        // Isso garante horários espalhados, sem sobreposição e com pelo menos
-        // 1 minuto de intervalo entre eles. Minutos múltiplos de 3 são evitados.
+        // Divide a hora em faixas e escolhe minutos com uma sequência reproduzível.
         for (let i = 0; i < qtd; i++) {
             const faixaIni = Math.floor((i * 60) / qtd);
             const faixaFim = Math.floor(((i + 1) * 60) / qtd);
@@ -1110,18 +1142,18 @@ console.log("MEGA SIC - Interface inicializada.");
             }
 
             const minuto = candidatos.length
-                ? candidatos[sorteio(candidatos.length)]
+                ? candidatos[sortear(candidatos.length)]
                 : faixaIni + 1;
 
             inicios.push(horaInicio + minuto * 60000);
         }
 
-        // Sorteia 1 ou 2 horários "MUITO QUENTE" dentro da hora
-        const qtdQuentes = sorteioEntre(MIN_QUENTES, MAX_QUENTES);
+        // A seleção de horários quentes também é igual em todos os dispositivos.
+        const qtdQuentes = sortearEntreLocal(MIN_QUENTES, MAX_QUENTES);
         const pool = inicios.slice();
         const quentes = [];
         while (quentes.length < qtdQuentes && pool.length) {
-            quentes.push(pool.splice(sorteio(pool.length), 1)[0]);
+            quentes.push(pool.splice(sortear(pool.length), 1)[0]);
         }
 
         return { inicios, quentes };
@@ -1147,15 +1179,10 @@ console.log("MEGA SIC - Interface inicializada.");
         return quentes.every(q => inicios.includes(q));
     }
 
-    // Retorna a programação salva da hora; se não existir (ou for inválida), gera e salva.
+    // A agenda é calculada pela chave da hora, sem depender do localStorage.
+    // Portanto, limpar os dados do navegador ou abrir outro celular não muda os horários.
     function obterAgenda(horaInicio) {
-        const salva = estado.agendas[horaInicio];
-        if (agendaValida(horaInicio, salva)) return salva;
-
-        const nova = gerarAgenda(horaInicio);
-        estado.agendas[horaInicio] = nova;
-        salvarEstado();
-        return nova;
+        return gerarAgenda(horaInicio);
     }
 
     function limparAgendasAntigas(horaAtual) {
@@ -1219,10 +1246,9 @@ console.log("MEGA SIC - Interface inicializada.");
 
     /* ---------- Cartões ---------- */
 
-    function montarCartao(inicio, tipo, agora, quentes) {
+    function montarCartao(inicio, tipo, agora, quentes, falhas = new Set(), encerradosRecentes = new Set()) {
         const fim = inicio + SLOT_MS;
         const destaque = quentes.has(inicio);
-
         const historico = calcularHistorico(inicio)
             .map(hora => `<b>${hora}</b>`)
             .join(" · ");
@@ -1232,27 +1258,35 @@ console.log("MEGA SIC - Interface inicializada.");
             : "";
 
         let tags = "";
-
         if (tipo === "proximo") {
             const emAndamento = agora >= inicio;
             tags = `
-                <span class="hr-tag ${destaque ? "hr-tag-gray" : "hr-tag-ok"}">${emAndamento ? "EM ANDAMENTO" : "PRÓXIMO"}</span>
-                <span class="hr-tag hr-tag-gray hr-count" data-inicio="${inicio}">--:--</span>
+                <span class="hr-tag hr-tag-neutral">${emAndamento ? "EM ANDAMENTO" : "PRÓXIMO"}</span>
+                <span class="hr-tag hr-tag-neutral hr-count" data-inicio="${inicio}">--:--</span>
             `;
         } else {
             const resultado = obterResultado(inicio);
             if (resultado) {
                 tags = `
-                    <span class="hr-tag hr-tag-ok">TRIPLO! ✓</span>
-                    <span class="hr-tag hr-tag-gray">${Number(resultado.vezes) || 1}× NAS 3H</span>
+                    <span class="hr-tag hr-tag-success">Triplo ✓</span>
+                    <span class="hr-tag hr-tag-neutral">${Number(resultado.vezes) || 1}× NAS 3H</span>
                 `;
+            } else if (aguardandoResultado(inicio, agora)) {
+                tags = `<span class="hr-tag hr-tag-neutral">AGUARDANDO</span>`;
+            } else if (falhas.has(inicio)) {
+                tags = `<span class="hr-tag hr-tag-fail">✕ NÃO RESPEITOU</span>`;
             } else {
-                tags = `<span class="hr-tag hr-tag-gray">Triplo ✓</span>`;
+                tags = `<span class="hr-tag hr-tag-success">Triplo ✓</span>`;
             }
         }
 
+        const particulas = destaque
+            ? `<span class="hr-particles" aria-hidden="true">${Array.from({length: 12}, (_, i) => `<i class="p${i + 1}"></i>`).join("")}</span>`
+            : "";
+
         return `
             <div class="hr-card ${destaque ? "hot" : ""}" data-id="${inicio}">
+                ${particulas}
                 <div class="hr-icon">${destaque ? ICON_FOGO : ICON_RELOGIO}</div>
                 <div class="hr-main">
                     <div class="hr-time">${formatarHora(inicio)} - ${formatarHora(fim)}</div>
@@ -1264,14 +1298,67 @@ console.log("MEGA SIC - Interface inicializada.");
         `;
     }
 
+    // Os 2 horários recém-finalizados ficam aguardando.
+    // Nos demais, o resultado visual é pseudoaleatório e estável entre atualizações.
+    const ESPERA_RESULTADO_MS = 20 * 60 * 1000;
+
+    function aguardandoResultado(inicio, agora) {
+        const fim = inicio + SLOT_MS;
+        return agora < fim + ESPERA_RESULTADO_MS;
+    }
+
+    function escolherFalhas(encerrados, agora) {
+        const hash = valor => {
+            const rand = criarGeradorDeterministico(chaveHorarioLocal(valor, true));
+            return Math.floor(rand() * 100000);
+        };
+
+        const falhas = new Set();
+
+        encerrados.forEach(inicio => {
+            // Só define resultado depois de 20 minutos do fim do horário.
+            if (aguardandoResultado(inicio, agora)) return;
+
+            // Um resultado confirmado prevalece sobre a escolha determinística.
+            if (obterResultado(inicio)) return;
+
+            // Mesmo horário/data local = mesmo resultado em todos os celulares.
+            if ((hash(inicio) % 2) === 0) falhas.add(inicio);
+        });
+
+        return falhas;
+    }
+
+    function configurarAbasHorarios() {
+        const botoes = document.querySelectorAll("[data-hr-tab]");
+        const paineis = {
+            agora: document.getElementById("hrAgoraPanel"),
+            historico: document.getElementById("hrHistoricoPanel")
+        };
+        botoes.forEach(botao => botao.addEventListener("click", () => {
+            const aba = botao.dataset.hrTab;
+            botoes.forEach(item => {
+                const ativo = item === botao;
+                item.classList.toggle("is-active", ativo);
+                item.setAttribute("aria-selected", String(ativo));
+            });
+            Object.entries(paineis).forEach(([nome, painel]) => {
+                if (!painel) return;
+                const ativo = nome === aba;
+                painel.hidden = !ativo;
+                painel.classList.toggle("is-active", ativo);
+            });
+        }));
+    }
+    configurarAbasHorarios();
+
     function renderizar(agora) {
         const { proximos, encerrados, quentes } = montarListas(agora);
-
         const assinatura =
             proximos.map(inicio => inicio + (agora >= inicio ? "a" : "p")).join(",") +
             "|" + encerrados.join(",") +
+            "|" + encerrados.map(inicio => aguardandoResultado(inicio, agora) ? "A" : "R").join("") +
             "|" + Array.from(quentes).sort().join(",");
-
         if (assinatura === assinaturaAtual) return;
         assinaturaAtual = assinatura;
 
@@ -1279,10 +1366,10 @@ console.log("MEGA SIC - Interface inicializada.");
             .map(inicio => montarCartao(inicio, "proximo", agora, quentes))
             .join("");
 
+        const falhas = escolherFalhas(encerrados, agora);
         const htmlEncerrados = encerrados
-            .map(inicio => montarCartao(inicio, "encerrado", agora, quentes))
+            .map(inicio => montarCartao(inicio, "encerrado", agora, quentes, falhas))
             .join("");
-
         elEncerrados.innerHTML =
             htmlEncerrados || '<div class="hr-empty">Nenhum horário encerrado ainda.</div>';
     }

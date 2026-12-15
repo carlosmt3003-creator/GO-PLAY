@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#030906">
+    <meta name="theme-color" content="#050811">
 
     <title>GO PLAY | Acesso</title>
 
@@ -18,12 +17,39 @@
 
 <body>
 
-    <main class="page">
+    <!-- ÍCONES (sprite SVG) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+            <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+            <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+            <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+            <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+            <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
+            <symbol id="i-log-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></symbol>
+            <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></symbol>
+            <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+            <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+            <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
+            <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></symbol>
+        </defs>
+    </svg>
 
-        <!-- LADO ESQUERDO: LOGIN -->
-        <section class="login-side">
+    <!-- TRANSIÇÃO AO ENTRAR -->
+    <div class="page-transition" id="pageTransition" aria-hidden="true"></div>
 
-            <div class="login-content">
+    <main class="page" id="page" data-mode="login">
+
+        <!-- =====================================
+             LADO DO FORMULÁRIO
+        ===================================== -->
+        <section class="form-side">
+
+            <div class="ambient ambient-a"></div>
+            <div class="ambient ambient-b"></div>
+
+            <div class="form-wrap">
 
                 <header class="brand">
                     <div class="brand-symbol">G</div>
@@ -36,154 +62,207 @@
 
                 <div class="auth-box">
 
-                    <div class="tabs">
-                        <button type="button" id="loginTab" class="tab active">
-                            <span class="tab-icon">↪</span>
+                    <div class="tabs" role="tablist" aria-label="Acesso">
+                        <span class="tab-indicator" aria-hidden="true"></span>
+
+                        <button type="button" id="loginTab" class="tab active" role="tab" aria-selected="true">
+                            <svg class="icon"><use href="#i-log-in"/></svg>
                             Entrar
                         </button>
 
-                        <button type="button" id="registerTab" class="tab">
-                            <span class="tab-icon">＋</span>
+                        <button type="button" id="registerTab" class="tab" role="tab" aria-selected="false">
+                            <svg class="icon"><use href="#i-user-plus"/></svg>
                             Criar conta
                         </button>
                     </div>
 
-                    <!-- LOGIN -->
-                    <form id="loginForm">
+                    <div class="forms" id="forms">
 
-                        <div class="form-heading">
-                            <span class="eyebrow">ACESSO À PLATAFORMA</span>
-                            <h2>Bem-vindo de volta!</h2>
-                            <p>Entre na sua conta para continuar.</p>
-                        </div>
+                        <!-- LOGIN -->
+                        <form id="loginForm" class="form form-login is-active" novalidate>
 
-                        <div class="field">
-                            <label for="loginUser">Usuário</label>
-
-                            <div class="input-wrap">
-                                <span class="input-icon">♙</span>
-                                <input
-                                    id="loginUser"
-                                    type="text"
-                                    placeholder="Digite seu usuário"
-                                    autocomplete="username"
-                                    required
-                                >
+                            <div class="form-heading stagger" style="--i:0">
+                                <span class="eyebrow">ACESSO À PLATAFORMA</span>
+                                <h2>Bem-vindo de volta!</h2>
+                                <p>Entre na sua conta para continuar.</p>
                             </div>
-                        </div>
 
-                        <div class="field">
-                            <label for="loginPassword">Senha</label>
+                            <div class="field stagger" style="--i:1">
+                                <label for="loginUser">Usuário</label>
 
-                            <div class="input-wrap">
-                                <span class="input-icon">▣</span>
-                                <input
-                                    id="loginPassword"
-                                    type="password"
-                                    placeholder="Digite sua senha"
-                                    autocomplete="current-password"
-                                    required
-                                >
+                                <div class="input-wrap">
+                                    <svg class="input-icon icon"><use href="#i-user"/></svg>
+                                    <input
+                                        id="loginUser"
+                                        type="text"
+                                        placeholder="Digite seu usuário"
+                                        autocomplete="username"
+                                        spellcheck="false"
+                                        autocapitalize="none"
+                                    >
+                                </div>
                             </div>
-                        </div>
 
-                        <button class="submit-button" type="submit">
-                            <span>ENTRAR NA CONTA</span>
-                            <span class="button-arrow">→</span>
-                        </button>
+                            <div class="field stagger" style="--i:2">
+                                <label for="loginPassword">Senha</label>
 
-                        <div class="form-message" id="message"></div>
+                                <div class="input-wrap">
+                                    <svg class="input-icon icon"><use href="#i-lock"/></svg>
+                                    <input
+                                        id="loginPassword"
+                                        type="password"
+                                        placeholder="Digite sua senha"
+                                        autocomplete="current-password"
+                                    >
+                                    <button type="button" class="toggle-pass" data-target="loginPassword" aria-label="Mostrar senha">
+                                        <svg class="i-on icon"><use href="#i-eye"/></svg>
+                                        <svg class="i-off icon"><use href="#i-eye-off"/></svg>
+                                    </button>
+                                </div>
 
-                        <div class="or-divider">
-                            <span></span>
-                            <small>ACESSO GO PLAY</small>
-                            <span></span>
-                        </div>
+                                <div class="field-note" id="loginCaps" role="status">
+                                    <svg class="icon"><use href="#i-alert"/></svg>
+                                    <span></span>
+                                </div>
+                            </div>
 
-                        <p class="switch-text">
-                            Ainda não tem uma conta?
-                            <button type="button" id="createAccountLink">
-                                Crie agora →
+                            <div class="row stagger" style="--i:3">
+                                <label class="check">
+                                    <input type="checkbox" id="rememberMe">
+                                    <span class="box">
+                                        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                    Lembrar meu usuário
+                                </label>
+                            </div>
+
+                            <button class="submit-button stagger" style="--i:4" type="submit">
+                                <span class="btn-content">
+                                    <span class="btn-label">ENTRAR NA CONTA</span>
+                                    <span class="btn-arrow"><svg class="icon"><use href="#i-arrow"/></svg></span>
+                                </span>
+                                <span class="btn-spinner"></span>
+                                <span class="btn-check"><svg class="icon"><use href="#i-check"/></svg></span>
                             </button>
-                        </p>
 
-                    </form>
+                            <div class="form-message" id="message" role="status" aria-live="polite"></div>
 
-                    <!-- CADASTRO -->
-                    <form id="registerForm" class="hidden">
-
-                        <div class="form-heading">
-                            <span class="eyebrow">NOVO CADASTRO</span>
-                            <h2>Crie sua conta</h2>
-                            <p>Preencha os dados para começar.</p>
-                        </div>
-
-                        <div class="field">
-                            <label for="registerUser">Usuário</label>
-
-                            <div class="input-wrap">
-                                <span class="input-icon">♙</span>
-                                <input
-                                    id="registerUser"
-                                    type="text"
-                                    placeholder="Escolha um usuário"
-                                    autocomplete="username"
-                                    minlength="3"
-                                    required
-                                >
+                            <div class="or-divider stagger" style="--i:5">
+                                <span></span>
+                                <small>ACESSO GO PLAY</small>
+                                <span></span>
                             </div>
-                        </div>
 
-                        <div class="field">
-                            <label for="registerPassword">Senha</label>
+                            <p class="switch-text stagger" style="--i:6">
+                                Ainda não tem uma conta?
+                                <button type="button" id="createAccountLink">Crie agora →</button>
+                            </p>
 
-                            <div class="input-wrap">
-                                <span class="input-icon">▣</span>
-                                <input
-                                    id="registerPassword"
-                                    type="password"
-                                    placeholder="Crie uma senha"
-                                    autocomplete="new-password"
-                                    minlength="6"
-                                    required
-                                >
+                        </form>
+
+                        <!-- CADASTRO -->
+                        <form id="registerForm" class="form form-register" novalidate inert>
+
+                            <div class="form-heading stagger" style="--i:0">
+                                <span class="eyebrow">NOVO CADASTRO</span>
+                                <h2>Crie sua conta</h2>
+                                <p>Preencha os dados para começar.</p>
                             </div>
-                        </div>
 
-                        <div class="field">
-                            <label for="confirmPassword">Confirmar senha</label>
+                            <div class="field stagger" style="--i:1">
+                                <label for="registerUser">Usuário</label>
 
-                            <div class="input-wrap">
-                                <span class="input-icon">▣</span>
-                                <input
-                                    id="confirmPassword"
-                                    type="password"
-                                    placeholder="Repita sua senha"
-                                    autocomplete="new-password"
-                                    minlength="6"
-                                    required
-                                >
+                                <div class="input-wrap">
+                                    <svg class="input-icon icon"><use href="#i-user"/></svg>
+                                    <input
+                                        id="registerUser"
+                                        type="text"
+                                        placeholder="Escolha um usuário"
+                                        autocomplete="username"
+                                        spellcheck="false"
+                                        autocapitalize="none"
+                                    >
+                                </div>
+
+                                <div class="field-note" id="userNote" role="status">
+                                    <svg class="icon"><use href="#i-alert"/></svg>
+                                    <span></span>
+                                </div>
                             </div>
-                        </div>
 
-                        <button class="submit-button" type="submit">
-                            <span>CRIAR MINHA CONTA</span>
-                            <span class="button-arrow">→</span>
-                        </button>
+                            <div class="field stagger" style="--i:2">
+                                <label for="registerPassword">Senha</label>
 
-                        <div class="form-message" id="registerMessage"></div>
+                                <div class="input-wrap">
+                                    <svg class="input-icon icon"><use href="#i-lock"/></svg>
+                                    <input
+                                        id="registerPassword"
+                                        type="password"
+                                        placeholder="Crie uma senha"
+                                        autocomplete="new-password"
+                                    >
+                                    <button type="button" class="toggle-pass" data-target="registerPassword" aria-label="Mostrar senha">
+                                        <svg class="i-on icon"><use href="#i-eye"/></svg>
+                                        <svg class="i-off icon"><use href="#i-eye-off"/></svg>
+                                    </button>
+                                </div>
 
-                        <p class="switch-text register-switch">
-                            Já possui uma conta?
-                            <button type="button" id="backToLogin">
-                                Entrar →
+                                <div class="meter" id="meter" data-level="0" aria-hidden="true">
+                                    <span></span><span></span><span></span><span></span>
+                                    <em id="meterLabel"></em>
+                                </div>
+
+                                <div class="field-note" id="registerCaps" role="status">
+                                    <svg class="icon"><use href="#i-alert"/></svg>
+                                    <span></span>
+                                </div>
+                            </div>
+
+                            <div class="field stagger" style="--i:3">
+                                <label for="confirmPassword">Confirmar senha</label>
+
+                                <div class="input-wrap">
+                                    <svg class="input-icon icon"><use href="#i-lock"/></svg>
+                                    <input
+                                        id="confirmPassword"
+                                        type="password"
+                                        placeholder="Repita sua senha"
+                                        autocomplete="new-password"
+                                    >
+                                    <button type="button" class="toggle-pass" data-target="confirmPassword" aria-label="Mostrar senha">
+                                        <svg class="i-on icon"><use href="#i-eye"/></svg>
+                                        <svg class="i-off icon"><use href="#i-eye-off"/></svg>
+                                    </button>
+                                </div>
+
+                                <div class="field-note" id="confirmNote" role="status">
+                                    <svg class="icon"><use href="#i-alert"/></svg>
+                                    <span></span>
+                                </div>
+                            </div>
+
+                            <button class="submit-button stagger" style="--i:4" type="submit">
+                                <span class="btn-content">
+                                    <span class="btn-label">CRIAR MINHA CONTA</span>
+                                    <span class="btn-arrow"><svg class="icon"><use href="#i-arrow"/></svg></span>
+                                </span>
+                                <span class="btn-spinner"></span>
+                                <span class="btn-check"><svg class="icon"><use href="#i-check"/></svg></span>
                             </button>
-                        </p>
 
-                    </form>
+                            <div class="form-message" id="registerMessage" role="status" aria-live="polite"></div>
+
+                            <p class="switch-text register-switch stagger" style="--i:5">
+                                Já possui uma conta?
+                                <button type="button" id="backToLogin">Entrar →</button>
+                            </p>
+
+                        </form>
+
+                    </div>
 
                     <div class="security-note">
-                        <span class="security-icon">✓</span>
+                        <span class="security-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
                         Seus dados estão protegidos neste navegador
                     </div>
 
@@ -193,91 +272,133 @@
 
             <footer class="login-footer">
                 <span>GO PLAY © 2026</span>
-                <span> TODOS OS DIREITOS RESERVADOS</span>
+                <span>TODOS OS DIREITOS RESERVADOS</span>
             </footer>
 
         </section>
 
-        <!-- LADO DIREITO: IDENTIDADE VISUAL -->
-        <section class="visual-side">
+        <!-- =====================================
+             LADO VISUAL (DADOS)
+        ===================================== -->
+        <section class="visual-side" aria-hidden="true">
 
-            <div class="visual-top">
-                <span class="status-dot"></span>
-                SISTEMA GO PLAY
-            </div>
+            <div class="visual-frame" id="visualFrame">
 
-            <div class="visual-content">
+                <div class="frame-grid"></div>
+                <div class="frame-blob blob-red"></div>
+                <div class="frame-blob blob-blue"></div>
+                <div class="sparks" id="sparks"></div>
 
-                <div class="visual-label">
-                    ANÁLISES E EXPERIÊNCIA
-                    <span>EM UM SÓ LUGAR</span>
+                <div class="visual-top">
+                    <span class="live"><i></i>AO VIVO</span>
+                    <span>GO PLAY • GAME EXPERIENCE</span>
                 </div>
 
-                <div class="visual-art">
+                <div class="visual-content">
 
-                    <div class="orbit orbit-one"></div>
-                    <div class="orbit orbit-two"></div>
-                    <div class="orbit orbit-three"></div>
+                    <div class="visual-art dice-stage animate" id="visualArt" aria-label="Dados tridimensionais vermelhos e azuis">
+                        <div class="dice-orbit orbit-one"></div>
+                        <div class="dice-orbit orbit-two"></div>
+                        <div class="dice-caption"><span class="caption-dot"></span> A SORTE ESTÁ LANÇADA</div>
 
-                    <div class="glow"></div>
+                        <button class="floating-die die-red die-one" type="button" aria-label="Lançar dado vermelho">
+                            <span class="die-cube">
+                                <span class="die-face face-front"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i></span>
+                                <span class="die-face face-back"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
+                                <span class="die-face face-right"><i class="pip p1"></i><i class="pip p2"></i></span>
+                                <span class="die-face face-left"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
+                                <span class="die-face face-top"><i class="pip p1"></i></span>
+                                <span class="die-face face-bottom"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
+                            </span>
+                        </button>
 
-                    <div class="platform platform-back"></div>
-                    <div class="platform platform-front"></div>
+                        <button class="floating-die die-blue die-two" type="button" aria-label="Lançar dado azul">
+                            <span class="die-cube">
+                                <span class="die-face face-front"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
+                                <span class="die-face face-back"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i></span>
+                                <span class="die-face face-right"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
+                                <span class="die-face face-left"><i class="pip p1"></i><i class="pip p2"></i></span>
+                                <span class="die-face face-top"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
+                                <span class="die-face face-bottom"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
+                            </span>
+                        </button>
 
-                    <div class="floating-card">
-                        <div class="floating-logo">G</div>
-                        <div class="floating-reflection"></div>
+                        <button class="floating-die die-blue die-three" type="button" aria-label="Lançar dado azul">
+                            <span class="die-cube">
+                                <span class="die-face face-front"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
+                                <span class="die-face face-back"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
+                                <span class="die-face face-right"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
+                                <span class="die-face face-left"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i></span>
+                                <span class="die-face face-top"><i class="pip p1"></i><i class="pip p2"></i></span>
+                                <span class="die-face face-bottom"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
+                            </span>
+                        </button>
+
+                        <button class="floating-die die-red die-four" type="button" aria-label="Lançar dado vermelho">
+                            <span class="die-cube">
+                                <span class="die-face face-front"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
+                                <span class="die-face face-back"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
+                                <span class="die-face face-right"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i></span>
+                                <span class="die-face face-left"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
+                                <span class="die-face face-top"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
+                                <span class="die-face face-bottom"><i class="pip p1"></i><i class="pip p2"></i></span>
+                            </span>
+                        </button>
+
+                        <div class="dice-hint"><span>✦</span> Toque nos dados para lançar</div>
                     </div>
 
-                    <div class="floating-particle particle-one"></div>
-                    <div class="floating-particle particle-two"></div>
-                    <div class="floating-particle particle-three"></div>
-                    <div class="floating-particle particle-four"></div>
+                    <div class="visual-copy">
 
-                </div>
-
-                <div class="visual-copy">
-                    <h2>Uma nova experiência.</h2>
-                    <h3>Um novo jeito de explorar.</h3>
-                    <p>
-                        Acesse seu ambiente GO PLAY com uma interface
-                        moderna, organizada e intuitiva.
-                    </p>
-                </div>
-
-                <div class="feature-list">
-
-                    <div class="feature">
-                        <span class="feature-icon">⚡</span>
-                        <div>
-                            <strong>ACESSO</strong>
-                            <small>Rápido</small>
+                        <div class="copy copy-login">
+                            <h2>A emoção,</h2>
+                            <h3>em cada jogada.</h3>
+                            <p>Dados em movimento, cores marcantes e uma experiência feita para quem gosta de jogar.</p>
                         </div>
+
+                        <div class="copy copy-register">
+                            <h2>Comece em segundos.</h2>
+                            <h3>Crie, explore, evolua.</h3>
+                            <p>Crie sua conta e entre em uma experiência GO PLAY moderna, intuitiva e cheia de personalidade.</p>
+                        </div>
+
                     </div>
 
-                    <div class="feature">
-                        <span class="feature-icon">◇</span>
-                        <div>
-                            <strong>INTERFACE</strong>
-                            <small>Moderna</small>
-                        </div>
-                    </div>
+                    <div class="feature-list">
 
-                    <div class="feature">
-                        <span class="feature-icon">▥</span>
-                        <div>
-                            <strong>AMBIENTE</strong>
-                            <small>Organizado</small>
+                        <div class="feature">
+                            <span class="feature-icon"><svg class="icon"><use href="#i-zap"/></svg></span>
+                            <div>
+                                <strong>ACESSO</strong>
+                                <small>Rápido</small>
+                            </div>
                         </div>
+
+                        <div class="feature">
+                            <span class="feature-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
+                            <div>
+                                <strong>INTERFACE</strong>
+                                <small>Moderna</small>
+                            </div>
+                        </div>
+
+                        <div class="feature">
+                            <span class="feature-icon"><svg class="icon"><use href="#i-grid"/></svg></span>
+                            <div>
+                                <strong>AMBIENTE</strong>
+                                <small>Organizado</small>
+                            </div>
+                        </div>
+
                     </div>
 
                 </div>
 
-            </div>
+                <div class="visual-bottom">
+                    <span>GO PLAY</span>
+                    <span>TECNOLOGIA • EXPERIÊNCIA • INOVAÇÃO</span>
+                </div>
 
-            <div class="visual-bottom">
-                <span>GO PLAY</span>
-                <span>TECNOLOGIA • EXPERIÊNCIA • INOVAÇÃO</span>
             </div>
 
         </section>

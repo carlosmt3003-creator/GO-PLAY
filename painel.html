@@ -671,11 +671,6 @@
 
                     </div>
 
-                    <div
-                        class="hr-list"
-                        id="proximosLista"
-                    ></div>
-
                 </div>
 
                 <div class="hr-bloqueio-aviso">
@@ -692,14 +687,18 @@
 
             </div>
 
-            <div class="hr-divider">
-                <span>ENCERRADOS</span>
+            <div class="hr-tabs" role="tablist" aria-label="Navegação dos horários">
+                <button class="hr-tab is-active" type="button" role="tab" aria-selected="true" data-hr-tab="agora">Agora</button>
+                <button class="hr-tab" type="button" role="tab" aria-selected="false" data-hr-tab="historico">Histórico</button>
             </div>
 
-            <div
-                class="hr-list"
-                id="encerradosLista"
-            ></div>
+            <div class="hr-tab-panel is-active" id="hrAgoraPanel" role="tabpanel">
+                <div class="hr-list" id="proximosLista"></div>
+            </div>
+
+            <div class="hr-tab-panel" id="hrHistoricoPanel" role="tabpanel" hidden>
+                <div class="hr-list" id="encerradosLista"></div>
+            </div>
 
             <p class="hr-note">
                 ⚠ Horários calculado por resultados anteriores e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!

@@ -6110,3 +6110,363 @@ input:focus-visible {
         right: 8px;
     }
 }
+
+
+/* =====================================================
+   GO PLAY — HORÁRIOS: VISUAL DE REFERÊNCIA
+===================================================== */
+.horarios-panel { overflow: hidden; }
+.hr-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 18px -2px 20px;
+    border-bottom: 1px solid #40372b;
+}
+.hr-tab {
+    position: relative;
+    min-width: 50%;
+    padding: 13px 18px 15px;
+    border: 0;
+    background: transparent;
+    color: #92908a;
+    font: 800 13px/1.2 Inter, sans-serif;
+    cursor: pointer;
+    transition: color .2s ease, background .2s ease;
+}
+.hr-tab::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 3px;
+    border-radius: 4px 4px 0 0;
+    background: transparent;
+    transition: background .25s ease, box-shadow .25s ease;
+}
+.hr-tab.is-active { color: #f2eee5; }
+.hr-tab.is-active::after {
+    background: #f2d52f;
+    box-shadow: 0 0 12px #f2d52f66;
+}
+.hr-tab-panel[hidden] { display: none !important; }
+.hr-tab-panel .hr-list { display: grid; gap: 10px; }
+
+.hr-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 12px;
+    min-height: 86px;
+    padding: 13px 15px;
+    border: 1px solid #332c24;
+    border-radius: 0;
+    background: linear-gradient(110deg, #171614 0%, #121210 100%);
+    box-shadow: inset 0 1px 0 #ffffff08, 0 5px 14px #0005;
+    animation: hr-card-in .35s ease both;
+}
+.hr-card > :not(.hr-particles) { position: relative; z-index: 2; }
+.hr-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: #211b14;
+    color: #df8b2d;
+    box-shadow: inset 0 0 12px #f59e0b0c;
+}
+.hr-time {
+    color: #e8e4d9;
+    font-size: 19px;
+    letter-spacing: .2px;
+    text-shadow: 0 1px 8px #fff2;
+}
+.hr-history {
+    margin-top: 5px;
+    color: #a49e91;
+    font-size: 12px;
+}
+.hr-history b { color: #e4ded0; }
+.hr-tags { gap: 6px; }
+.hr-tag {
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 10px;
+    letter-spacing: .8px;
+}
+.hr-tag-neutral {
+    border: 1px solid #514638;
+    background: #211d18;
+    color: #c5b9a6;
+}
+.hr-tag-success {
+    border: 1px solid #23734b;
+    background: #10251a;
+    color: #75d69c;
+}
+.hr-tag-fail {
+    border: 1px solid #a52e35;
+    background: #351317;
+    color: #ff8c91;
+    box-shadow: 0 0 12px #ed315622;
+}
+
+/* Os quentes usam sempre a mesma caixa âmbar, como na referência. */
+.hr-card.hot {
+    border: 1px solid #b97820;
+    border-radius: 0;
+    background: linear-gradient(110deg, #30251a 0%, #241a12 54%, #1b150f 100%);
+    box-shadow: inset 0 1px 0 #ffd17b20, 0 0 15px #e58b2520, 0 6px 18px #0006;
+}
+.hr-card.hot .hr-icon {
+    background: #3a2817;
+    color: #ffb21c;
+    box-shadow: 0 0 15px #ff9d2733;
+}
+.hr-card.hot .hr-time {
+    color: #ffd33f;
+    text-shadow: 0 0 10px #ffb02055;
+}
+.hr-card.hot .hr-history { color: #c5ad85; }
+.hr-card.hot .hr-history b { color: #ffe09a; }
+.hr-card.hot .hr-tag-neutral,
+.hr-card.hot .hr-tag-success {
+    border-color: #9e492c;
+    background: #5a2a1b;
+    color: #ffd17b;
+}
+.hr-card.hot .hr-tag-fail {
+    border-color: #b83d43;
+    background: #4b171c;
+    color: #ffb0b3;
+}
+.hr-label {
+    padding: 3px 8px;
+    margin-top: 5px;
+    border: 1px solid #b63832;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #a83c32, #76231f);
+    color: #ffe2d2;
+    font-size: 9px;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 8px #0004;
+}
+
+/* Brasinhas discretas sob o conteúdo: aparecem só nos cartões quentes. */
+.hr-particles {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: .75;
+}
+.hr-particles i {
+    position: absolute;
+    bottom: -7px;
+    left: var(--x, 50%);
+    width: var(--s, 3px);
+    height: var(--s, 3px);
+    border-radius: 50%;
+    background: #ffb34d;
+    opacity: 0;
+    box-shadow: 0 0 7px 2px #ff9d3a88;
+    animation: hr-ember-rise var(--d, 4s) linear infinite;
+    animation-delay: var(--delay, 0s);
+}
+.hr-particles .p1 { --x: 8%; --s: 3px; --d: 4.8s; --delay: -1.8s; }
+.hr-particles .p2 { --x: 24%; --s: 2px; --d: 5.5s; --delay: -3.4s; }
+.hr-particles .p3 { --x: 43%; --s: 3px; --d: 4.3s; --delay: -2.2s; }
+.hr-particles .p4 { --x: 61%; --s: 2px; --d: 5.1s; --delay: -4s; }
+.hr-particles .p5 { --x: 76%; --s: 3px; --d: 4.6s; --delay: -1s; }
+.hr-particles .p6 { --x: 91%; --s: 2px; --d: 5.8s; --delay: -3s; }
+.hr-particles .p7 { --x: 34%; --s: 2px; --d: 6s; --delay: -4.5s; }
+.hr-particles .p8 { --x: 70%; --s: 2px; --d: 5.2s; --delay: -2.7s; }
+.hr-particles .p9 { --x: 52%; --s: 2px; --d: 6.2s; --delay: -5s; }
+@keyframes hr-ember-rise {
+    0% { transform: translate3d(0, 0, 0) scale(.55); opacity: 0; }
+    12% { opacity: .55; }
+    70% { opacity: .28; }
+    100% { transform: translate3d(12px, -105px, 0) scale(.15); opacity: 0; }
+}
+@keyframes hr-card-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 600px) {
+    .hr-card { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 9px; padding: 12px 10px; }
+    .hr-icon { width: 36px; height: 36px; }
+    .hr-time { font-size: 16px; }
+    .hr-history { font-size: 10px; }
+    .hr-tags { max-width: 112px; }
+    .hr-tag { padding: 5px 7px; font-size: 9px; }
+    .hr-label { font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hr-particles i { animation: none; opacity: .2; }
+    .hr-card { animation: none; }
+}
+
+
+/* =====================================================
+   GO PLAY — AJUSTE FINAL DOS CARTÕES E DAS BRASINHAS
+   Normais: quase pretos. Quentes: âmbar com fogo.
+===================================================== */
+
+.horarios-panel .hr-tab-panel .hr-list {
+    display: grid;
+    gap: 10px;
+}
+
+.horarios-panel .hr-card {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    min-height: 86px;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 0;
+    border: 1px solid #292725;
+    background: linear-gradient(110deg, #0b0b0c 0%, #070708 100%);
+    box-shadow: inset 0 1px 0 #ffffff08, 0 5px 14px #0007;
+}
+
+.horarios-panel .hr-card:not(.hot) .hr-icon {
+    display: grid;
+    place-items: center;
+    background: #17130f;
+    color: #d88a37;
+    box-shadow: inset 0 0 12px #d88a3712;
+}
+
+.horarios-panel .hr-card:not(.hot) .hr-time {
+    color: #e7e4dd;
+    text-shadow: none;
+}
+
+.horarios-panel .hr-card:not(.hot) .hr-history {
+    color: #8d8981;
+}
+
+.horarios-panel .hr-card:not(.hot) .hr-history b {
+    color: #d7d1c6;
+}
+
+/* Todos os cartões quentes usam exatamente a mesma paleta. */
+.horarios-panel .hr-card.hot {
+    border: 1px solid #b97820;
+    border-radius: 0;
+    background: linear-gradient(110deg, #30251a 0%, #241a12 54%, #1b150f 100%);
+    box-shadow: inset 0 1px 0 #ffd17b20, 0 0 15px #e58b2520, 0 6px 18px #0007;
+}
+
+.horarios-panel .hr-card.hot .hr-icon {
+    display: grid;
+    place-items: center;
+    background: #3a2817;
+    color: #ffad19;
+    box-shadow: 0 0 16px #ff9d2744;
+}
+
+.horarios-panel .hr-card.hot .hr-icon svg {
+    display: block;
+    width: 27px;
+    height: 27px;
+    filter: drop-shadow(0 0 5px #ff8a1c99);
+}
+
+.horarios-panel .hr-card.hot .hr-time {
+    color: #ffd33f;
+    text-shadow: 0 0 10px #ffb02055;
+}
+
+.horarios-panel .hr-card.hot .hr-history {
+    color: #c5ad85;
+}
+
+.horarios-panel .hr-card.hot .hr-history b {
+    color: #ffe09a;
+}
+
+/* As partículas ficam atrás do texto e só são inseridas nos cartões .hot. */
+.horarios-panel .hr-card .hr-particles {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: .9;
+}
+
+.horarios-panel .hr-card .hr-particles i {
+    position: absolute;
+    z-index: 1;
+    bottom: -5px;
+    left: var(--x, 50%);
+    width: var(--s, 3px);
+    height: var(--s, 3px);
+    border-radius: 50%;
+    background: #ff5a43;
+    opacity: 0;
+    box-shadow: 0 0 5px 1px #ff493d88, 0 0 11px #ff8a3d55;
+    animation: hr-soft-ember-rise var(--d, 5s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+    will-change: transform, opacity;
+}
+
+.horarios-panel .hr-card .hr-particles .p1  { --x: 7%;  --s: 3px; --d: 5.6s; --delay: -1.7s; }
+.horarios-panel .hr-card .hr-particles .p2  { --x: 18%; --s: 2px; --d: 6.2s; --delay: -3.1s; }
+.horarios-panel .hr-card .hr-particles .p3  { --x: 29%; --s: 3px; --d: 5.1s; --delay: -2.4s; }
+.horarios-panel .hr-card .hr-particles .p4  { --x: 39%; --s: 2px; --d: 6.5s; --delay: -4.2s; }
+.horarios-panel .hr-card .hr-particles .p5  { --x: 49%; --s: 3px; --d: 5.8s; --delay: -.8s; }
+.horarios-panel .hr-card .hr-particles .p6  { --x: 59%; --s: 2px; --d: 6.1s; --delay: -3.7s; }
+.horarios-panel .hr-card .hr-particles .p7  { --x: 69%; --s: 3px; --d: 5.3s; --delay: -2.1s; }
+.horarios-panel .hr-card .hr-particles .p8  { --x: 79%; --s: 2px; --d: 6.4s; --delay: -4.8s; }
+.horarios-panel .hr-card .hr-particles .p9  { --x: 89%; --s: 3px; --d: 5.7s; --delay: -1.2s; }
+.horarios-panel .hr-card .hr-particles .p10 { --x: 13%; --s: 2px; --d: 6.8s; --delay: -5.2s; }
+.horarios-panel .hr-card .hr-particles .p11 { --x: 54%; --s: 2px; --d: 6.6s; --delay: -2.9s; }
+.horarios-panel .hr-card .hr-particles .p12 { --x: 94%; --s: 2px; --d: 5.9s; --delay: -3.9s; }
+
+@keyframes hr-soft-ember-rise {
+    0%   { transform: translate3d(0, 8px, 0) scale(.55); opacity: 0; }
+    14%  { opacity: .72; }
+    48%  { transform: translate3d(5px, -28px, 0) scale(1); opacity: .5; }
+    82%  { opacity: .18; }
+    100% { transform: translate3d(-5px, -76px, 0) scale(.25); opacity: 0; }
+}
+
+/* Conteúdo sempre acima das partículas. */
+.horarios-panel .hr-card > :not(.hr-particles) {
+    position: relative;
+    z-index: 2;
+}
+
+@media (max-width: 600px) {
+    .horarios-panel .hr-card {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        gap: 9px;
+        padding: 12px 10px;
+    }
+    .horarios-panel .hr-card .hr-icon {
+        width: 36px;
+        height: 36px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .horarios-panel .hr-card .hr-particles i {
+        animation: none;
+        opacity: .18;
+    }
+}
+/* Caixas normais */
+.hr-card:not(.hot) {
+    border-radius: 16px !important;
+}
+
+/* Caixas muito quentes */
+.hr-card.hot {
+    border-radius: 16px !important;
+}
