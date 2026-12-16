@@ -218,11 +218,7 @@ function updateAnalysisAccess() {
         siteFrame.src !== "about:blank"
     );
 
-    // Controle de rodadas (rodadas.js): só libera a análise com a rodada aberta.
-    // Os limites de cooldown/plano abaixo continuam valendo de forma independente.
-    const roundOpen = window.GOPlayRounds ? window.GOPlayRounds.podeOperar() : true;
-
-    const canUseAnalysis = navigationReady && hasUrl && roundOpen;
+    const canUseAnalysis = navigationReady && hasUrl;
 
     if (colorButton) {
         colorButton.disabled =
@@ -565,7 +561,6 @@ async function generateColorDemo() {
     if (!navigationReady) return;
     if (colorRunning) return;
     if (isCooldownActive("colors")) return;
-    if (window.GOPlayRounds && !window.GOPlayRounds.podeOperar()) return;
 
     if (
         !colorButton ||
@@ -867,7 +862,6 @@ async function generateDoublesDemo() {
     if (!navigationReady) return;
     if (doublesRunning) return;
     if (isCooldownActive("doubles")) return;
-    if (window.GOPlayRounds && !window.GOPlayRounds.podeOperar()) return;
 
     if (!doublesButton || !diceArea || !doublesSummary) {
         console.error("Elementos dos duplos não encontrados.");
