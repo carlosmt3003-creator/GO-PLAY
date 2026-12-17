@@ -115,7 +115,18 @@
         </div>
     </div>
 
+<!-- NOTIFICAÇÕES GO PLAY -->
+<div class="notification-area">
+    <button type="button" id="ativarNotificacoes">
+        🔔 ATIVAR NOTIFICAÇÕES
+    </button>
+    <p id="statusNotificacao"></p>
+</div>
+<!-- FIM NOTIFICAÇÕES -->
+
+
     <main class="container">
+        
 
         <header class="header">
 
@@ -976,6 +987,32 @@
 <script src="limites.js?v=1"></script>
 <script src="script.js"></script>
 <script src="certeira.js"></script>
+
+<script type="module">
+import { ativarNotificacoes } from "./firebase.js";
+
+const botao = document.getElementById("ativarNotificacoes");
+const status = document.getElementById("statusNotificacao");
+
+botao.addEventListener("click", async () => {
+    try {
+        botao.disabled = true;
+        status.textContent = "Ativando notificações...";
+
+        const token = await ativarNotificacoes();
+
+        status.textContent = "Notificações ativadas com sucesso!";
+        console.log("Token de notificação gerado.");
+
+    } catch (erro) {
+        console.error("Erro nas notificações:", erro);
+        status.textContent = "Erro ao ativar. Verifique a permissão do navegador.";
+    } finally {
+        botao.disabled = false;
+    }
+});
+</script>
+
 
 </body>
 </html>
