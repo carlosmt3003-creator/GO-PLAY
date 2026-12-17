@@ -6686,3 +6686,81 @@ input:focus-visible {
     0%   { filter: brightness(1.35); }
     100% { filter: brightness(1); }
 }
+
+/* ϟ giratório dos botões de análise (a velocidade é controlada no script.js) */
+.main-button .btn-bolt {
+    display: inline-block;
+    line-height: 1;
+    transform-origin: 50% 50%;
+    will-change: transform;
+}
+/* Pontos verdes apenas nos botões durante a análise */
+.main-button .btn-label {
+    font-size: inherit;
+}
+
+.main-button .btn-analyzing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 10px;
+    margin-left: 7px;
+    font-size: inherit;
+}
+
+.main-button .btn-analyzing-dots[hidden] {
+    display: none !important;
+}
+
+.main-button .btn-analyzing-dots i {
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #00FF9D;
+    box-shadow: 0 0 8px rgba(0, 255, 157, .75);
+    animation: goPlayButtonDotBounce .8s ease-in-out infinite;
+}
+
+.main-button .btn-analyzing-dots i:nth-child(2) {
+    animation-delay: .15s;
+}
+
+.main-button .btn-analyzing-dots i:nth-child(3) {
+    animation-delay: .3s;
+}
+
+@keyframes goPlayButtonDotBounce {
+    0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: .65;
+    }
+
+    30% {
+        transform: translateY(-5px);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-button .btn-analyzing-dots i {
+        animation: none;
+    }
+}.main-button {
+    --bolt-scan: #00FF9D;
+    --bolt-wait: #13C985;
+}
+
+.main-button .btn-bolt {
+    transition: color .3s ease;
+}
+
+.main-button[data-bolt="scan"] .btn-bolt {
+    color: #00FF9D;
+    text-shadow: none;
+}
+
+.main-button[data-bolt="wait"] .btn-bolt {
+    color: #13C985;
+    text-shadow: none;
+}

@@ -1,0 +1,681 @@
+"use strict";
+
+/* =====================================================
+   GO PLAY — LIMITES DE USO
+   - 10 análises por dia (cores + duplos dividem o mesmo saldo)
+   - Zerou o saldo do dia → espera 1h30 → +5
+   - Zerou de novo       → espera 2h   → +5
+   - Total do dia: 20. Depois disso, só no dia seguinte.
+   - Códigos bônus: +5, +10 ou aleatório de 1 a 10 (uso único)
+===================================================== */
+
+(() => {
+
+    /* ---------- CONFIGURAÇÃO (ajuste aqui) ---------- */
+
+    const MIN = 60 * 1000;
+
+    // MODO TESTE: abra o painel com  ?teste=SENHA  no final do endereço.
+    // Tira a espera dos botões e encurta as liberações (10s e 15s).
+    // Usa um saldo separado, então não mexe no saldo real.
+    const TEST_HASH = "1e3ws6lkfpl";
+    const TEST = hashCode(
+        (new URLSearchParams(location.search).get("teste") || "").toUpperCase()
+    ) === TEST_HASH;
+
+    window.GOPlayTest = TEST;
+
+    const CFG = {
+        baseDaily: 10,
+        // Cada item é uma liberação extra, na ordem em que acontecem.
+        // O tempo começa a contar quando o saldo do dia chega a zero.
+        refills: [
+            { amount: 5, waitMs: TEST ? 10 * 1000 : 90 * MIN },   // 1h30 (teste: 10s)
+            { amount: 5, waitMs: TEST ? 15 * 1000 : 120 * MIN }   // 2h   (teste: 15s)
+        ],
+        randomBonus: { min: 1, max: 10 },
+        whatsapp: "5538997425368",
+        storageKey: TEST ? "goplay_limits_v1_teste" : "goplay_limits_v1",
+        maxWrongCodes: 5,          // tentativas erradas seguidas
+        lockMs: 60 * 1000          // bloqueio após errar
+    };
+
+    // Códigos bônus guardados como hash (não aparecem em texto no site).
+    // 5 = libera 5 · 10 = libera 10 · R = libera de 1 a 10 (sorteado ao resgatar)
+    const CODES = {
+        "cwpcxfeask": "5",
+        "gun01afguk": "5",
+        "n06tn7jz92": "5",
+        "zid2ny47ro": "5",
+        "2cxx1e4hbpw": "5",
+        "2gd1v2lodbz": "5",
+        "1rw8ebj2u1r": "5",
+        "1tp6dew6qo4": "5",
+        "ejblpgwvhj": "5",
+        "11ylbvttyui": "5",
+        "erips94eq1": "5",
+        "1vbm3dy6qj5": "5",
+        "itpse9381u": "5",
+        "15cpv9m1s8": "5",
+        "21v8bi1y7p8": "5",
+        "fsidobwypy": "5",
+        "1dnrntz0r5l": "5",
+        "1ss191ps9mb": "5",
+        "1k77qcqla71": "5",
+        "mp9mzfh8j4": "5",
+        "pppyvk8l0h": "5",
+        "2a1mwtvs1s7": "5",
+        "1j7tfsq0mht": "5",
+        "1bdv6wvl4ve": "5",
+        "g8dpxajny0": "5",
+        "28wds49qsqc": "5",
+        "2f9flf48y2b": "5",
+        "yh8tqmw3ak": "5",
+        "2exjpttqzh1": "5",
+        "l4b9uair8q": "5",
+        "nv94r2n6bs": "5",
+        "2e0pc3tmtkq": "5",
+        "22xv48bt758": "5",
+        "d6iks1uqrm": "5",
+        "20lhg2ozseq": "5",
+        "idwpzih3jy": "5",
+        "28lby8sjbns": "5",
+        "e0v86jqey3": "5",
+        "27igg9al3io": "5",
+        "lp3mq7qv3w": "5",
+        "90f9fcm57n": "5",
+        "sa1seqm42g": "5",
+        "6qw617a5e2": "5",
+        "1i9bercrr6x": "5",
+        "1owx9muel72": "5",
+        "1z57gtmh0p7": "5",
+        "28t8jpnx2fe": "5",
+        "25oikcmzwyy": "5",
+        "uwrg32yupd": "5",
+        "u7gkh9xdf4": "5",
+        "167njjrd2e7": "10",
+        "9pdd5p8hxh": "10",
+        "nm51duef2t": "10",
+        "1rqxvh0ie30": "10",
+        "1yavqf1rlv5": "10",
+        "28uo2myestw": "10",
+        "23aet6twokz": "10",
+        "1i9ac1vhc9n": "10",
+        "1u88qy5hw8u": "10",
+        "2fyeb3i9821": "10",
+        "5dun3oqe9a": "10",
+        "1ih9bskbri9": "10",
+        "12gcslct583": "10",
+        "1jy3al6oe25": "10",
+        "1wq3lxrn9hc": "10",
+        "1vwopt0tstv": "10",
+        "c9hdm00izu": "10",
+        "2exm0chw4lx": "10",
+        "4f56crdytj": "10",
+        "ww74z87m7p": "10",
+        "1xtk9xm5d9e": "10",
+        "1wdys7y8cf9": "10",
+        "1vfqryt26x": "10",
+        "3bhoyvtvoa": "10",
+        "2u5grvh3j0": "10",
+        "wm8eztajue": "10",
+        "20o7sjwe2ap": "10",
+        "1bp5pib6fty": "10",
+        "r7khtrafy6": "10",
+        "1880crgr4nn": "10",
+        "136c6kx0g2h": "10",
+        "1fyb2ibtzjr": "10",
+        "1kzjwudtlui": "10",
+        "xbdmn7z6wm": "10",
+        "2cx8xgpyy02": "10",
+        "15zzpa4ny7m": "10",
+        "2bc1ov5jx9z": "10",
+        "1po8862mg5r": "10",
+        "2ebkez8qizi": "10",
+        "1ae59po6goo": "10",
+        "gb9wigke1k": "10",
+        "25wda2hvqoh": "10",
+        "1bgejv4w6sd": "10",
+        "2a2ixof68n1": "10",
+        "2cdd7ivl3zr": "10",
+        "1kxqv2x2zlt": "10",
+        "28kplpb0sjd": "10",
+        "1qxqiieyzie": "10",
+        "og1uqbvort": "10",
+        "x2rt1ewn7q": "10",
+        "26bt7f9vsvq": "R",
+        "19ngk9vh517": "R",
+        "2bmvhe4gunt": "R",
+        "tt9hept2d9": "R",
+        "psestzk4n0": "R",
+        "26mbzsjt1cd": "R",
+        "1k2wzw003so": "R",
+        "24uodmk4svg": "R",
+        "17ym5s4k7o": "R",
+        "16mltvuul33": "R",
+        "b0p40x1l2u": "R",
+        "z2mr2re9xz": "R",
+        "5crz6xndb5": "R",
+        "29bub8roefk": "R",
+        "1r2yxyyp3o1": "R",
+        "m7i98bm88w": "R",
+        "2c306e0jsht": "R",
+        "1kpz4vl6l7w": "R",
+        "1bsesm9hisw": "R",
+        "4p1q3ool1r": "R",
+        "22augjillks": "R",
+        "xyz5vq91nf": "R",
+        "ybykru3ikr": "R",
+        "20mx9602ob9": "R",
+        "asixfzr2tf": "R",
+        "1zets3byka4": "R",
+        "1aduamwh5g3": "R",
+        "1fsz3y8wxo4": "R",
+        "23zr1rhvpc": "R",
+        "ib1ldfl9a1": "R",
+        "l50tx9ooxr": "R",
+        "1vjq16veuo2": "R",
+        "15t37sxpqw5": "R",
+        "1gh09tft1ic": "R",
+        "j88q2it6gi": "R",
+        "2aqj4r5ljg": "R",
+        "29o5hhjdz8o": "R",
+        "775ftus9on": "R",
+        "n28im3mxle": "R",
+        "c2k4bqw7h4": "R",
+        "25safrx8wh1": "R",
+        "1wdid5gx41g": "R",
+        "23zar89in0t": "R",
+        "2fgju8od8gw": "R",
+        "rpd88d6wvc": "R",
+        "2f807l6w3lm": "R",
+        "myjung2i7s": "R",
+        "1elwqvwksbf": "R",
+        "11j2hdkl4du": "R",
+        "1ffva2kvl6d": "R"
+};
+
+    const TOTAL_DAILY = CFG.baseDaily + CFG.refills.reduce((s, r) => s + r.amount, 0);
+
+    /* ---------- Utilidades ---------- */
+
+    const $ = id => document.getElementById(id);
+    const pad = n => String(n).padStart(2, "0");
+
+    function dayKey(ms = Date.now()) {
+        const d = new Date(ms);
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function nextMidnight() {
+        const d = new Date();
+        d.setHours(24, 0, 0, 0);
+        return d.getTime();
+    }
+
+    function formatCountdown(ms) {
+        const total = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        return `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function randomBetween(min, max) {
+        try {
+            const buf = new Uint32Array(1);
+            crypto.getRandomValues(buf);
+            return min + (buf[0] % (max - min + 1));
+        } catch {
+            return min + Math.floor(Math.random() * (max - min + 1));
+        }
+    }
+
+    // Hash de 53 bits (síncrono, funciona em qualquer contexto)
+    function hashCode(str) {
+        let h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
+        for (let i = 0; i < str.length; i++) {
+            const c = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ c, 2654435761);
+            h2 = Math.imul(h2 ^ c, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+    }
+
+    /* ---------- Estado salvo no navegador ---------- */
+
+    function freshDay() {
+        return {
+            day: dayKey(),
+            balance: CFG.baseDaily,   // saldo do dia (base + liberações)
+            stage: 0,                 // quantas liberações extras já vieram
+            nextRefillAt: 0           // quando chega a próxima (0 = nada agendado)
+        };
+    }
+
+    function defaultState() {
+        return { ...freshDay(), bonus: 0, used: [], wrong: 0, lockedUntil: 0 };
+    }
+
+    function load() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(CFG.storageKey));
+            if (!saved || typeof saved !== "object") return defaultState();
+
+            const s = { ...defaultState(), ...saved };
+            s.balance = Math.max(0, Math.min(TOTAL_DAILY, Number(s.balance) || 0));
+            s.stage = Math.max(0, Math.min(CFG.refills.length, Number(s.stage) || 0));
+            s.bonus = Math.max(0, Math.floor(Number(s.bonus) || 0));
+            s.nextRefillAt = Number(s.nextRefillAt) || 0;
+            s.used = Array.isArray(s.used) ? s.used.filter(x => typeof x === "string") : [];
+            return s;
+        } catch {
+            return defaultState();
+        }
+    }
+
+    function save() {
+        try {
+            localStorage.setItem(CFG.storageKey, JSON.stringify(state));
+        } catch (error) {
+            console.error("Erro ao salvar limites:", error);
+        }
+    }
+
+    let state = load();
+    let lastRefillNotice = 0;
+
+    /* ---------- Regras ---------- */
+
+    function rollDay() {
+        if (state.day === dayKey()) return false;
+        // Novo dia: o saldo diário volta ao início; bônus e códigos usados ficam.
+        state = { ...state, ...freshDay() };
+        return true;
+    }
+
+    function scheduleRefillIfNeeded() {
+        if (state.balance > 0 || state.nextRefillAt) return;
+        const next = CFG.refills[state.stage];
+        if (next) state.nextRefillAt = Date.now() + next.waitMs;
+    }
+
+    function applyDueRefill(now = Date.now()) {
+        if (!state.nextRefillAt) return false;
+
+        const next = CFG.refills[state.stage];
+        if (!next) { state.nextRefillAt = 0; return false; }
+
+        // Evita prazo absurdo (dado corrompido ou relógio alterado)
+        if (state.nextRefillAt > now + next.waitMs) {
+            state.nextRefillAt = now + next.waitMs;
+        }
+
+        if (now < state.nextRefillAt) return false;
+
+        state.balance += next.amount;
+        state.stage += 1;
+        state.nextRefillAt = 0;
+        lastRefillNotice = next.amount;
+        return true;
+    }
+
+    function remainingTotal() {
+        return state.balance + state.bonus;
+    }
+
+    function releasedToday() {
+        let total = CFG.baseDaily;
+        for (let i = 0; i < state.stage; i++) total += CFG.refills[i].amount;
+        return total;
+    }
+
+    function isFinalStage() {
+        return state.stage >= CFG.refills.length && state.balance === 0;
+    }
+
+    function consume() {
+        sync();
+
+        if (remainingTotal() <= 0) {
+            openModal("limit");
+            return false;
+        }
+
+        if (state.balance > 0) state.balance -= 1;
+        else state.bonus -= 1;
+
+        scheduleRefillIfNeeded();
+        save();
+        render();
+        return true;
+    }
+
+    // Atualiza o estado com base no relógio (virada do dia e liberações)
+    function sync() {
+        let changed = rollDay();
+        if (applyDueRefill()) changed = true;
+        scheduleRefillIfNeeded();
+        if (changed) save();
+        return changed;
+    }
+
+    /* ---------- Códigos bônus ---------- */
+
+    function redeem(raw) {
+        sync();
+
+        if (Date.now() < state.lockedUntil) {
+            const secs = Math.ceil((state.lockedUntil - Date.now()) / 1000);
+            return { ok: false, message: `Muitas tentativas. Tente novamente em ${secs}s.` };
+        }
+
+        const clean = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+        if (clean.length !== 12) {
+            return { ok: false, message: "Digite o código completo (12 caracteres)." };
+        }
+
+        const hash = hashCode(clean);
+        const type = CODES[hash];
+
+        if (!type) {
+            state.wrong += 1;
+            if (state.wrong >= CFG.maxWrongCodes) {
+                state.wrong = 0;
+                state.lockedUntil = Date.now() + CFG.lockMs;
+            }
+            save();
+            return { ok: false, message: "Código inválido. Confira os caracteres e tente de novo." };
+        }
+
+        if (state.used.includes(hash)) {
+            return { ok: false, message: "Este código já foi utilizado." };
+        }
+
+        const amount =
+            type === "5"  ? 5  :
+            type === "10" ? 10 :
+            randomBetween(CFG.randomBonus.min, CFG.randomBonus.max);
+
+        state.bonus += amount;
+        state.used.push(hash);
+        state.wrong = 0;
+        save();
+        render();
+
+        return {
+            ok: true,
+            amount,
+            message: `Código aplicado! ${amount} ${amount === 1 ? "análise adicionada" : "análises adicionadas"}.`
+        };
+    }
+
+    /* ---------- Barra de status ---------- */
+
+    function render() {
+        const bar = $("limitBar");
+        if (!bar) return;
+
+        const remaining = remainingTotal();
+        const released = releasedToday();
+        const countEl = $("limitCount");
+        const labelEl = $("limitLabel");
+        const bonusEl = $("limitBonus");
+        const statusEl = $("limitStatus");
+        const fillEl = $("limitFill");
+        const meterEl = $("limitMeter");
+
+        const empty = remaining <= 0;
+        const low = !empty && remaining <= 3;
+
+        bar.dataset.state = empty ? "empty" : low ? "low" : "ok";
+
+        if (countEl) countEl.textContent = String(remaining);
+        if (labelEl) labelEl.textContent = remaining === 1 ? "análise restante hoje" : "análises restantes hoje";
+
+        if (bonusEl) {
+            bonusEl.hidden = state.bonus <= 0;
+            bonusEl.textContent = `inclui ${state.bonus} de bônus`;
+        }
+
+        if (fillEl) {
+            const pct = empty ? 0 : Math.min(100, (remaining / (released + state.bonus)) * 100);
+            fillEl.style.width = `${pct}%`;
+        }
+        if (meterEl) meterEl.setAttribute("aria-valuenow", String(remaining));
+
+        if (statusEl) {
+            if (empty && state.nextRefillAt) {
+                const next = CFG.refills[state.stage];
+                statusEl.textContent =
+                    `+${next.amount} análises em ${formatCountdown(state.nextRefillAt - Date.now())}`;
+            } else if (empty) {
+                statusEl.textContent = `Novas análises amanhã às 00:00`;
+            } else if (state.nextRefillAt) {
+                statusEl.textContent = "";
+            } else {
+                statusEl.textContent = `${released} liberadas hoje`;
+            }
+        }
+
+        renderModal();
+    }
+
+    /* ---------- Modal ---------- */
+
+    let modalMode = "limit";
+    let lastFocus = null;
+
+    function renderModal() {
+        const modal = $("limitModal");
+        if (!modal || modal.hidden) return;
+
+        const remaining = remainingTotal();
+
+        // Se o saldo voltou enquanto o aviso estava aberto, avisa e libera
+        if (modalMode === "limit" && remaining > 0) {
+            setModalState("released");
+            return;
+        }
+
+        if (modalMode === "limit") setModalState("blocked");
+        else setModalState("redeem");
+    }
+
+    function setModalState(kind) {
+        const title = $("limitTitle");
+        const text = $("limitText");
+        const clock = $("limitClock");
+        const clockLabel = $("limitClockLabel");
+        const progress = $("limitProgress");
+        const modal = $("limitModal");
+        const card = modal.querySelector(".limit-card");
+
+        card.dataset.kind = kind;
+        clock.hidden = kind !== "blocked";
+        progress.hidden = kind === "redeem";
+
+        if (kind === "released") {
+            title.textContent = "Análises liberadas";
+            text.textContent = lastRefillNotice
+                ? `Você recebeu +${lastRefillNotice} análises. Pode continuar.`
+                : "Você já pode gerar novas análises.";
+            progress.textContent = `${remainingTotal()} disponíveis agora`;
+            return;
+        }
+
+        if (kind === "redeem") {
+            title.textContent = "Resgatar código bônus";
+            text.textContent = "Digite o código que você recebeu no WhatsApp para somar análises ao seu saldo.";
+            return;
+        }
+
+        // blocked
+        title.textContent = "Você chegou ao limite diário";
+
+        if (state.nextRefillAt) {
+            const next = CFG.refills[state.stage];
+            text.textContent = `Aguarde para receber +${next.amount} análises.`;
+            clockLabel.textContent = "Próxima liberação em";
+            clock.querySelector("strong").textContent = formatCountdown(state.nextRefillAt - Date.now());
+        } else {
+            text.textContent = `Você usou as ${TOTAL_DAILY} análises de hoje. Novas análises serão liberadas amanhã.`;
+            clockLabel.textContent = "Volta a liberar em";
+            clock.querySelector("strong").textContent = formatCountdown(nextMidnight() - Date.now());
+        }
+
+        progress.textContent = `${releasedToday()} de ${TOTAL_DAILY} análises do dia já liberadas`;
+    }
+
+    function openModal(mode) {
+        const modal = $("limitModal");
+        if (!modal) return;
+
+        modalMode = mode;
+        lastRefillNotice = 0;
+        lastFocus = document.activeElement;
+        modal.hidden = false;
+        document.body.classList.add("limit-open");
+
+        const input = $("limitCodeInput");
+        const msg = $("limitCodeMsg");
+        if (input) input.value = "";
+        if (msg) { msg.textContent = ""; msg.dataset.type = ""; }
+
+        renderModal();
+
+        requestAnimationFrame(() => {
+            modal.classList.add("is-open");
+            (mode === "redeem" ? input : $("limitClose"))?.focus();
+        });
+    }
+
+    function closeModal() {
+        const modal = $("limitModal");
+        if (!modal || modal.hidden) return;
+
+        modal.classList.remove("is-open");
+        modal.hidden = true;
+        document.body.classList.remove("limit-open");
+        lastFocus?.focus?.();
+    }
+
+    function bindUI() {
+        const modal = $("limitModal");
+        if (!modal) return;
+
+        $("limitClose")?.addEventListener("click", closeModal);
+        modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+
+        document.addEventListener("keydown", e => {
+            if (modal.hidden) return;
+
+            if (e.key === "Escape") { closeModal(); return; }
+
+            // Mantém o foco dentro do aviso
+            if (e.key === "Tab") {
+                const items = [...modal.querySelectorAll("button, a[href], input")]
+                    .filter(el => !el.disabled && el.offsetParent !== null);
+                if (!items.length) return;
+                const first = items[0], last = items[items.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+        });
+
+        $("limitOpenCode")?.addEventListener("click", () => {
+            openModal(remainingTotal() <= 0 ? "limit" : "redeem");
+        });
+
+        $("limitCodeForm")?.addEventListener("submit", e => {
+            e.preventDefault();
+            const input = $("limitCodeInput");
+            const msg = $("limitCodeMsg");
+            const result = redeem(input.value);
+
+            msg.textContent = result.message;
+            msg.dataset.type = result.ok ? "success" : "error";
+
+            if (result.ok) {
+                input.value = "";
+                setTimeout(() => {
+                    if (remainingTotal() > 0) closeModal();
+                }, 1800);
+            }
+        });
+
+        // Formata o código enquanto digita: XXXX-XXXX-XXXX
+        $("limitCodeInput")?.addEventListener("input", e => {
+            const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+            e.target.value = (clean.match(/.{1,4}/g) || []).join("-");
+        });
+
+        const wa = $("limitWhatsApp");
+        if (wa) {
+            // Usa o usuário logado (login.js) para você saber quem está pedindo o bônus
+            let user = "";
+            try { user = (JSON.parse(localStorage.getItem("goplay_session")) || {}).username || ""; } catch {}
+
+            const text = encodeURIComponent(
+                "Olá! Cheguei ao limite diário de análises no GO PLAY e quero receber um código bônus." +
+                (user ? ` Meu usuário: ${user}` : "")
+            );
+            wa.href = `https://wa.me/${CFG.whatsapp}?text=${text}`;
+        }
+    }
+
+    /* ---------- Inicialização ---------- */
+
+    function tick() {
+        sync();
+        render();
+    }
+
+    function setupTestBadge() {
+        if (!TEST) return;
+
+        const badge = document.createElement("div");
+        badge.style.cssText =
+            "position:fixed;left:12px;bottom:12px;z-index:10001;display:flex;align-items:center;gap:8px;" +
+            "padding:8px 12px;background:#d7a934;color:#1a1403;border-radius:10px;" +
+            "font:700 12px Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)";
+        badge.innerHTML = "<span>MODO TESTE</span>";
+
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.textContent = "Reiniciar saldo";
+        reset.style.cssText =
+            "padding:5px 9px;background:#1a1403;color:#d7a934;border:0;border-radius:7px;font:700 12px Inter,sans-serif;cursor:pointer";
+        reset.addEventListener("click", () => {
+            state = defaultState();
+            save();
+            render();
+            closeModal();
+        });
+
+        badge.appendChild(reset);
+        document.body.appendChild(badge);
+    }
+
+    bindUI();
+    setupTestBadge();
+    tick();
+    setInterval(tick, 1000);
+
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+
+    // Mantém várias abas do mesmo navegador em sincronia
+    window.addEventListener("storage", e => {
+        if (e.key === CFG.storageKey) { state = load(); render(); }
+    });
+
+    window.GOPlayLimits = {
+        consumir: consume,
+        restantes: () => { sync(); return remainingTotal(); },
+        abrir: openModal
+    };
+
+})();

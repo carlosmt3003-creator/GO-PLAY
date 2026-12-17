@@ -21,6 +21,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
+    
+
+   <link rel="stylesheet" href="rodadas.css?v=2">
+    <link rel="stylesheet" href="limites.css?v=1">
     <link rel="icon" href="dados.png" type="image/png">
 
 
@@ -121,6 +125,23 @@
             </div>
         </div>
 
+        <div class="limit-bar" id="limitBar" data-state="ok">
+            <div class="limit-bar-main">
+                <strong class="limit-bar-count" id="limitCount">10</strong>
+                <span class="limit-bar-label" id="limitLabel">análises restantes hoje</span>
+                <span class="limit-bar-bonus" id="limitBonus" hidden></span>
+            </div>
+
+            <div class="limit-bar-side">
+                <span class="limit-bar-status" id="limitStatus" aria-live="polite"></span>
+                <button type="button" class="limit-bar-code" id="limitOpenCode">Tenho um código</button>
+            </div>
+
+            <div class="limit-bar-meter" id="limitMeter" role="progressbar" aria-label="Análises restantes hoje" aria-valuemin="0" aria-valuemax="20" aria-valuenow="10">
+                <div class="limit-bar-fill" id="limitFill"></div>
+            </div>
+        </div>
+
         <div class="analysis-grid">
 
             <!-- PAINEL DE CORES -->
@@ -165,7 +186,10 @@
                                 </g>
                             </svg>
                         </span>
-                        <strong class="cs-status" id="colorScannerStatus">ANALISANDO...</strong>
+                        <div class="cs-status-line">
+                            <strong class="cs-status" id="colorScannerStatus">ANALISANDO</strong>
+                            <span class="analyzing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </div>
                     </div>
                 </div>
 
@@ -391,7 +415,10 @@
                                 </g>
                             </svg>
                         </span>
-                        <strong class="cs-status" id="diceScannerStatus">ANALISANDO...</strong>
+                        <div class="cs-status-line">
+                            <strong class="cs-status" id="diceScannerStatus">ANALISANDO</strong>
+                            <span class="analyzing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </div>
                     </div>
                 </div>
 
@@ -878,7 +905,45 @@
 
 </details>
 <!-- FIM ANÁLISE CERTEIRA -->
+<!-- AVISO DE LIMITE DIÁRIO -->
+<div class="limit-modal" id="limitModal" hidden>
+    <div class="limit-card" role="dialog" aria-modal="true" aria-labelledby="limitTitle" aria-describedby="limitText" data-kind="blocked">
+        <button type="button" class="limit-close" id="limitClose" aria-label="Fechar aviso">✕</button>
+
+        <h2 class="limit-title" id="limitTitle">Você chegou ao limite diário</h2>
+        <p class="limit-text" id="limitText"></p>
+
+        <div class="limit-clock" id="limitClock" aria-live="off">
+            <span id="limitClockLabel">Próxima liberação em</span>
+            <strong>00:00:00</strong>
+        </div>
+
+        <p class="limit-progress" id="limitProgress"></p>
+
+        <section class="limit-bonus">
+            <h3>Precisa de mais análises agora?</h3>
+            <p>Entre em contato e receba um código bônus.</p>
+
+            <a class="limit-whatsapp" id="limitWhatsApp" href="#" target="_blank" rel="noopener noreferrer">
+                Falar no WhatsApp
+            </a>
+
+            <form class="limit-code-form" id="limitCodeForm" autocomplete="off">
+                <label for="limitCodeInput">Já tem um código?</label>
+                <div class="limit-code-row">
+                    <input id="limitCodeInput" type="text" inputmode="text" maxlength="14" placeholder="XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters">
+                    <button type="submit">Resgatar</button>
+                </div>
+                <p class="limit-code-msg" id="limitCodeMsg" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+    </div>
+</div>
+<!-- FIM AVISO DE LIMITE -->
+
 <script src="scanner-sound.js"></script>
+<script src="rodadas.js?v=2"></script>
+<script src="limites.js?v=1"></script>
 <script src="script.js"></script>
 <script src="certeira.js"></script>
 

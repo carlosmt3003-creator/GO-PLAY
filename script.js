@@ -6,8 +6,8 @@
 
 const CONFIG = {
     scannerDuration: 7000,
-    colorCooldown: 90000,      // cores: 60 s (1 min) — mantém
-    doublesCooldown: 120000,   // duplos: 120 s (2 min) — alterado
+    colorCooldown: 120000,      
+    doublesCooldown: 120000,   
     whiteDiceMin: 66,
     whiteDiceMax: 88,
     blackDiceMin: 15,
@@ -41,8 +41,8 @@ const siteFrame = $("#siteFrame");
 const iframePlaceholder = $("#iframePlaceholder");
 
 let colorRunning = false;
-let colorButtonStatus = "ANALISANDO...";
-let doublesButtonStatus = "ANALISANDO...";
+let colorButtonStatus = "ANALISANDO";
+let doublesButtonStatus = "ANALISANDO";
 let doublesRunning = false;
 let audioContext = null;
 let navigationReady = false;
@@ -60,14 +60,14 @@ const cooldowns = {
         timer: null,
         button: colorButton,
         duration: CONFIG.colorCooldown,
-        originalText: "ϟ GERAR ANÁLISE"
+        originalText: "GERAR ANÁLISE"
     },
     doubles: {
         deadline: 0,
         timer: null,
         button: doublesButton,
         duration: CONFIG.doublesCooldown,
-        originalText: "ϟ GERAR ANÁLISE DE DUPLOS"
+        originalText: "GERAR ANÁLISE DE DUPLOS"
     }
 };
 
@@ -95,6 +95,99 @@ function saveState(data) {
     }
 }
 
+/* ==========================================
+   ϟ GIRATÓRIO NOS BOTÕES DE ANÁLISE
+   - analisando (VERIFICANDO / ANALISANDO): gira rápido
+   - aguardando (AGUARDE Xs): gira devagar e suave
+   - parado (GERAR ANÁLISE): sem giro
+   A mudança de velocidade é contínua (sem pulo).
+========================================== */
+
+const BOLT_SPEED = { idle: 0, scan: 2.4, wait: 0.3 }; // voltas por segundo
+function setBoltSpin(button, state) {
+    const bolt = button._bolt;
+    if (!bolt) return;
+
+    button._boltState = state;
+
+    // Informa ao CSS o estado atual do símbolo.
+    button.dataset.bolt = state;
+
+    const speed = BOLT_SPEED[state] || 0;
+    const reduceMotion =
+        window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!speed || reduceMotion || typeof bolt.animate !== "function") {
+        if (button._boltAnim) {
+            button._boltAnim.cancel();
+            button._boltAnim = null;
+        }
+        return;
+    }
+
+    if (!button._boltAnim) {
+        button._boltAnim = bolt.animate(
+            [
+                { transform: "rotate(0deg)" },
+                { transform: "rotate(360deg)" }
+            ],
+            {
+                duration: 1000,
+                iterations: Infinity,
+                easing: "linear"
+            }
+        );
+    }
+
+    button._boltAnim.updatePlaybackRate(speed);
+}
+function setButtonLabel(button, state, text) {
+    if (!button) return;
+
+    // Monta o conteúdo uma única vez. As atualizações seguintes
+    // alteram somente o texto e a visibilidade dos pontos.
+    if (
+        !button._bolt ||
+        !button._bolt.isConnected ||
+        !button._label ||
+        !button._label.isConnected ||
+        !button._dots ||
+        !button._dots.isConnected
+    ) {
+        const bolt = document.createElement("span");
+        bolt.className = "btn-bolt";
+        bolt.setAttribute("aria-hidden", "true");
+        bolt.textContent = "ϟ";
+
+        const label = document.createElement("span");
+        label.className = "btn-label";
+
+        const dots = document.createElement("span");
+        dots.className = "analyzing-dots btn-analyzing-dots";
+        dots.setAttribute("aria-hidden", "true");
+
+        for (let i = 0; i < 3; i++) {
+            dots.appendChild(document.createElement("i"));
+        }
+
+        button.textContent = "";
+        button.append(bolt, label, dots);
+
+        button._bolt = bolt;
+        button._label = label;
+        button._dots = dots;
+        button._boltAnim = null;
+        button._boltState = null;
+    }
+
+    button._label.textContent = text;
+
+    // Exibe os pontos durante os estados de análise/verificação.
+    button._dots.hidden = state !== "scan";
+
+    setBoltSpin(button, state);
+}
 /* ==========================================
    COOLDOWNS (salvos no navegador)
 ========================================== */
@@ -150,7 +243,7 @@ function startCooldown(type, savedDeadline = 0) {
             cooldown.timer = null;
             cooldown.deadline = 0;
             saveCooldownDeadline(type, 0);
-            cooldown.button.innerHTML = cooldown.originalText;
+            setButtonLabel(cooldown.button, "idle", cooldown.originalText);
             updateAnalysisAccess();
             return;
         }
@@ -161,10 +254,13 @@ function startCooldown(type, savedDeadline = 0) {
             (type === "colors" && colorRunning) ||
             (type === "doubles" && doublesRunning)
         ) {
-            cooldown.button.innerHTML =
-                type === "colors" ? colorButtonStatus : doublesButtonStatus;
+            setButtonLabel(
+                cooldown.button,
+                "scan",
+                type === "colors" ? colorButtonStatus : doublesButtonStatus
+            );
         } else {
-            cooldown.button.innerHTML = `ϟ AGUARDE ${seconds}s`;
+            setButtonLabel(cooldown.button, "wait", `AGUARDE ${seconds}s`);
         }
 
         cooldown.button.disabled = true;
@@ -218,7 +314,11 @@ function updateAnalysisAccess() {
         siteFrame.src !== "about:blank"
     );
 
-    const canUseAnalysis = navigationReady && hasUrl;
+    // Controle de rodadas (rodadas.js): só libera a análise com a rodada aberta.
+    // Os limites de cooldown/plano abaixo continuam valendo de forma independente.
+    const roundOpen = window.GOPlayRounds ? window.GOPlayRounds.podeOperar() : true;
+
+    const canUseAnalysis = navigationReady && hasUrl && roundOpen;
 
     if (colorButton) {
         colorButton.disabled =
@@ -561,6 +661,7 @@ async function generateColorDemo() {
     if (!navigationReady) return;
     if (colorRunning) return;
     if (isCooldownActive("colors")) return;
+    if (window.GOPlayRounds && !window.GOPlayRounds.podeOperar()) return;
 
     if (
         !colorButton ||
@@ -574,6 +675,10 @@ async function generateColorDemo() {
     }
 
     const colorResults = document.querySelector(".color-results");
+
+    // Limite diário: cores e duplos dividem o mesmo saldo (limites.js).
+    // Sem saldo, consumir() abre o aviso e devolve false.
+    if (window.GOPlayLimits && !window.GOPlayLimits.consumir()) return;
 
     colorRunning = true;
     startCooldown("colors");
@@ -612,22 +717,21 @@ async function generateColorDemo() {
 
         /* Textos e tempos copiados do vídeo (somam ~2,05s = duração do áudio) */
         const scannerStages = [
-            { text: "ANALISANDO DADOS RECENTES...", ms: 350 },
-            { text: "CALCULANDO PROBABILIDADES...", ms: 600 },
-            { text: "PROCESSANDO DADOS DA MESA...", ms: 400 },
-            { text: "IA AVALIANDO TENDÊNCIA...",    ms: 700 }
-        ];
-
+    { text: "ANALISANDO DADOS RECENTES", ms: 350 },
+    { text: "CALCULANDO PROBABILIDADES", ms: 600 },
+    { text: "PROCESSANDO DADOS DA MESA", ms: 400 },
+    { text: "IA AVALIANDO TENDÊNCIA", ms: 700 }
+];
         const setColorButton = (text) => {
             colorButtonStatus = text;
-            if (colorButton) colorButton.innerHTML = text;
+            setButtonLabel(colorButton, "scan", text);
         };
 
         resultsBox?.classList.remove("cs-reveal");
         colorPanel?.classList.add("is-scanning");
 
         /* Fase 1: botão cinza "VERIFICANDO..." com os cartões ainda visíveis */
-        setColorButton("VERIFICANDO...");
+        setColorButton("VERIFICANDO");
 
         /* Mantém a fonte/cálculo existente; apenas substitui a apresentação do processamento. */
         const values = generateDemoPercentages();
@@ -644,7 +748,7 @@ async function generateColorDemo() {
         await sleep(550);
 
         /* Fase 2: grade + feixe + caixa central */
-        setColorButton("ANALISANDO...");
+        setColorButton("ANALISANDO");
         colorPanel?.classList.add("scan-active");
 
         if (colorScanner) {
@@ -862,11 +966,16 @@ async function generateDoublesDemo() {
     if (!navigationReady) return;
     if (doublesRunning) return;
     if (isCooldownActive("doubles")) return;
+    if (window.GOPlayRounds && !window.GOPlayRounds.podeOperar()) return;
 
     if (!doublesButton || !diceArea || !doublesSummary) {
         console.error("Elementos dos duplos não encontrados.");
         return;
     }
+
+    // Limite diário: cores e duplos dividem o mesmo saldo (limites.js).
+    // Sem saldo, consumir() abre o aviso e devolve false.
+    if (window.GOPlayLimits && !window.GOPlayLimits.consumir()) return;
 
     doublesRunning = true;
     startCooldown("doubles");
@@ -895,22 +1004,22 @@ async function generateDoublesDemo() {
 
         /* Mesmos textos e tempos do scanner de cores (~2,05s = duração do áudio) */
         const scannerStages = [
-            { text: "ANALISANDO DADOS RECENTES...", ms: 350 },
-            { text: "CALCULANDO PROBABILIDADES...", ms: 600 },
-            { text: "PROCESSANDO DADOS DA MESA...", ms: 400 },
-            { text: "IA AVALIANDO TENDÊNCIA...",    ms: 700 }
+            { text: "ANALISANDO DADOS RECENTES", ms: 350 },
+            { text: "CALCULANDO PROBABILIDADES", ms: 600 },
+            { text: "PROCESSANDO DADOS DA MESA", ms: 400 },
+            { text: "IA AVALIANDO TENDÊNCIA",    ms: 700 }
         ];
 
         const setDoublesButton = (text) => {
             doublesButtonStatus = text;
-            if (doublesButton) doublesButton.innerHTML = text;
+            setButtonLabel(doublesButton, "scan", text);
         };
 
         diceArea.classList.remove("cs-reveal");
         doublesPanel?.classList.add("is-scanning");
 
         /* Fase 1: botão cinza "VERIFICANDO..." */
-        setDoublesButton("VERIFICANDO...");
+        setDoublesButton("VERIFICANDO");
 
         /* Som começa já no clique: a parte forte do áudio cai quando o scanner aparece */
         if (typeof scannerSound !== "undefined" && typeof scannerSound.start === "function") {
@@ -921,7 +1030,7 @@ async function generateDoublesDemo() {
         await sleep(550);
 
         /* Fase 2: grade + feixe + caixa central (amarelo alaranjado) */
-        setDoublesButton("ANALISANDO...");
+        setDoublesButton("ANALISANDO");
         doublesPanel?.classList.add("scan-active");
 
         if (diceScanner) {
