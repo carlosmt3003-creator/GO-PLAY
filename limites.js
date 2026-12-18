@@ -7,6 +7,7 @@
    - Zerou de novo       → espera 2h   → +5
    - Total do dia: 20. Depois disso, só no dia seguinte.
    - Códigos bônus: +5, +10 ou aleatório de 1 a 10 (uso único)
+   - Código ilimitado: análises sem limite por 30 dias (tipo U30)
 ===================================================== */
 
 (() => {
@@ -34,6 +35,7 @@
             { amount: 5, waitMs: TEST ? 15 * 1000 : 120 * MIN }   // 2h   (teste: 15s)
         ],
         randomBonus: { min: 1, max: 10 },
+        unlimitedDays: 30,         // duração do código ilimitado
         whatsapp: "5538997425368",
         storageKey: TEST ? "goplay_limits_v1_teste" : "goplay_limits_v1",
         maxWrongCodes: 5,          // tentativas erradas seguidas
@@ -42,7 +44,14 @@
 
     // Códigos bônus guardados como hash (não aparecem em texto no site).
     // 5 = libera 5 · 10 = libera 10 · R = libera de 1 a 10 (sorteado ao resgatar)
+    // U30 = ilimitado por 30 dias
     const CODES = {
+        // U30 = análises ilimitadas por 30 dias a partir do resgate
+        "lkq190l74g": "U30",
+        "jnlb33v3fd": "U30",
+        "1hgzxpjvl4j": "U30",
+        "11penhj4wlh": "U30",
+        "19xbs1qr8d8": "U30",
         "cwpcxfeask": "5",
         "gun01afguk": "5",
         "n06tn7jz92": "5",
@@ -256,7 +265,7 @@
     }
 
     function defaultState() {
-        return { ...freshDay(), bonus: 0, used: [], wrong: 0, lockedUntil: 0 };
+        return { ...freshDay(), bonus: 0, used: [], wrong: 0, lockedUntil: 0, unlimitedUntil: 0 };
     }
 
     function load() {
@@ -269,6 +278,7 @@
             s.stage = Math.max(0, Math.min(CFG.refills.length, Number(s.stage) || 0));
             s.bonus = Math.max(0, Math.floor(Number(s.bonus) || 0));
             s.nextRefillAt = Number(s.nextRefillAt) || 0;
+            s.unlimitedUntil = Math.max(0, Math.min(Number(s.unlimitedUntil) || 0, Date.now() + 365 * 24 * 60 * MIN));
             s.used = Array.isArray(s.used) ? s.used.filter(x => typeof x === "string") : [];
             return s;
         } catch {
@@ -286,6 +296,7 @@
 
     let state = load();
     let lastRefillNotice = 0;
+    let superPending = false;   // mostra a mensagem especial do código ilimitado
 
     /* ---------- Regras ---------- */
 
@@ -322,8 +333,21 @@
         return true;
     }
 
+    function isUnlimited() {
+        return state.unlimitedUntil > Date.now();
+    }
+
     function remainingTotal() {
-        return state.balance + state.bonus;
+        return isUnlimited() ? Infinity : state.balance + state.bonus;
+    }
+
+    function remainingText() {
+        return isUnlimited() ? "ilimitadas" : String(remainingTotal());
+    }
+
+    function formatDate(ms) {
+        const d = new Date(ms);
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
     }
 
     function releasedToday() {
@@ -338,6 +362,9 @@
 
     function consume() {
         sync();
+
+        // Plano ilimitado ativo: não desconta nada do saldo
+        if (isUnlimited()) return true;
 
         if (remainingTotal() <= 0) {
             openModal("limit");
@@ -395,6 +422,22 @@
             return { ok: false, message: "Este código já foi utilizado." };
         }
 
+        if (type === "U30") {
+            const base = Math.max(Date.now(), state.unlimitedUntil);
+            state.unlimitedUntil = base + CFG.unlimitedDays * 24 * 60 * MIN;
+            state.used.push(hash);
+            state.wrong = 0;
+            save();
+            render();
+            superPending = true;
+            return {
+                ok: true,
+                amount: Infinity,
+                super: true,
+                message: "👑 Super código ativado!"
+            };
+        }
+
         const amount =
             type === "5"  ? 5  :
             type === "10" ? 10 :
@@ -419,6 +462,7 @@
         const bar = $("limitBar");
         if (!bar) return;
 
+        const unlimited = isUnlimited();
         const remaining = remainingTotal();
         const released = releasedToday();
         const countEl = $("limitCount");
@@ -427,6 +471,20 @@
         const statusEl = $("limitStatus");
         const fillEl = $("limitFill");
         const meterEl = $("limitMeter");
+
+        if (unlimited) {
+            const days = Math.ceil((state.unlimitedUntil - Date.now()) / (24 * 60 * MIN));
+            bar.dataset.state = "ok";
+            if (countEl) countEl.textContent = "∞";
+            if (labelEl) labelEl.textContent = "análises ilimitadas";
+            if (bonusEl) bonusEl.hidden = true;
+            if (fillEl) fillEl.style.width = "100%";
+            if (meterEl) meterEl.setAttribute("aria-valuenow", String(released));
+            if (statusEl) statusEl.textContent =
+                `Plano ilimitado até ${formatDate(state.unlimitedUntil)} (${days} ${days === 1 ? "dia" : "dias"})`;
+            renderModal();
+            return;
+        }
 
         const empty = remaining <= 0;
         const low = !empty && remaining <= 3;
@@ -473,6 +531,8 @@
         const modal = $("limitModal");
         if (!modal || modal.hidden) return;
 
+        if (superPending) { setModalState("super"); return; }
+
         const remaining = remainingTotal();
 
         // Se o saldo voltou enquanto o aviso estava aberto, avisa e libera
@@ -498,12 +558,24 @@
         clock.hidden = kind !== "blocked";
         progress.hidden = kind === "redeem";
 
+        if (kind === "super") {
+            title.textContent = "👑 Você chegou ao nível máximo!";
+            text.textContent =
+                `Você desbloqueou um SUPER CÓDIGO. Análises ilimitadas por ${CFG.unlimitedDays} dias, ` +
+                `até ${formatDate(state.unlimitedUntil)}. Sem limite diário, sem espera. Aproveite!`;
+            progress.hidden = false;
+            progress.textContent = "∞ análises liberadas";
+            return;
+        }
+
         if (kind === "released") {
             title.textContent = "Análises liberadas";
-            text.textContent = lastRefillNotice
+            text.textContent = isUnlimited()
+                ? "Seu plano ilimitado está ativo. Pode continuar."
+                : lastRefillNotice
                 ? `Você recebeu +${lastRefillNotice} análises. Pode continuar.`
                 : "Você já pode gerar novas análises.";
-            progress.textContent = `${remainingTotal()} disponíveis agora`;
+            progress.textContent = isUnlimited() ? "Análises ilimitadas ativas" : `${remainingTotal()} disponíveis agora`;
             return;
         }
 
@@ -557,6 +629,7 @@
         const modal = $("limitModal");
         if (!modal || modal.hidden) return;
 
+        superPending = false;
         modal.classList.remove("is-open");
         modal.hidden = true;
         document.body.classList.remove("limit-open");
@@ -598,6 +671,13 @@
 
             msg.textContent = result.message;
             msg.dataset.type = result.ok ? "success" : "error";
+
+            if (result.ok && result.super) {
+                input.value = "";
+                msg.textContent = "";
+                renderModal();
+                return;
+            }
 
             if (result.ok) {
                 input.value = "";
