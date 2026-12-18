@@ -161,6 +161,9 @@ body.limit-open {
 
 .limit-card[data-kind="released"] { --kind-color: var(--green); }
 .limit-card[data-kind="redeem"]   { --kind-color: var(--gold); }
+.limit-card[data-kind="super"]    { --kind-color: var(--gold); box-shadow: 0 0 40px rgba(215,169,52,.35); }
+.limit-card[data-kind="super"] .limit-bonus { display: none; }
+.limit-card[data-kind="super"] .limit-title { color: var(--gold); }
 
 .limit-close {
     position: absolute;
