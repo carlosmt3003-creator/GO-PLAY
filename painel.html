@@ -44,6 +44,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=16">
+    <link rel="stylesheet" href="game-selector.css?v=1">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="update-manager.css">
     <link rel="stylesheet" href="goplay-intro.css?v=1">
@@ -157,6 +158,16 @@
                 <h1>Análise Claude AI - Mega Sic Bac</h1>
                 <span>MEGA SIC V2.0</span>
             </div>
+
+            <nav class="game-selector" aria-label="Selecionar jogo">
+                <button type="button" class="game-selector__option game-selector__option--active" aria-current="page">
+                    Mega Sic Bac
+                </button>
+                <button type="button" class="game-selector__option game-selector__option--locked" disabled aria-label="Futebol Studio — Em breve, indisponível">
+                    <span>Futebol Studio</span>
+                    <span class="game-selector__soon">Em breve</span>
+                </button>
+            </nav>
 
             <button
                 type="button"
