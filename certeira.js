@@ -252,7 +252,7 @@
                 : (isPlayer ? "PLAYER" : "BANKER");
         }
         const kicker = selectedCard.querySelector(".certeira-result-kicker");
-        if (kicker && footballMode) kicker.textContent = "PALPITE SIMULADO";
+        if (kicker && footballMode) kicker.textContent = "PALPITE DEMONSTRATIVO";
 
         demoResult.hidden = false;
         demoResult.classList.remove("certeira-result-show");

@@ -68,6 +68,10 @@ html[data-game-mode="football"] .color-panel .color-card.tie .ca-card-fill::befo
 
 html[data-game-mode="football"] .doubles-panel { display: none !important; }
 html[data-game-mode="football"] .football-over-panel:not([hidden]) { display: flex; }
+html[data-game-mode="football"] #caMultiplierBox,
+html[data-game-mode="football"] #horariosPanel { display: none !important; }
+html[data-game-mode="football"] .color-panel .ca-ai-result.player { color: #ffd16e !important; text-shadow: 0 0 18px rgba(255, 193, 70, .25); }
+html[data-game-mode="football"] .color-panel .ca-ai-result.banker { color: #70b5ff !important; text-shadow: 0 0 18px rgba(75, 155, 255, .25); }
 .football-over-panel {
     min-width: 0;
     flex-direction: column;
@@ -104,9 +108,6 @@ html[data-game-mode="football"] .football-over-panel:not([hidden]) { display: fl
 .football-over-item__fill { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b97716, #ffd17d); transition: width .75s cubic-bezier(.2,.7,.2,1); }
 .football-over-item__range { color: #7f8c82; font-size: 9px; }
 .football-over-status { min-height: 16px; margin: -7px 0 0; color: #b4c7ba; font-size: 11px; }
-.football-over-button { width: 100%; border: 1px solid rgba(255, 184, 77, .35); background: linear-gradient(135deg, #86570f, #61410e); color: #fff1d8; box-shadow: 0 8px 22px rgba(145, 91, 7, .16); }
-.football-over-button:hover:not(:disabled) { filter: brightness(1.12); }
-
 /* A troca é apenas de módulo: o iframe existente permanece montado e não recebe novo src. */
 .fb-mode-transition { position: fixed; z-index: 99999; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(2, 7, 4, .88); opacity: 0; pointer-events: none; transition: opacity .28s ease; backdrop-filter: blur(12px); }
 .fb-mode-transition.is-active { opacity: 1; pointer-events: auto; }
@@ -124,8 +125,16 @@ html[data-game-mode="football"] .football-over-panel:not([hidden]) { display: fl
 
 html[data-game-mode="football"] .certeira-status { color: #ffd28d; }
 html[data-game-mode="football"] .certeira-dice { display: none; }
-html[data-game-mode="football"] .certeira-result-card.player { border-color: rgba(255, 184, 46, .5); }
-html[data-game-mode="football"] .certeira-result-card.banker { border-color: rgba(54, 133, 255, .5); }
+html[data-game-mode="football"] .certeira-result-card.player {
+    --rc: #e8a42e; --rc-soft: #ffe3a1; --rc-dark: #b87912; --rc-rgb: 232, 164, 46;
+    --cz-c1: #e8a42e; --cz-c2: #ffe3a1;
+    border-color: rgba(255, 184, 46, .5);
+}
+html[data-game-mode="football"] .certeira-result-card.banker {
+    --rc: #2c79e4; --rc-soft: #9ccaff; --rc-dark: #1350af; --rc-rgb: 44, 121, 228;
+    --cz-c1: #2c79e4; --cz-c2: #9ccaff;
+    border-color: rgba(54, 133, 255, .5);
+}
 
 @keyframes fb-pulse { 50% { opacity: .55; transform: scale(.82); } }
 @keyframes fb-arrow { 50% { transform: translateX(4px); opacity: .65; } }

@@ -9,8 +9,6 @@
     const overLeader = document.querySelector("#footballOverLeader strong");
     const spreadValue = document.getElementById("footballSpread");
     const overStatus = document.getElementById("footballOverStatus");
-    const overButton = document.getElementById("footballOverButton");
-    const colorButton = document.getElementById("colorButton");
     const doublesPanel = document.querySelector(".doubles-panel");
     const footballBanner = document.getElementById("footballTestBanner");
     const iframe = document.getElementById("siteFrame");
@@ -96,18 +94,18 @@
         const bankerLabel = document.getElementById("bankerLabel");
         const statusBadge = document.querySelector(".certeira-status");
 
-        if (gameTitle) gameTitle.textContent = football ? "Análise Claude AI - Football Blitz" : "Análise Claude AI - Mega Sic Bac";
-        if (gameVersion) gameVersion.textContent = football ? "FOOTBALL BLITZ · MODO TESTE" : "MEGA SIC V2.0";
+        if (gameTitle) gameTitle.textContent = football ? "Claude IA - FOOTBALL BLITZ" : "Análise Claude AI - Mega Sic Bac";
+        if (gameVersion) gameVersion.textContent = football ? "FOOTBALL BLITZ" : "MEGA SIC V2.0";
         if (colorTitle) colorTitle.textContent = football
-            ? "Análise Claude AI — Mandante │ Empate │ Visitante"
+            ? "Claude IA - FOOTBALL BLITZ"
             : "Análise Claude AI — Cores │ Mega Sic Bac";
         if (playerLabel) playerLabel.textContent = football ? "MANDANTE" : "JOGADOR";
         if (bankerLabel) bankerLabel.textContent = football ? "VISITANTE" : "BANCA";
-        if (statusBadge) statusBadge.textContent = football ? "MODO TESTE" : "ONLINE";
+        if (statusBadge) statusBadge.textContent = football ? "DEMONSTRAÇÃO" : "ONLINE";
         if (footballBanner) footballBanner.hidden = !football;
         if (overPanel) overPanel.hidden = !football;
         if (doublesPanel) doublesPanel.hidden = football;
-        document.title = football ? "GO PLAY | Football Blitz — Modo Teste" : "GO PLAY | Análise Mega Sic Bac";
+        document.title = football ? "GO PLAY | Claude IA - FOOTBALL BLITZ" : "GO PLAY | Análise Mega Sic Bac";
 
         if (updateHistory) updateUrl(mode);
         resetOverView();
@@ -131,8 +129,8 @@
         }
 
         const previousMode = root.dataset.gameMode === "football" ? "football" : "mega";
-        const from = previousMode === "football" ? "FOOTBALL BLITZ · DEMO" : "MEGA SIC BAC";
-        const to = nextMode === "football" ? "FOOTBALL BLITZ · DEMO" : "MEGA SIC BAC";
+        const from = previousMode === "football" ? "FOOTBALL BLITZ" : "MEGA SIC BAC";
+        const to = nextMode === "football" ? "FOOTBALL BLITZ" : "MEGA SIC BAC";
         const title = transition.querySelector(".fb-mode-transition__title");
         const fromNode = transition.querySelector("[data-transition-from]");
         const toNode = transition.querySelector("[data-transition-to]");
@@ -142,7 +140,7 @@
         if (fromNode) fromNode.textContent = from;
         if (toNode) toNode.textContent = to;
         if (note) note.textContent = nextMode === "football"
-            ? "Modo demonstrativo. A API oficial não está conectada; o iframe atual será mantido aberto."
+            ? "Os percentuais são demonstrativos. A API oficial não está conectada; o iframe atual será mantido aberto."
             : "Voltando ao painel Mega Sic Bac. O iframe atual será mantido aberto.";
 
         transition.setAttribute("aria-hidden", "false");
@@ -173,10 +171,10 @@
             <small class="football-over-item__range"></small>`;
         card.querySelector(".football-over-item__name").textContent = market.label;
         card.querySelector(".football-over-item__value").textContent = `${value}%`;
-        card.querySelector(".football-over-item__range").textContent = `faixa de teste: ${market.min}–${market.max}%`;
+        card.querySelector(".football-over-item__range").textContent = `faixa: ${market.min}–${market.max}%`;
         const track = card.querySelector(".football-over-item__track");
         track.setAttribute("aria-valuenow", String(value));
-        track.setAttribute("aria-label", `${market.label}, estimativa simulada de ${value}%`);
+        track.setAttribute("aria-label", `${market.label}, percentual aleatório de demonstração: ${value}%`);
         card.querySelector(".football-over-item__fill").style.width = `${value}%`;
         return card;
     }
@@ -194,19 +192,11 @@
         const spread = randomInt(1, 5);
         if (spreadValue) spreadValue.textContent = `${leader} +${spread} ${spread === 1 ? "ponto" : "pontos"}`;
         overGrid.replaceChildren(...overMarkets.map(makeMarketCard));
-        if (overStatus) overStatus.textContent = "Faixas aleatórias de demonstração — aguarde integração com dados oficiais.";
+        if (overStatus) overStatus.textContent = "Percentuais gerados aleatoriamente; não representam odds nem probabilidades reais.";
     }
 
     modeButtons.forEach(button => {
         button.addEventListener("click", () => changeMode(button.dataset.gameMode));
-    });
-
-    overButton?.addEventListener("click", () => {
-        if (!colorButton || colorButton.disabled) {
-            if (overStatus) overStatus.textContent = "A análise ainda está indisponível; verifique a navegação ou o limite atual.";
-            return;
-        }
-        colorButton.click();
     });
 
     window.addEventListener("goplay:analysis-complete", event => {
