@@ -20,6 +20,8 @@ const CONFIG = {
 ========================================== */
 
 const $ = selector => document.querySelector(selector);
+const currentGameMode = () => document.documentElement.dataset.gameMode === "football" ? "football" : "mega";
+const isFootballBlitzMode = () => currentGameMode() === "football";
 
 const accessMessage = $("#accessMessage");
 const accessTitle = $("#accessTitle");
@@ -401,6 +403,8 @@ function resetAnalysisAfterDelay(level = null) {
             doublesAiResults.innerHTML = "";
         }
 
+        window.dispatchEvent(new CustomEvent("goplay:analysis-reset"));
+
     }, delay);
 }
 
@@ -569,20 +573,27 @@ const GALE_MODES = [
     { label: "G1",        min: 80, max: 90 },
     { label: "G2",        min: 88, max: 97 }
 ];
+const FOOTBALL_GALE_MODES = [
+    { label: "SEM GALE", min: 55, max: 63 },
+    { label: "G1",        min: 80, max: 90 },
+    { label: "G2",        min: 88, max: 95 }
+];
 
 // Modo da análise atual (usado também para atualizar o painel "ANÁLISE COM ...").
 let currentGaleMode = GALE_MODES[1];
 
 function generateDemoPercentages() {
     // Sorteia o modo de gale desta análise
-    currentGaleMode = GALE_MODES[randomInt(0, GALE_MODES.length - 1)];
+    const availableModes = isFootballBlitzMode() ? FOOTBALL_GALE_MODES : GALE_MODES;
+    currentGaleMode = availableModes[randomInt(0, availableModes.length - 1)];
 
     // Sorteia qual entre JOGADOR e BANCA será a vencedora
     const vencedora = randomInt(0, 1) === 0 ? "player" : "banker";
     const perdedora = vencedora === "player" ? "banker" : "player";
 
     // Empate: sempre entre 0 e o máximo permitido (3)
-    const tie = randomInt(0, CONFIG.tieMax);
+    const tieMax = isFootballBlitzMode() ? 2 : CONFIG.tieMax;
+    const tie = randomInt(0, tieMax);
 
     // Vencedora: dentro da faixa do modo, deixando pelo menos 1 para a perdedora
     const maxVencedora = Math.min(currentGaleMode.max, 100 - tie - 1);
@@ -612,11 +623,17 @@ function animateNumber(element, target) {
 }
 
 function showColorSummary(values) {
-    const options = [
-        { name: "JOGADOR", value: Number(values.player), className: "player", fill: "#playerFill" },
-        { name: "EMPATE",  value: Number(values.tie),    className: "tie",    fill: "#tieFill"    },
-        { name: "BANCA",   value: Number(values.banker), className: "banker", fill: "#bankerFill" }
-    ];
+    const options = isFootballBlitzMode()
+        ? [
+            { name: "MANDANTE", value: Number(values.player), className: "player", fill: "#playerFill" },
+            { name: "EMPATE", value: Number(values.tie), className: "tie", fill: "#tieFill" },
+            { name: "VISITANTE", value: Number(values.banker), className: "banker", fill: "#bankerFill" }
+        ]
+        : [
+            { name: "JOGADOR", value: Number(values.player), className: "player", fill: "#playerFill" },
+            { name: "EMPATE", value: Number(values.tie), className: "tie", fill: "#tieFill" },
+            { name: "BANCA", value: Number(values.banker), className: "banker", fill: "#bankerFill" }
+        ];
 
     const highest = Math.max(...options.map(o => o.value));
     const winners = options.filter(o => o.value === highest);
@@ -632,7 +649,7 @@ function showColorSummary(values) {
         let pct = Math.max(0, Math.min(100, option.value));
 
         if (option.className === "tie") {
-            const maxTie = CONFIG.tieMax || 3;
+            const maxTie = (isFootballBlitzMode() ? 2 : CONFIG.tieMax) || 3;
             pct = maxTie > 0
                 ? Math.max(0, Math.min(100, (option.value / maxTie) * 100))
                 : 0;
@@ -682,6 +699,9 @@ function showColorSummary(values) {
     applyMultiplier(ANALYSIS_META.multiplierLabel);
 
     colorSummary?.classList.remove("hidden");
+    window.dispatchEvent(new CustomEvent("goplay:analysis-complete", {
+        detail: { ...values, level: currentGaleMode.label, mode: currentGameMode() }
+    }));
 }
 
 /* ==========================================

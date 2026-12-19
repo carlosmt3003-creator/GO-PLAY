@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#07110d">
   <title>Escolha seu jogo | GoPlay</title>
-  <link rel="stylesheet" href="jogos.css?v=2026121931">
+  <link rel="stylesheet" href="jogos.css?v=2026121932">
 </head>
 <body>
   <main class="page-shell">
@@ -42,11 +42,10 @@
         </div>
       </a>
 
-      <article class="game-card game-card--soon" aria-labelledby="footballTitle" aria-describedby="footballStatus">
+      <a class="game-card game-card--available game-card--test" href="painel.html?game=football" aria-label="Abrir Football Blitz em modo de teste">
         <div class="cover-wrap">
           <img class="cover-image" src="img/game-covers/football-blitz-top-card.jpg" alt="Arte oficial do Football Blitz Top Card" loading="lazy">
-          <span class="availability availability--soon">EM BREVE</span>
-          <span class="cover-lock" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></span>
+          <span class="availability availability--test">MODO TESTE</span>
         </div>
         <div class="card-content">
           <div class="card-heading">
@@ -54,12 +53,12 @@
               <p class="card-kicker">LIVE CASINO · ESPORTES</p>
               <h2 id="footballTitle">FOOTBALL BLITZ</h2>
             </div>
-            <span class="soon-icon" aria-hidden="true">⌛</span>
+            <span class="arrow-icon" aria-hidden="true">↗</span>
           </div>
-          <p class="card-description" id="footballStatus">Estamos preparando este jogo. Ele ainda não está disponível.</p>
-          <span class="card-cta card-cta--disabled" aria-disabled="true">Em breve</span>
+          <p class="card-description">Teste as análises de Mandante, Empate, Visitante e os mercados Over.</p>
+          <span class="card-cta">Entrar no modo de teste <span aria-hidden="true">→</span></span>
         </div>
-      </article>
+      </a>
     </section>
 
     <footer class="page-footer">GO<span>PLAY</span> <span class="footer-separator">·</span> ESCOLHA SUA EXPERIÊNCIA</footer>

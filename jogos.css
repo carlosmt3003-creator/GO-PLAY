@@ -53,7 +53,10 @@ h1, h2, p { margin-top: 0; }
 .game-card--available:hover .cover-image { transform: scale(1.035); }
 .availability { position: absolute; z-index: 1; top: 15px; left: 15px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid rgba(66,229,140,.26); border-radius: 999px; background: rgba(5,17,10,.84); color: #aff7cb; font-size: 10px; font-weight: 800; letter-spacing: .09em; backdrop-filter: blur(10px); }
 .availability--soon { border-color: rgba(255,255,255,.16); background: rgba(13,17,15,.86); color: #e0e4e1; }
+.availability--test { border-color: rgba(255,178,77,.42); background: rgba(35,24,10,.9); color: #ffd28d; }
 .game-card--soon .cover-image { filter: saturate(.78) brightness(.75); }
+.game-card--test { border-color: rgba(255,178,77,.36); }
+.game-card--test:hover, .game-card--test:focus-visible { border-color: rgba(255,178,77,.78); box-shadow: 0 22px 55px rgba(0,0,0,.3), 0 0 26px rgba(255,178,77,.12); }
 .cover-lock { position: absolute; z-index: 1; right: 16px; bottom: 14px; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; background: rgba(9,16,12,.72); color: #eef2ef; backdrop-filter: blur(8px); }
 .cover-lock svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .card-content { display: flex; flex: 1; flex-direction: column; padding: 20px 22px 22px; }

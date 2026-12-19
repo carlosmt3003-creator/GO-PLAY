@@ -232,7 +232,13 @@
             return;
         }
 
-        const isPlayer = Math.random() < 0.5;
+        const footballMode = document.documentElement.dataset.gameMode === "football";
+        const predictedLeader = window.GOPlayFootball?.leader;
+        const isPlayer = footballMode && predictedLeader === "MANDANTE"
+            ? true
+            : footballMode && predictedLeader === "VISITANTE"
+                ? false
+                : Math.random() < 0.5;
         const selectedCard = isPlayer ? playerCard : bankerCard;
         const otherCard = isPlayer ? bankerCard : playerCard;
 
@@ -241,8 +247,12 @@
 
         const label = selectedCard.querySelector(".certeira-result-copy strong");
         if (label) {
-            label.textContent = isPlayer ? "PLAYER" : "BANKER";
+            label.textContent = footballMode
+                ? (isPlayer ? "MANDANTE" : "VISITANTE")
+                : (isPlayer ? "PLAYER" : "BANKER");
         }
+        const kicker = selectedCard.querySelector(".certeira-result-kicker");
+        if (kicker && footballMode) kicker.textContent = "PALPITE SIMULADO";
 
         demoResult.hidden = false;
         demoResult.classList.remove("certeira-result-show");

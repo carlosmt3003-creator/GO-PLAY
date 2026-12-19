@@ -27,6 +27,10 @@
     <meta name="mobile-web-app-capable" content="yes">
 
     <title>GO PLAY | Análise Mega Sic Bac</title>
+    <script>
+        document.documentElement.dataset.gameMode =
+            new URLSearchParams(window.location.search).get("game") === "football" ? "football" : "mega";
+    </script>
 
     <meta name="application-name" content="GO PLAY">
     <meta name="apple-mobile-web-app-title" content="GO PLAY">
@@ -45,6 +49,7 @@
 
     <link rel="stylesheet" href="style.css?v=16">
     <link rel="stylesheet" href="game-selector.css?v=1">
+    <link rel="stylesheet" href="football-blitz.css?v=2026121932">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="update-manager.css">
     <link rel="stylesheet" href="goplay-intro.css?v=1">
@@ -155,17 +160,17 @@
             </div>
 
             <div class="brand">
-                <h1>Análise Claude AI - Mega Sic Bac</h1>
-                <span>MEGA SIC V2.0</span>
+                <h1 id="gamePanelTitle">Análise Claude AI - Mega Sic Bac</h1>
+                <span id="gamePanelVersion">MEGA SIC V2.0</span>
             </div>
 
             <nav class="game-selector" aria-label="Selecionar jogo">
-                <button type="button" class="game-selector__option game-selector__option--active" aria-current="page">
+                <button type="button" class="game-selector__option game-selector__option--active" data-game-mode="mega" aria-current="page">
                     Mega Sic Bac
                 </button>
-                <button type="button" class="game-selector__option game-selector__option--locked" disabled aria-label="Futebol Studio — Em breve, indisponível">
-                    <span>Futebol Studio</span>
-                    <span class="game-selector__soon">Em breve</span>
+                <button type="button" class="game-selector__option" data-game-mode="football" aria-label="Abrir Football Blitz em modo de teste">
+                    <span>FOOTBALL BLITZ</span>
+                    <span class="game-selector__soon">Teste</span>
                 </button>
             </nav>
 
@@ -180,6 +185,14 @@
             </button>
 
         </header>
+
+        <aside class="football-test-banner" id="footballTestBanner" hidden role="note" aria-live="polite">
+            <span class="football-test-banner__pulse" aria-hidden="true"></span>
+            <div>
+                <strong>MODO DE TESTE · DADOS SIMULADOS</strong>
+                <p>As porcentagens e o palpite são demonstrações aleatórias, não previsões nem probabilidades reais. A API oficial e a IA remota ainda não estão conectadas; a Análise Certeira mantém o fluxo demonstrativo atual.</p>
+            </div>
+        </aside>
 
         <div id="accessMessage" class="access-message">
             <span class="access-icon">ⓘ</span>
@@ -265,13 +278,12 @@
             <!-- PAINEL DE CORES -->
             <section class="panel color-panel">
 
-    <div class="panel-heading section-header">
-        <div>
-            <h2>
-              
-                <img src="img/claude.png" alt="">
-                Análise Claude AI — Cores │ Mega Sic Bac
-                <span class="novidade-badge">VERSÃO APRIMORADA</span>
+                <div class="panel-heading section-header">
+                    <div>
+                        <h2>
+                            <img src="img/claude.png" alt="">
+                            <span id="colorPanelTitleText">Análise Claude AI — Cores │ Mega Sic Bac</span>
+                            <span class="novidade-badge">VERSÃO APRIMORADA</span>
             </h2>
 
             <span class="subheading">Fable 5.2</span>
@@ -325,7 +337,7 @@
                                 --<small>%</small>
                             </strong>
 
-                            <span>JOGADOR</span>
+                            <span id="playerLabel">JOGADOR</span>
                         </div>
                     </div>
 
@@ -357,7 +369,7 @@
                                 --<small>%</small>
                             </strong>
 
-                            <span>BANCA</span>
+                            <span id="bankerLabel">BANCA</span>
                         </div>
                     </div>
 
@@ -689,6 +701,32 @@
                     </div>
                 </div>
 
+            </section>
+
+            <section class="panel football-over-panel" id="footballOverPanel" aria-labelledby="footballOverTitle" hidden>
+                <div class="panel-heading section-header">
+                    <div>
+                        <h2 id="footballOverTitle">OVER · DIFERENÇA ENTRE CARTAS</h2>
+                        <span class="subheading">MERCADOS DO FOOTBALL BLITZ · MODO TESTE</span>
+                    </div>
+                </div>
+                <p class="football-over-note">Faixas informadas: Over 1.5 (50–66%), 3.5 (35–45%) e 5.5 (30–40%). Para 7.5, 9.5 e 10.5, usei faixas descendentes provisórias. Não são odds nem probabilidades calculadas.</p>
+                <div class="football-over-leader" id="footballOverLeader" aria-live="polite">
+                    <span>LADO COM MAIOR PERCENTUAL</span>
+                    <strong>Aguardando análise</strong>
+                </div>
+                <div class="football-spread">
+                    <span>DIFERENÇA ENTRE AS CARTAS · SIMULADA</span>
+                    <strong id="footballSpread">—</strong>
+                </div>
+                <div class="football-over-grid" id="footballOverGrid" aria-live="polite">
+                    <p class="football-over-empty">Gere uma análise para ver as seis faixas Over.</p>
+                </div>
+                <p class="football-over-status" id="footballOverStatus" role="status" aria-live="polite"></p>
+                <button class="main-button football-over-button" id="footballOverButton" type="button">
+                    <span>ϟ</span>
+                    GERAR ANÁLISE DE OVER
+                </button>
             </section>
 
         </div>
@@ -1059,7 +1097,8 @@
 <script src="scanner-sound.js"></script>
 <script src="limites.js?v=5"></script>
 <script src="login-diario.js?v=3"></script>
-<script src="script.js"></script>
+<script src="script.js?v=2026121932"></script>
+<script src="football-blitz.js?v=2026121932"></script>
 <script src="certeira.js?v=26"></script>
 
 <script type="module">
