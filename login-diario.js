@@ -5,6 +5,10 @@
     const api = window.GOPlayLimits;
     const card = $("dailyLoginCard");
     const claimButton = $("dailyLoginClaim");
+    const quickArea = $("dailyLoginQuick");
+    const quickButton = $("dailyLoginQuickClaim");
+    const quickRank = $("dailyLoginQuickRank");
+    const countdown = $("dailyLoginCountdown");
     const message = $("dailyLoginMessage");
     if (!api || !claimButton || !message) return;
 
@@ -15,6 +19,8 @@
     ];
     const weekDays = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
     const storageKey = "goplay_limits_v1";
+    let renderedUsername = null;
+    let renderedClaimedToday = null;
 
     function currentUser() {
         try {
@@ -28,6 +34,21 @@
     function dayKey(date) {
         const pad = value => String(value).padStart(2, "0");
         return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function nextMidnight() {
+        const date = new Date();
+        date.setHours(24, 0, 0, 0);
+        return date.getTime();
+    }
+
+    function formatCountdown(milliseconds) {
+        const total = Math.max(0, Math.ceil(milliseconds / 1000));
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        const seconds = total % 60;
+        const pad = value => String(value).padStart(2, "0");
+        return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
     }
 
     function rankName(level) {
@@ -69,6 +90,8 @@
     function render(notice = "") {
         const username = currentUser();
         const status = api.obterLoginDiario(username);
+        const isLoggedIn = Boolean(username);
+        const claimedToday = Boolean(isLoggedIn && status.claimedToday);
         const total = Math.max(0, Number(status.totalLogins) || 0);
         const level = total === 0 ? 1 : Math.min(100, total);
         const progress = Math.min(100, total);
@@ -91,35 +114,66 @@
         if (nextRank) nextRank.textContent = level < 100 ? `Próxima patente: ${rankName(level + 1)}` : "Patente máxima alcançada";
         if (progressFill) progressFill.style.width = `${progress}%`;
         if (progressBar) progressBar.setAttribute("aria-valuenow", String(progress));
-        renderWeek(status.claimDates);
 
-        if (card) card.hidden = Boolean(username && status.claimedToday);
-        claimButton.disabled = !username || status.claimedToday;
-        claimButton.textContent = status.claimedToday ? "LOGIN PEGADO HOJE" : "PEGAR LOGIN · +10 ENTRADAS";
-        message.dataset.state = notice ? "notice" : status.claimedToday ? "claimed" : "ready";
-        message.textContent = notice || (!username
+        // A caixa grande só aparece quando não há sessão; no painel logado fica o controle compacto.
+        if (card) card.hidden = isLoggedIn;
+        if (quickArea) quickArea.hidden = !isLoggedIn;
+        if (quickRank) quickRank.textContent = `NÍVEL ${level} · ${rank}`;
+        if (quickButton) {
+            quickButton.hidden = !isLoggedIn || claimedToday;
+            quickButton.disabled = !isLoggedIn;
+        }
+        if (countdown) {
+            countdown.hidden = !claimedToday;
+            countdown.textContent = claimedToday ? `Próximo login em ${formatCountdown(nextMidnight() - Date.now())}` : "";
+        }
+
+        if (!isLoggedIn) renderWeek(status.claimDates);
+        claimButton.disabled = !isLoggedIn || claimedToday;
+        claimButton.textContent = claimedToday ? "LOGIN PEGADO HOJE" : "PEGAR LOGIN · +10 ENTRADAS";
+        message.dataset.state = notice ? "notice" : claimedToday ? "claimed" : "ready";
+        message.textContent = notice || (!isLoggedIn
             ? "Entre na sua conta para registrar e salvar seu progresso neste aparelho."
-            : status.claimedToday
+            : claimedToday
                 ? "Resgate concluído. Seu próximo login diário poderá ser pego amanhã."
                 : "Seu login diário está disponível. As entradas não usadas ficam salvas no seu saldo.");
+
+        renderedUsername = username;
+        renderedClaimedToday = claimedToday;
     }
 
-    claimButton.addEventListener("click", () => {
+    function claim() {
         const username = currentUser();
         if (!username) {
             render("Entre na sua conta antes de pegar o login diário.");
             return;
         }
+        if (quickButton) quickButton.disabled = true;
         claimButton.disabled = true;
-        claimButton.textContent = "RESGATANDO...";
         const result = api.resgatarLoginDiario(username);
         render(result.message || "");
-    });
+    }
+
+    function updateCountdown() {
+        const username = currentUser();
+        const status = api.obterLoginDiario(username);
+        const claimedToday = Boolean(username && status.claimedToday);
+        if (username !== renderedUsername || claimedToday !== renderedClaimedToday) {
+            render();
+            return;
+        }
+        if (claimedToday && countdown) {
+            countdown.textContent = `Próximo login em ${formatCountdown(nextMidnight() - Date.now())}`;
+        }
+    }
+
+    claimButton.addEventListener("click", claim);
+    quickButton?.addEventListener("click", claim);
 
     window.addEventListener("storage", event => {
-        if (event.key === storageKey || event.key === "goplay_session") render();
+        if (event.key === storageKey || event.key === `${storageKey}_teste` || event.key === "goplay_session") render();
     });
 
     render();
-    window.setInterval(render, 30_000);
+    window.setInterval(updateCountdown, 1000);
 })();

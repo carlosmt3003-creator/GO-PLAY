@@ -656,3 +656,77 @@ body.limit-open {
     .daily-login-track > span,
     .daily-login-claim { transition: none; }
 }
+
+
+/* ---------- Controle compacto do login diário ---------- */
+.daily-login-card[hidden],
+.daily-login-quick[hidden],
+.daily-login-quick-claim[hidden],
+.daily-login-countdown[hidden] {
+    display: none !important;
+}
+
+.daily-login-quick {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    gap: 8px 12px;
+    min-width: 0;
+    margin-top: 7px;
+}
+
+.daily-login-quick-rank {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    white-space: nowrap;
+}
+
+.daily-login-quick-claim {
+    min-height: 34px;
+    padding: 0 12px;
+    background: linear-gradient(135deg, #53e89b, #25bc78);
+    border: 0;
+    border-radius: 10px;
+    color: #04160d;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .04em;
+    cursor: pointer;
+    transition: filter .18s ease, transform .18s ease;
+}
+
+.daily-login-quick-claim:not(:disabled):hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+}
+
+.daily-login-quick-claim:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.daily-login-countdown {
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.daily-login-quick-claim:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+    .daily-login-quick { justify-content: space-between; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .daily-login-quick-claim { transition: none; }
+}

@@ -714,7 +714,7 @@
         const dailyProfile = getDailyProfile();
         if (dailyProfile.lastClaimDate !== dayKey()) {
             title.textContent = "Seu login diário está disponível";
-            text.textContent = `Resgate o login diário no card acima para receber +${CFG.dailyLoginReward} entradas.`;
+            text.textContent = `Use o botão compacto na barra de saldo acima para receber +${CFG.dailyLoginReward} entradas.`;
             clock.hidden = true;
             progress.textContent = `${CFG.dailyLoginReward} entradas aguardando resgate`;
             return;

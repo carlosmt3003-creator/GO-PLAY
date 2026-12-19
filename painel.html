@@ -44,7 +44,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="limites.css?v=3">
+    <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="update-manager.css">
 
     <link rel="icon" href="dados.png" type="image/png">
@@ -171,6 +171,11 @@
                 <strong class="limit-bar-count" id="limitCount">0</strong>
                 <span class="limit-bar-label" id="limitLabel">entradas disponíveis</span>
                 <span class="limit-bar-bonus" id="limitBonus" hidden></span>
+                <div class="daily-login-quick" id="dailyLoginQuick" hidden>
+                    <span class="daily-login-quick-rank" id="dailyLoginQuickRank"></span>
+                    <button type="button" class="daily-login-quick-claim" id="dailyLoginQuickClaim" hidden>PEGAR LOGIN · +10</button>
+                    <span class="daily-login-countdown" id="dailyLoginCountdown" role="timer" aria-label="Tempo até o próximo login diário" hidden></span>
+                </div>
             </div>
 
             <div class="limit-bar-side">
@@ -183,7 +188,7 @@
             </div>
         </div>
 
-        <section class="daily-login-card" id="dailyLoginCard" aria-labelledby="dailyLoginTitle">
+        <section class="daily-login-card" id="dailyLoginCard" aria-labelledby="dailyLoginTitle" hidden>
             <div class="daily-login-head">
                 <div class="daily-login-intro">
                     <span class="daily-login-eyebrow">RECOMPENSA DIÁRIA · +10 ENTRADAS</span>
@@ -1027,8 +1032,8 @@
 <!-- FIM AVISO DE LIMITE -->
 
 <script src="scanner-sound.js"></script>
-<script src="limites.js?v=4"></script>
-<script src="login-diario.js?v=2"></script>
+<script src="limites.js?v=5"></script>
+<script src="login-diario.js?v=3"></script>
 <script src="script.js"></script>
 <script src="certeira.js"></script>
 
