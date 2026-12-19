@@ -527,8 +527,14 @@ window.GOPlay.setAnalysisMeta = function (meta = {}) {
 
     const levelEl = document.getElementById("caAnalysisLevel");
     const protEl  = document.getElementById("caProtectionText");
-    if (levelEl) levelEl.textContent = ANALYSIS_META.level;
-    if (protEl)  protEl.textContent  = ANALYSIS_META.protection;
+    if (levelEl) {
+        levelEl.textContent = ANALYSIS_META.level;
+        levelEl.classList.remove("ca-g1", "ca-g2", "ca-no-gale");
+        if (ANALYSIS_META.level === "G1") levelEl.classList.add("ca-g1");
+        else if (ANALYSIS_META.level === "G2") levelEl.classList.add("ca-g2");
+        else if (ANALYSIS_META.level === "SEM GALE") levelEl.classList.add("ca-no-gale");
+    }
+    if (protEl) protEl.textContent = ANALYSIS_META.protection;
 
     if (ANALYSIS_META.multiplierLabel) {
         applyMultiplier(ANALYSIS_META.multiplierLabel);
