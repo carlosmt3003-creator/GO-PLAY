@@ -1,0 +1,136 @@
+/* GO PLAY — abertura do app; estilos isolados para não afetar o painel. */
+.goplay-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #000;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.goplay-intro.is-exiting {
+    animation: goplay-intro-exit 260ms ease-in forwards;
+}
+
+.goplay-intro__stage {
+    position: relative;
+    width: min(82vw, 640px);
+    aspect-ratio: 1000 / 580;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.goplay-intro__art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.goplay-intro__piece {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    will-change: transform, opacity;
+}
+
+.goplay-intro.is-playing .goplay-intro__g {
+    animation: goplay-letter-g 820ms cubic-bezier(.16, 1, .3, 1) 140ms both;
+}
+
+.goplay-intro.is-playing .goplay-intro__o {
+    animation: goplay-letter-o 820ms cubic-bezier(.16, 1, .3, 1) 260ms both;
+}
+
+.goplay-intro.is-playing .goplay-intro__play {
+    animation: goplay-play-mark 580ms cubic-bezier(.16, 1, .3, 1) 720ms both;
+}
+
+.goplay-intro.is-playing .goplay-intro__p {
+    animation: goplay-letter-bottom 560ms cubic-bezier(.16, 1, .3, 1) 1.06s both;
+}
+
+.goplay-intro.is-playing .goplay-intro__l {
+    animation: goplay-letter-bottom 560ms cubic-bezier(.16, 1, .3, 1) 1.20s both;
+}
+
+.goplay-intro.is-playing .goplay-intro__a {
+    animation: goplay-letter-bottom 560ms cubic-bezier(.16, 1, .3, 1) 1.34s both;
+}
+
+.goplay-intro.is-playing .goplay-intro__y {
+    animation: goplay-letter-bottom 560ms cubic-bezier(.16, 1, .3, 1) 1.48s both;
+}
+
+.goplay-intro__shine {
+    position: absolute;
+    z-index: 2;
+    top: -8%;
+    bottom: -8%;
+    left: -42%;
+    width: 34%;
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg,
+        transparent 4%,
+        rgba(35, 255, 150, .025) 26%,
+        rgba(80, 255, 170, .19) 46%,
+        rgba(222, 255, 235, .34) 50%,
+        rgba(35, 255, 150, .16) 55%,
+        transparent 84%);
+    filter: drop-shadow(0 0 12px rgba(30, 255, 145, .28));
+    transform: skewX(-13deg);
+    animation: none;
+}
+
+.goplay-intro.is-playing .goplay-intro__shine {
+    animation: goplay-logo-shine 500ms cubic-bezier(.4, 0, .2, 1) 2.08s forwards;
+}
+
+@keyframes goplay-letter-g {
+    0% { opacity: 0; transform: translate(-34px, 13px) rotate(-2deg) scale(.96); }
+    72% { opacity: 1; transform: translate(3px, -1px) rotate(.15deg) scale(1.012); }
+    100% { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+}
+
+@keyframes goplay-letter-o {
+    0% { opacity: 0; transform: translate(34px, -12px) rotate(2deg) scale(.96); }
+    72% { opacity: 1; transform: translate(-3px, 1px) rotate(-.15deg) scale(1.012); }
+    100% { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+}
+
+@keyframes goplay-play-mark {
+    0% { opacity: 0; transform: scale(.68) rotate(-9deg); }
+    72% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes goplay-letter-bottom {
+    0% { opacity: 0; transform: translateY(22px) scale(.94); }
+    72% { opacity: 1; transform: translateY(-2px) scale(1.012); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes goplay-logo-shine {
+    0% { opacity: 0; left: -42%; }
+    12% { opacity: .9; }
+    86% { opacity: .82; }
+    100% { opacity: 0; left: 112%; }
+}
+
+@keyframes goplay-intro-exit {
+    to { opacity: 0; visibility: hidden; }
+}
+
+@media (max-width: 600px) {
+    .goplay-intro__stage { width: min(94vw, 540px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .goplay-intro { display: none !important; animation: none !important; opacity: 0; visibility: hidden; }
+    .goplay-intro__piece, .goplay-intro__shine { animation: none !important; }
+}
