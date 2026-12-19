@@ -36,7 +36,7 @@
         },
         {
             ai: "claude",
-            name: "Claude",
+            name: "Claude Opus 5.5",
             message: "Comparando resultados e critérios da análise."
         },
         {
