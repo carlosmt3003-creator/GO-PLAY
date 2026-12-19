@@ -106,6 +106,7 @@ input {
 }
 
 .brand {
+    flex: 1 1 auto;
     min-width: 0;
 }
 
@@ -124,11 +125,6 @@ input {
     letter-spacing: 2px;
 }
 
-.sparkle {
-    margin-left: auto;
-    color: var(--gold);
-    font-size: 30px;
-}
 
 
 /* =====================================================
@@ -225,6 +221,12 @@ input {
     margin-left: auto;
     color: var(--gold);
     font-size: 30px;
+}
+
+.doubles-panel .panel-status {
+    flex: 0 0 auto;
+    font-size: 30px;
+    line-height: 1;
 }
 
 .subheading {
@@ -2840,10 +2842,6 @@ body.qia-open .qia-launcher {
         font-size: 10px;
     }
 
-    .sparkle {
-        font-size: 22px;
-    }
-
     .access-message {
         gap: 10px;
         padding: 13px;
@@ -3520,9 +3518,6 @@ input:focus-visible {
         min-height: 48px;
     }
 
-    .sparkle {
-        margin-left: auto;
-    }
 }/* =====================================================
    INSTALAÇÃO DO APP — BOTÃO E BARRA DE CARREGAMENTO
 ===================================================== */
