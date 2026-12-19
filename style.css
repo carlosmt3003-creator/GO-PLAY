@@ -2489,18 +2489,22 @@ body.qia-open .qia-launcher {
 
 .qia-projection-chart {
     width: 100%;
-    min-height: 210px;
+    min-height: 280px;
     margin: 8px 0 16px;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
     border: 1px solid #1f3027;
     border-radius: 12px;
     background: linear-gradient(180deg, #0b1710, #080d0a);
+    scrollbar-color: #236b4b #0b110d;
+    scrollbar-width: thin;
 }
 
 .qia-projection-chart svg {
     display: block;
     width: 100%;
-    height: 210px;
+    min-width: 720px;
+    height: 280px;
 }
 
 .qia-projection-table-wrap {

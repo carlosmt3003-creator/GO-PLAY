@@ -2270,7 +2270,7 @@ console.log("MEGA SIC - Interface inicializada.");
         for (let day = 1; day <= days; day++) {
             const projected = day === days ? goal : initial * Math.pow(1 + dailyRate, day);
             const date = new Date(`${start}T12:00:00`);
-            date.setDate(date.getDate() + day - 1);
+            date.setDate(date.getDate() + day);
             rows.push({
                 day,
                 date: dateToISO(date),
@@ -2283,6 +2283,70 @@ console.log("MEGA SIC - Interface inicializada.");
             previous = projected;
         }
         return { dailyRate, rows };
+    }
+
+    function renderProjectionChart(chart, initial, rows, startDate, days) {
+        const series = [
+            { day: 0, date: startDate, value: initial },
+            ...rows.map(row => ({ day: row.day, date: row.date, value: row.closing }))
+        ];
+        const width = 980;
+        const height = 310;
+        const padLeft = 146;
+        const padRight = 28;
+        const padTop = 24;
+        const padBottom = 52;
+        const plotBottom = height - padBottom;
+        const values = series.map(point => point.value);
+        const dataMin = Math.min(...values);
+        const dataMax = Math.max(...values);
+        const dataSpan = dataMax - dataMin;
+        const verticalPadding = dataSpan > 0
+            ? dataSpan * 0.1
+            : Math.max(Math.abs(dataMax) * 0.08, 1);
+        const minValue = Math.max(0, dataMin - verticalPadding);
+        const maxValue = dataMax + verticalPadding;
+        const range = maxValue - minValue || 1;
+        const plotHeight = plotBottom - padTop;
+        const x = index => padLeft + index * (width - padLeft - padRight) / Math.max(1, series.length - 1);
+        const y = value => plotBottom - ((value - minValue) / range) * plotHeight;
+        const coordinates = series.map((point, index) => ({ x: x(index), y: y(point.value) }));
+        const linePoints = coordinates.map(point => `${point.x},${point.y}`).join(" ");
+        const areaPoints = `${padLeft},${plotBottom} ${linePoints} ${width - padRight},${plotBottom}`;
+        const tickCount = 5;
+        const grid = Array.from({ length: tickCount }, (_, index) => {
+            const value = maxValue - (range * index / (tickCount - 1));
+            const tickY = y(value);
+            return `
+                <line x1="${padLeft}" y1="${tickY}" x2="${width - padRight}" y2="${tickY}" stroke="#29362d" stroke-width="1" stroke-dasharray="4 5"/>
+                <text x="${padLeft - 12}" y="${tickY + 4}" text-anchor="end" fill="#a5b4aa" font-size="12">${escapeHTML(money(value))}</text>
+            `;
+        }).join("");
+        const markerStep = days <= 90 ? 1 : Math.ceil(days / 72);
+        const markers = series.map((point, index) => {
+            if (index !== series.length - 1 && index % markerStep !== 0) return "";
+            const radius = days > 90 ? 2.8 : days > 45 ? 2.5 : 3.5;
+            return `<circle cx="${coordinates[index].x}" cy="${coordinates[index].y}" r="${radius}" fill="#13c985" stroke="#07120c" stroke-width="1.5"><title>Dia ${point.day} · ${escapeHTML(formatDate(point.date))} · ${escapeHTML(money(point.value))}</title></circle>`;
+        }).join("");
+        const lastPoint = series[series.length - 1];
+
+        chart.innerHTML = `
+            <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Projeção composta: saldo inicial de ${escapeHTML(money(initial))} no Dia 0 até ${escapeHTML(money(lastPoint.value))} no Dia ${days}">
+                <defs>
+                    <linearGradient id="qiaProjectionFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#13c985" stop-opacity="0.38"/>
+                        <stop offset="100%" stop-color="#13c985" stop-opacity="0.02"/>
+                    </linearGradient>
+                </defs>
+                ${grid}
+                <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${plotBottom}" stroke="#3a4a40" stroke-width="1"/>
+                <polygon points="${areaPoints}" fill="url(#qiaProjectionFill)"/>
+                <polyline points="${linePoints}" fill="none" stroke="#13c985" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                ${markers}
+                <text x="${padLeft}" y="${height - 16}" fill="#a5b4aa" font-size="12">Dia 0 · ${escapeHTML(formatDate(startDate))}</text>
+                <text x="${width - padRight}" y="${height - 16}" text-anchor="end" fill="#a5b4aa" font-size="12">Dia ${days} · ${escapeHTML(formatDate(lastPoint.date))}</text>
+            </svg>
+        `;
     }
 
     function renderProjection() {
@@ -2303,7 +2367,8 @@ console.log("MEGA SIC - Interface inicializada.");
             return;
         }
 
-        const result = projectionRows(initial, goal, days, state.startDate || today(), stopWinPct, stopLossPct);
+        const startDate = state.startDate || today();
+        const result = projectionRows(initial, goal, days, startDate, stopWinPct, stopLossPct);
         const { dailyRate, rows } = result;
         note.textContent = `Para passar de ${money(initial)} a ${money(goal)} em ${days} dias, o crescimento composto equivalente é ${ (dailyRate * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }% ao dia.`;
         tbody.innerHTML = rows.map(row => `
@@ -2317,18 +2382,7 @@ console.log("MEGA SIC - Interface inicializada.");
                 <td class="qia-negative">− ${money(row.stopLoss)} (${stopLossPct.toLocaleString("pt-BR")}%)</td>
             </tr>`).join("");
 
-        const width = 900, height = 230, pad = 28;
-        const values = [initial, ...rows.map(row => row.closing)];
-        const max = Math.max(...values, initial) || 1;
-        const min = Math.min(...values, 0);
-        const range = max - min || 1;
-        const x = index => pad + index * (width - pad * 2) / Math.max(1, values.length - 1);
-        const y = value => height - 30 - ((value - min) / range) * (height - 55);
-        const points = values.map((value, index) => `${x(index)},${y(value)}`).join(" ");
-        const markers = days <= 90
-            ? values.map((value, index) => `<circle cx="${x(index)}" cy="${y(value)}" r="${days > 45 ? 2.3 : 3.5}" fill="#13c985"><title>${index === 0 ? "Saldo inicial" : `Dia ${index}`}: ${escapeHTML(money(value))}</title></circle>`).join("")
-            : "";
-        chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Projeção composta do saldo ao longo de ${days} dias"><line x1="${pad}" y1="${height - 30}" x2="${width - pad}" y2="${height - 30}" stroke="#29362d"/><polyline points="${points}" fill="none" stroke="#13c985" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${markers}<text x="${pad}" y="${height - 8}" fill="#84918a" font-size="12">Dia 0 · ${escapeHTML(money(initial))}</text><text x="${width - pad}" y="${height - 8}" text-anchor="end" fill="#84918a" font-size="12">Dia ${days} · ${escapeHTML(money(goal))}</text></svg>`;
+        renderProjectionChart(chart, initial, rows, startDate, days);
     }
 
     function render() {
