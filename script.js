@@ -657,9 +657,9 @@ function showColorSummary(values) {
 
     if (description) description.textContent = "";
 
-    if (ANALYSIS_META.multiplierLabel == null) {
-        applyMultiplier(highest);
-    }
+    // A chance do multiplicador é sorteada independentemente das cores.
+    ANALYSIS_META.multiplierLabel = ["BAIXA", "MÉDIA", "ALTA"][randomInt(0, 2)];
+    applyMultiplier(ANALYSIS_META.multiplierLabel);
 
     colorSummary?.classList.remove("hidden");
 }
