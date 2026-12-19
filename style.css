@@ -2474,6 +2474,68 @@ body.qia-open .qia-launcher {
     overflow-x: auto;
 }
 
+.qia-projection-note,
+.qia-projection-disclaimer {
+    color: #84918a;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.qia-projection-note {
+    max-width: 760px;
+    margin-top: -8px;
+}
+
+.qia-projection-chart {
+    width: 100%;
+    min-height: 210px;
+    margin: 8px 0 16px;
+    overflow: hidden;
+    border: 1px solid #1f3027;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0b1710, #080d0a);
+}
+
+.qia-projection-chart svg {
+    display: block;
+    width: 100%;
+    height: 210px;
+}
+
+.qia-projection-table-wrap {
+    max-height: 360px;
+    overflow: auto;
+    border: 1px solid #26342b;
+    border-radius: 11px;
+    overscroll-behavior: contain;
+    scrollbar-color: #5940ed #0b110d;
+    scrollbar-width: thin;
+}
+
+.qia-projection-table {
+    min-width: 880px;
+}
+
+.qia-projection-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #101812;
+}
+
+.qia-projection-table th {
+    background: #101812;
+    box-shadow: 0 1px 0 #202a23;
+}
+
+.qia-projection-table td {
+    font-variant-numeric: tabular-nums;
+}
+
+.qia-projection-disclaimer {
+    margin-top: 12px;
+}
+
 .qia-table {
     width: 100%;
     border-collapse: collapse;

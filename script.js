@@ -1672,6 +1672,8 @@ console.log("MEGA SIC - Interface inicializada.");
         days: 30,
         stopWin: 0,
         stopLoss: 0,
+        projectionStopWinPct: 15,
+        projectionStopLossPct: 20,
         startDate: null,
         transactions: []
     };
@@ -1826,6 +1828,8 @@ console.log("MEGA SIC - Interface inicializada.");
                         <div class="qia-field"><label for="qia-days">Período (dias)</label><input id="qia-days" type="number" min="1" max="3650" step="1"></div>
                         <div class="qia-field"><label for="qia-stopwin">Stop win diário (R$)</label><input id="qia-stopwin" type="number" min="0" step="0.01" placeholder="0 = desligado"></div>
                         <div class="qia-field"><label for="qia-stoploss">Stop loss diário (R$)</label><input id="qia-stoploss" type="number" min="0" step="0.01" placeholder="0 = desligado"></div>
+                        <div class="qia-field"><label for="qia-projection-stopwin">Stop win da projeção (%)</label><input id="qia-projection-stopwin" type="number" min="0" max="1000" step="0.1" placeholder="15"></div>
+                        <div class="qia-field"><label for="qia-projection-stoploss">Stop loss da projeção (%)</label><input id="qia-projection-stoploss" type="number" min="0" max="100" step="0.1" placeholder="20"></div>
                     </div>
                     <div class="qia-actions"><button class="qia-btn" id="qia-save-config" type="button">Salvar configurações</button></div>
                 </section>
@@ -1857,6 +1861,23 @@ console.log("MEGA SIC - Interface inicializada.");
                 </section>
 
                 <section class="qia-section"><h3>Evolução financeira</h3><div class="qia-chart" id="qia-chart"></div></section>
+
+                <section class="qia-section qia-projection-section" aria-labelledby="qia-projection-title">
+                    <div class="qia-section-head">
+                        <div>
+                            <h3 id="qia-projection-title">Projeção diária da meta</h3>
+                            <p class="qia-projection-note" id="qia-projection-note">Informe saldo inicial, meta e período para montar a projeção.</p>
+                        </div>
+                    </div>
+                    <div class="qia-projection-chart" id="qia-projection-chart"></div>
+                    <div class="qia-projection-table-wrap" tabindex="0" role="region" aria-label="Tabela da projeção diária; deslize para ver todos os dias">
+                        <table class="qia-table qia-projection-table">
+                            <thead><tr><th>Dia</th><th>Data</th><th>Saldo inicial do dia</th><th>Meta diária</th><th>Saldo projetado</th><th>Stop win (+)</th><th>Stop loss (−)</th></tr></thead>
+                            <tbody id="qia-projection-rows"></tbody>
+                        </table>
+                    </div>
+                    <p class="qia-projection-disclaimer">Projeção matemática hipotética, não é garantia de resultado nem recomendação financeira. O stop win/loss desta tabela é percentual e independente dos limites diários em reais configurados acima.</p>
+                </section>
 
                 <section class="qia-section">
                     <div class="qia-section-head">
@@ -1905,6 +1926,9 @@ console.log("MEGA SIC - Interface inicializada.");
         });
 
         document.getElementById("qia-save-config").addEventListener("click", saveConfig);
+        ["qia-initial", "qia-goal", "qia-days", "qia-projection-stopwin", "qia-projection-stoploss"].forEach(id => {
+            document.getElementById(id).addEventListener("input", renderProjection);
+        });
         document.getElementById("qia-transaction-form").addEventListener("submit", saveTransaction);
         document.getElementById("qia-cancel-edit").addEventListener("click", resetForm);
         document.getElementById("qia-export-json").addEventListener("click", exportJSON);
@@ -1931,11 +1955,15 @@ console.log("MEGA SIC - Interface inicializada.");
         const days = Number(document.getElementById("qia-days").value);
         const stopWin = Number(document.getElementById("qia-stopwin").value || 0);
         const stopLoss = Number(document.getElementById("qia-stoploss").value || 0);
+        const projectionStopWinPct = Number(document.getElementById("qia-projection-stopwin").value || 0);
+        const projectionStopLossPct = Number(document.getElementById("qia-projection-stoploss").value || 0);
 
         if (!Number.isFinite(initial) || initial < 0 ||
             !Number.isFinite(goal) || goal < 0 ||
             !Number.isFinite(stopWin) || stopWin < 0 ||
             !Number.isFinite(stopLoss) || stopLoss < 0 ||
+            !Number.isFinite(projectionStopWinPct) || projectionStopWinPct < 0 || projectionStopWinPct > 1000 ||
+            !Number.isFinite(projectionStopLossPct) || projectionStopLossPct < 0 || projectionStopLossPct > 100 ||
             !Number.isInteger(days) || days < 1 || days > 3650) {
             notify("Confira os valores informados.");
             return;
@@ -1949,6 +1977,8 @@ console.log("MEGA SIC - Interface inicializada.");
         state.days = days;
         state.stopWin = stopWin;
         state.stopLoss = stopLoss;
+        state.projectionStopWinPct = projectionStopWinPct;
+        state.projectionStopLossPct = projectionStopLossPct;
 
         saveState();
         render();
@@ -2232,6 +2262,75 @@ console.log("MEGA SIC - Interface inicializada.");
         `;
     }
 
+    function projectionRows(initial, goal, days, start, stopWinPct, stopLossPct) {
+        if (!(initial > 0) || !(goal > 0) || !(days > 0)) return [];
+        const dailyRate = Math.pow(goal / initial, 1 / days) - 1;
+        let previous = initial;
+        const rows = [];
+        for (let day = 1; day <= days; day++) {
+            const projected = day === days ? goal : initial * Math.pow(1 + dailyRate, day);
+            const date = new Date(`${start}T12:00:00`);
+            date.setDate(date.getDate() + day - 1);
+            rows.push({
+                day,
+                date: dateToISO(date),
+                opening: previous,
+                gain: projected - previous,
+                closing: projected,
+                stopWin: previous * stopWinPct / 100,
+                stopLoss: previous * stopLossPct / 100
+            });
+            previous = projected;
+        }
+        return { dailyRate, rows };
+    }
+
+    function renderProjection() {
+        const chart = document.getElementById("qia-projection-chart");
+        const tbody = document.getElementById("qia-projection-rows");
+        const note = document.getElementById("qia-projection-note");
+        if (!chart || !tbody || !note) return;
+
+        const initial = Number(document.getElementById("qia-initial").value);
+        const goal = Number(document.getElementById("qia-goal").value);
+        const days = Number(document.getElementById("qia-days").value);
+        const stopWinPct = Number(document.getElementById("qia-projection-stopwin").value || 0);
+        const stopLossPct = Number(document.getElementById("qia-projection-stoploss").value || 0);
+        if (!(initial > 0) || !(goal > 0) || !Number.isInteger(days) || days < 1 || days > 3650) {
+            note.textContent = "Informe saldo inicial maior que zero, meta maior que zero e período entre 1 e 3.650 dias.";
+            chart.innerHTML = `<div class="qia-chart-empty">A projeção aparecerá aqui quando os dados estiverem preenchidos.</div>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="qia-empty">Preencha saldo inicial, meta e período.</td></tr>`;
+            return;
+        }
+
+        const result = projectionRows(initial, goal, days, state.startDate || today(), stopWinPct, stopLossPct);
+        const { dailyRate, rows } = result;
+        note.textContent = `Para passar de ${money(initial)} a ${money(goal)} em ${days} dias, o crescimento composto equivalente é ${ (dailyRate * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }% ao dia.`;
+        tbody.innerHTML = rows.map(row => `
+            <tr>
+                <td>${row.day}</td>
+                <td>${formatDate(row.date)}</td>
+                <td>${money(row.opening)}</td>
+                <td class="qia-positive">+ ${money(row.gain)}</td>
+                <td><strong>${money(row.closing)}</strong></td>
+                <td class="qia-positive">+ ${money(row.stopWin)} (${stopWinPct.toLocaleString("pt-BR")}%)</td>
+                <td class="qia-negative">− ${money(row.stopLoss)} (${stopLossPct.toLocaleString("pt-BR")}%)</td>
+            </tr>`).join("");
+
+        const width = 900, height = 230, pad = 28;
+        const values = [initial, ...rows.map(row => row.closing)];
+        const max = Math.max(...values, initial) || 1;
+        const min = Math.min(...values, 0);
+        const range = max - min || 1;
+        const x = index => pad + index * (width - pad * 2) / Math.max(1, values.length - 1);
+        const y = value => height - 30 - ((value - min) / range) * (height - 55);
+        const points = values.map((value, index) => `${x(index)},${y(value)}`).join(" ");
+        const markers = days <= 90
+            ? values.map((value, index) => `<circle cx="${x(index)}" cy="${y(value)}" r="${days > 45 ? 2.3 : 3.5}" fill="#13c985"><title>${index === 0 ? "Saldo inicial" : `Dia ${index}`}: ${escapeHTML(money(value))}</title></circle>`).join("")
+            : "";
+        chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Projeção composta do saldo ao longo de ${days} dias"><line x1="${pad}" y1="${height - 30}" x2="${width - pad}" y2="${height - 30}" stroke="#29362d"/><polyline points="${points}" fill="none" stroke="#13c985" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${markers}<text x="${pad}" y="${height - 8}" fill="#84918a" font-size="12">Dia 0 · ${escapeHTML(money(initial))}</text><text x="${width - pad}" y="${height - 8}" text-anchor="end" fill="#84918a" font-size="12">Dia ${days} · ${escapeHTML(money(goal))}</text></svg>`;
+    }
+
     function render() {
         if (!document.querySelector(".qia-overlay")) return;
         document.getElementById("qia-initial").value = state.initialBalance;
@@ -2239,10 +2338,13 @@ console.log("MEGA SIC - Interface inicializada.");
         document.getElementById("qia-days").value = state.days;
         document.getElementById("qia-stopwin").value = state.stopWin || "";
         document.getElementById("qia-stoploss").value = state.stopLoss || "";
+        document.getElementById("qia-projection-stopwin").value = state.projectionStopWinPct ?? 15;
+        document.getElementById("qia-projection-stoploss").value = state.projectionStopLossPct ?? 20;
         renderAlert();
         renderSummary();
         renderHistory();
         renderChart();
+        renderProjection();
     }
 
     function downloadFile(filename, content, type) {
@@ -2280,6 +2382,10 @@ console.log("MEGA SIC - Interface inicializada.");
                     Number(imported.days) >= 1 && Number(imported.days) <= 3650 &&
                     optionalMoney(imported.stopWin) &&
                     optionalMoney(imported.stopLoss) &&
+                    (imported.projectionStopWinPct === undefined ||
+                        (Number.isFinite(Number(imported.projectionStopWinPct)) && Number(imported.projectionStopWinPct) >= 0 && Number(imported.projectionStopWinPct) <= 1000)) &&
+                    (imported.projectionStopLossPct === undefined ||
+                        (Number.isFinite(Number(imported.projectionStopLossPct)) && Number(imported.projectionStopLossPct) >= 0 && Number(imported.projectionStopLossPct) <= 100)) &&
                     (imported.startDate == null || /^\d{4}-\d{2}-\d{2}$/.test(imported.startDate)) &&
                     imported.transactions.every(item =>
                         item && ["income", "expense"].includes(item.type) &&
@@ -2302,6 +2408,8 @@ console.log("MEGA SIC - Interface inicializada.");
                     days: Number(imported.days),
                     stopWin: Number(imported.stopWin || 0),
                     stopLoss: Number(imported.stopLoss || 0),
+                    projectionStopWinPct: imported.projectionStopWinPct === undefined ? 15 : Number(imported.projectionStopWinPct),
+                    projectionStopLossPct: imported.projectionStopLossPct === undefined ? 20 : Number(imported.projectionStopLossPct),
                     startDate: imported.startDate || today(),
                     transactions: imported.transactions.map(item => ({
                         ...item,
