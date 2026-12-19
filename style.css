@@ -2484,6 +2484,7 @@ body.qia-open .qia-launcher {
 .qia-projection-note {
     max-width: 760px;
     margin-top: -8px;
+    margin-bottom: 12px;
 }
 
 .qia-projection-chart {
