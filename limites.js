@@ -2,7 +2,7 @@
 
 /* =====================================================
    GO PLAY — LIMITES DE USO
-   - 10 análises por dia (cores + duplos dividem o mesmo saldo)
+   - 10 análises diárias por resgate de login (cores + duplos dividem o saldo)
    - Zerou o saldo do dia → espera 1h30 → +5
    - Zerou de novo       → espera 2h   → +5
    - Total do dia: 20. Depois disso, só no dia seguinte.
@@ -27,7 +27,8 @@
     window.GOPlayTest = TEST;
 
     const CFG = {
-        baseDaily: 10,
+        baseDaily: 0,
+        dailyLoginReward: 10,
         // Cada item é uma liberação extra, na ordem em que acontecem.
         // O tempo começa a contar quando o saldo do dia chega a zero.
         refills: [
@@ -204,7 +205,7 @@
         "1ffva2kvl6d": "R"
 };
 
-    const TOTAL_DAILY = CFG.baseDaily + CFG.refills.reduce((s, r) => s + r.amount, 0);
+    const TOTAL_DAILY = CFG.baseDaily + CFG.dailyLoginReward + CFG.refills.reduce((s, r) => s + r.amount, 0);
 
     /* ---------- Utilidades ---------- */
 
@@ -265,7 +266,15 @@
     }
 
     function defaultState() {
-        return { ...freshDay(), bonus: 0, used: [], wrong: 0, lockedUntil: 0, unlimitedUntil: 0 };
+        return {
+            ...freshDay(),
+            bonus: 0,
+            dailyLoginProfiles: {},
+            used: [],
+            wrong: 0,
+            lockedUntil: 0,
+            unlimitedUntil: 0
+        };
     }
 
     function load() {
@@ -273,6 +282,7 @@
             const saved = JSON.parse(localStorage.getItem(CFG.storageKey));
             if (!saved || typeof saved !== "object") return defaultState();
 
+            const hasDailyLoginProfiles = Object.prototype.hasOwnProperty.call(saved, "dailyLoginProfiles");
             const s = { ...defaultState(), ...saved };
             s.balance = Math.max(0, Math.min(TOTAL_DAILY, Number(s.balance) || 0));
             s.stage = Math.max(0, Math.min(CFG.refills.length, Number(s.stage) || 0));
@@ -280,6 +290,32 @@
             s.nextRefillAt = Number(s.nextRefillAt) || 0;
             s.unlimitedUntil = Math.max(0, Math.min(Number(s.unlimitedUntil) || 0, Date.now() + 365 * 24 * 60 * MIN));
             s.used = Array.isArray(s.used) ? s.used.filter(x => typeof x === "string") : [];
+
+            const rawProfiles = s.dailyLoginProfiles;
+            s.dailyLoginProfiles = {};
+            if (rawProfiles && typeof rawProfiles === "object" && !Array.isArray(rawProfiles)) {
+                for (const [key, profile] of Object.entries(rawProfiles)) {
+                    if (!key.startsWith("user:") || !profile || typeof profile !== "object") continue;
+                    const claimDates = Array.isArray(profile.claimDates)
+                        ? [...new Set(profile.claimDates.filter(date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)))]
+                        : [];
+                    s.dailyLoginProfiles[key] = {
+                        totalLogins: Math.max(0, Math.floor(Number(profile.totalLogins) || 0)),
+                        lastClaimDate: typeof profile.lastClaimDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(profile.lastClaimDate)
+                            ? profile.lastClaimDate : "",
+                        streak: Math.max(0, Math.floor(Number(profile.streak) || 0)),
+                        claimDates,
+                        rewardBalance: Math.max(0, Math.floor(Number(profile.rewardBalance) || 0))
+                    };
+                }
+            }
+
+            // Migra uma única vez o saldo diário antigo para bônus, sem apagar entradas já liberadas.
+            if (!hasDailyLoginProfiles) {
+                if (s.day === dayKey()) s.bonus += s.balance;
+                s.balance = 0;
+                try { localStorage.setItem(CFG.storageKey, JSON.stringify(s)); } catch {}
+            }
             return s;
         } catch {
             return defaultState();
@@ -308,7 +344,8 @@
     }
 
     function scheduleRefillIfNeeded() {
-        if (state.balance > 0 || state.nextRefillAt) return;
+        const profile = getDailyProfile();
+        if (profile.lastClaimDate !== dayKey() || profile.rewardBalance > 0 || state.balance > 0 || state.nextRefillAt) return;
         const next = CFG.refills[state.stage];
         if (next) state.nextRefillAt = Date.now() + next.waitMs;
     }
@@ -338,7 +375,7 @@
     }
 
     function remainingTotal() {
-        return isUnlimited() ? Infinity : state.balance + state.bonus;
+        return isUnlimited() ? Infinity : state.balance + state.bonus + getDailyProfile().rewardBalance;
     }
 
     function remainingText() {
@@ -350,8 +387,54 @@
         return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
     }
 
+    function currentUsername() {
+        try {
+            const session = JSON.parse(localStorage.getItem("goplay_session") || "{}");
+            return String(session.username || "").trim().toLowerCase();
+        } catch {
+            return "";
+        }
+    }
+
+    function dailyProfileKey(username = currentUsername()) {
+        const normalized = String(username || "").trim().toLowerCase() || "visitante";
+        return `user:${normalized}`;
+    }
+
+    function emptyDailyProfile() {
+        return { totalLogins: 0, lastClaimDate: "", streak: 0, claimDates: [], rewardBalance: 0 };
+    }
+
+    function getDailyProfile(username = currentUsername()) {
+        const key = dailyProfileKey(username);
+        if (!state.dailyLoginProfiles[key]) state.dailyLoginProfiles[key] = emptyDailyProfile();
+        return state.dailyLoginProfiles[key];
+    }
+
+    function getDailyLoginStatus(username = currentUsername()) {
+        const normalized = String(username || "").trim().toLowerCase();
+        if (!normalized) return { requiresLogin: true, claimedToday: false, canClaim: false };
+        const profile = getDailyProfile(normalized);
+        const today = dayKey();
+        const yesterdayDate = new Date();
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterday = dayKey(yesterdayDate.getTime());
+        return {
+            requiresLogin: false,
+            claimedToday: profile.lastClaimDate === today,
+            canClaim: profile.lastClaimDate !== today,
+            totalLogins: profile.totalLogins,
+            lastClaimDate: profile.lastClaimDate,
+            currentStreak: profile.lastClaimDate === today || profile.lastClaimDate === yesterday ? profile.streak : 0,
+            rewardBalance: profile.rewardBalance,
+            claimDates: [...profile.claimDates],
+            rewardAmount: CFG.dailyLoginReward
+        };
+    }
+
     function releasedToday() {
-        let total = CFG.baseDaily;
+        const profile = getDailyProfile();
+        let total = profile.lastClaimDate === dayKey() ? CFG.dailyLoginReward : CFG.baseDaily;
         for (let i = 0; i < state.stage; i++) total += CFG.refills[i].amount;
         return total;
     }
@@ -371,7 +454,9 @@
             return false;
         }
 
+        const profile = getDailyProfile();
         if (state.balance > 0) state.balance -= 1;
+        else if (profile.rewardBalance > 0) profile.rewardBalance -= 1;
         else state.bonus -= 1;
 
         scheduleRefillIfNeeded();
@@ -387,6 +472,29 @@
         scheduleRefillIfNeeded();
         if (changed) save();
         return changed;
+    }
+
+    function claimDailyLogin(username) {
+        const normalized = String(username || "").trim().toLowerCase();
+        if (!normalized) return { ok: false, message: "Entre na sua conta para pegar o login diário." };
+        sync();
+        const profile = getDailyProfile(normalized);
+        const today = dayKey();
+        if (profile.lastClaimDate === today) {
+            return { ok: false, alreadyClaimed: true, message: "Você já pegou seu login de hoje. Volte amanhã!" };
+        }
+        const yesterdayDate = new Date();
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterday = dayKey(yesterdayDate.getTime());
+        profile.streak = profile.lastClaimDate === yesterday ? profile.streak + 1 : 1;
+        profile.totalLogins += 1;
+        profile.lastClaimDate = today;
+        profile.claimDates.push(today);
+        profile.rewardBalance += CFG.dailyLoginReward;
+        scheduleRefillIfNeeded();
+        save();
+        render();
+        return { ok: true, amount: CFG.dailyLoginReward, message: `Login diário resgatado: +${CFG.dailyLoginReward} entradas!` };
     }
 
     /* ---------- Códigos bônus ---------- */
@@ -465,6 +573,7 @@
         const unlimited = isUnlimited();
         const remaining = remainingTotal();
         const released = releasedToday();
+        const dailyProfile = getDailyProfile();
         const countEl = $("limitCount");
         const labelEl = $("limitLabel");
         const bonusEl = $("limitBonus");
@@ -479,7 +588,10 @@
             if (labelEl) labelEl.textContent = "análises ilimitadas";
             if (bonusEl) bonusEl.hidden = true;
             if (fillEl) fillEl.style.width = "100%";
-            if (meterEl) meterEl.setAttribute("aria-valuenow", String(released));
+            if (meterEl) {
+                meterEl.setAttribute("aria-valuemax", "100");
+                meterEl.setAttribute("aria-valuenow", "100");
+            }
             if (statusEl) statusEl.textContent =
                 `Plano ilimitado até ${formatDate(state.unlimitedUntil)} (${days} ${days === 1 ? "dia" : "dias"})`;
             renderModal();
@@ -492,18 +604,29 @@
         bar.dataset.state = empty ? "empty" : low ? "low" : "ok";
 
         if (countEl) countEl.textContent = String(remaining);
-        if (labelEl) labelEl.textContent = remaining === 1 ? "análise restante hoje" : "análises restantes hoje";
+        if (labelEl) {
+            const savedEntries = state.bonus + dailyProfile.rewardBalance;
+            labelEl.textContent = savedEntries > 0
+                ? (remaining === 1 ? "análise disponível" : "análises disponíveis")
+                : (remaining === 1 ? "análise restante hoje" : "análises restantes hoje");
+        }
 
         if (bonusEl) {
-            bonusEl.hidden = state.bonus <= 0;
-            bonusEl.textContent = `inclui ${state.bonus} de bônus`;
+            const savedEntries = state.bonus + dailyProfile.rewardBalance;
+            bonusEl.hidden = savedEntries <= 0;
+            bonusEl.textContent = `inclui ${savedEntries} de bônus e login diário`;
         }
 
         if (fillEl) {
-            const pct = empty ? 0 : Math.min(100, (remaining / (released + state.bonus)) * 100);
+            const totalReleased = Math.max(released, state.balance + dailyProfile.rewardBalance) + state.bonus;
+            const pct = empty ? 0 : Math.min(100, (remaining / Math.max(1, totalReleased)) * 100);
             fillEl.style.width = `${pct}%`;
         }
-        if (meterEl) meterEl.setAttribute("aria-valuenow", String(remaining));
+        if (meterEl) {
+            const totalReleased = Math.max(released, state.balance + dailyProfile.rewardBalance) + state.bonus;
+            meterEl.setAttribute("aria-valuemax", String(Math.max(1, totalReleased)));
+            meterEl.setAttribute("aria-valuenow", String(remaining));
+        }
 
         if (statusEl) {
             if (empty && state.nextRefillAt) {
@@ -511,7 +634,9 @@
                 statusEl.textContent =
                     `+${next.amount} análises em ${formatCountdown(state.nextRefillAt - Date.now())}`;
             } else if (empty) {
-                statusEl.textContent = `Novas análises amanhã às 00:00`;
+                statusEl.textContent = dailyProfile.lastClaimDate === dayKey()
+                    ? "Pegue mais 10 entradas amanhã"
+                    : `Resgate seu login diário para receber +${CFG.dailyLoginReward}`;
             } else if (state.nextRefillAt) {
                 statusEl.textContent = "";
             } else {
@@ -586,6 +711,14 @@
         }
 
         // blocked
+        const dailyProfile = getDailyProfile();
+        if (dailyProfile.lastClaimDate !== dayKey()) {
+            title.textContent = "Seu login diário está disponível";
+            text.textContent = `Resgate o login diário no card acima para receber +${CFG.dailyLoginReward} entradas.`;
+            clock.hidden = true;
+            progress.textContent = `${CFG.dailyLoginReward} entradas aguardando resgate`;
+            return;
+        }
         title.textContent = "Você chegou ao limite diário";
 
         if (state.nextRefillAt) {
@@ -755,7 +888,9 @@
     window.GOPlayLimits = {
         consumir: consume,
         restantes: () => { sync(); return remainingTotal(); },
-        abrir: openModal
+        abrir: openModal,
+        obterLoginDiario: getDailyLoginStatus,
+        resgatarLoginDiario: claimDailyLogin
     };
 
 })();

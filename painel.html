@@ -44,7 +44,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="limites.css?v=2">
+    <link rel="stylesheet" href="limites.css?v=3">
     <link rel="stylesheet" href="update-manager.css">
 
     <link rel="icon" href="dados.png" type="image/png">
@@ -168,8 +168,8 @@
 
         <div class="limit-bar" id="limitBar" data-state="ok">
             <div class="limit-bar-main">
-                <strong class="limit-bar-count" id="limitCount">10</strong>
-                <span class="limit-bar-label" id="limitLabel">análises restantes hoje</span>
+                <strong class="limit-bar-count" id="limitCount">0</strong>
+                <span class="limit-bar-label" id="limitLabel">entradas disponíveis</span>
                 <span class="limit-bar-bonus" id="limitBonus" hidden></span>
             </div>
 
@@ -178,10 +178,56 @@
                 <button type="button" class="limit-bar-code" id="limitOpenCode">Tenho um código</button>
             </div>
 
-            <div class="limit-bar-meter" id="limitMeter" role="progressbar" aria-label="Análises restantes hoje" aria-valuemin="0" aria-valuemax="20" aria-valuenow="10">
+            <div class="limit-bar-meter" id="limitMeter" role="progressbar" aria-label="Análises restantes hoje" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
                 <div class="limit-bar-fill" id="limitFill"></div>
             </div>
         </div>
+
+        <section class="daily-login-card" id="dailyLoginCard" aria-labelledby="dailyLoginTitle">
+            <div class="daily-login-head">
+                <div class="daily-login-intro">
+                    <span class="daily-login-eyebrow">RECOMPENSA DIÁRIA · +10 ENTRADAS</span>
+                    <h2 id="dailyLoginTitle">Login diário</h2>
+                    <p>Resgate uma vez por dia, mantenha seu histórico e avance de patente.</p>
+                </div>
+                <div class="daily-login-rank" aria-live="polite">
+                    <span>PATENTE</span>
+                    <strong id="dailyLoginRank">Recruta I</strong>
+                    <small>NÍVEL <b id="dailyLoginLevel">1</b><span> / 100</span></small>
+                </div>
+            </div>
+
+            <div class="daily-login-stats">
+                <div class="daily-login-stat">
+                    <strong id="dailyLoginTotal">0</strong>
+                    <span>resgates acumulados</span>
+                </div>
+                <div class="daily-login-stat">
+                    <strong id="dailyLoginStreak">0 dias</strong>
+                    <span>sequência atual</span>
+                </div>
+            </div>
+
+            <div class="daily-login-week-wrap">
+                <div class="daily-login-section-label">HISTÓRICO DESTA SEMANA</div>
+                <div class="daily-login-week" id="dailyLoginWeek" aria-label="Resgates desta semana"></div>
+            </div>
+
+            <div class="daily-login-progression">
+                <div class="daily-login-progression-copy">
+                    <span id="dailyLoginProgressText">0 de 100 resgates para Elite</span>
+                    <span id="dailyLoginNextRank">Próxima patente: Recruta II</span>
+                </div>
+                <div class="daily-login-track" id="dailyLoginProgressBar" role="progressbar" aria-label="Progresso até o nível Elite" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <span id="dailyLoginProgressFill"></span>
+                </div>
+            </div>
+
+            <div class="daily-login-action">
+                <button type="button" class="daily-login-claim" id="dailyLoginClaim">PEGAR LOGIN · +10 ENTRADAS</button>
+                <p class="daily-login-message" id="dailyLoginMessage" role="status" aria-live="polite"></p>
+            </div>
+        </section>
 
         <div class="analysis-grid">
 
@@ -981,7 +1027,8 @@
 <!-- FIM AVISO DE LIMITE -->
 
 <script src="scanner-sound.js"></script>
-<script src="limites.js?v=3"></script>
+<script src="limites.js?v=4"></script>
+<script src="login-diario.js?v=1"></script>
 <script src="script.js"></script>
 <script src="certeira.js"></script>
 
