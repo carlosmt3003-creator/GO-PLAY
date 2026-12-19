@@ -3,11 +3,11 @@
     "name": "MEGA SIC BAC",
     "short_name": "MEGA SIC BAC",
     "description": "Painel de análises MEGA SIC BAC",
-    "start_url": "./painel.html",
+    "start_url": "./index.html",
     "scope": "./",
     "display": "standalone",
-    "background_color": "#080d18",
-    "theme_color": "#080d18",
+    "background_color": "#000000",
+    "theme_color": "#000000",
     "orientation": "portrait-primary",
     "icons": [
         {
