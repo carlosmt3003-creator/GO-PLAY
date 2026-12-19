@@ -217,18 +217,6 @@ input {
     letter-spacing: 1.8px;
 }
 
-.panel-status {
-    margin-left: auto;
-    color: var(--gold);
-    font-size: 30px;
-}
-
-.doubles-panel .panel-status {
-    flex: 0 0 auto;
-    font-size: 30px;
-    line-height: 1;
-}
-
 .subheading {
     display: block;
     margin-top: 7px;
