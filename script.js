@@ -537,17 +537,17 @@ window.GOPlay.setAnalysisMeta = function (meta = {}) {
 
 /* ==========================================
    SIMULAÇÃO VISUAL DE CORES
-   - Modo sorteado a cada análise: SEM GALE, ATÉ G1 ou ATÉ G2
+   - Modo sorteado a cada análise: SEM GALE, G1 ou G2
    - Percentual da vencedora (JOGADOR ou BANCA) depende do modo:
-       SEM GALE: 55–60% | ATÉ G1: 80–90% | ATÉ G2: 88–97%
+       SEM GALE: 55–60% | G1: 80–90% | G2: 88–97%
    - EMPATE sempre entre 0 e tieMax (3)
    - A outra opção (perdedora) fica com o restante
 ========================================== */
 
 const GALE_MODES = [
     { label: "SEM GALE", min: 55, max: 60 },
-    { label: "ATÉ G1",   min: 80, max: 90 },
-    { label: "ATÉ G2",   min: 88, max: 97 }
+    { label: "G1",        min: 80, max: 90 },
+    { label: "G2",        min: 88, max: 97 }
 ];
 
 // Modo da análise atual (usado também para atualizar o painel "ANÁLISE COM ...").

@@ -15,8 +15,8 @@
     /* CONSTANTES */
 
     const COOLDOWN = 30 * 60 * 1000;     // bloqueio entre análises (30 minutos)
-    const DURATION = 40 * 1000;          // duração da análise
     const STEP_DURATION = 10 * 1000;     // tempo de cada IA
+    let analysisDuration = 40 * 1000;
     const RESULT_TIME = 30 * 1000;       // tempo que o resultado fica na tela
     const ALERT_TIME = 3600;             // duração do alarme e das letras vermelhas
     const COOLDOWN_KEY = "goplay_certeira_cooldown";
@@ -49,6 +49,7 @@
     /* ESTADO */
 
     let running = false;
+    let selectedStages = stages;
     let resultVisible = false;
     let stageTimeout = null;
     let cooldownInterval = null;
@@ -261,7 +262,7 @@
             }
         });
 
-        const current = stages[index];
+        const current = selectedStages[index];
         const card = cards.find(item => {
             const input = item.querySelector("input");
             return input?.value === current.ai;
@@ -285,13 +286,14 @@
         }
 
         result.textContent = current.message;
-        setButtonLabel(`${current.name} ${index + 1}/4`, logo);
+        const total = selectedStages.length;
+        setButtonLabel(`${current.name} ${index + 1}/${total}`, logo);
 
-        if (index === stages.length - 1) {
+        if (index === total - 1) {
             generateButton.textContent = "FINALIZANDO GO PLAY...";
         } else {
             generateButton.textContent =
-                `${current.name.toUpperCase()} · ETAPA ${index + 1}/4`;
+                `${current.name.toUpperCase()} · ETAPA ${index + 1}/${total}`;
         }
     }
 
@@ -302,7 +304,7 @@
         if (!progress) return;
 
         const elapsed = Date.now() - analysisStartedAt;
-        const percentage = Math.min(100, (elapsed / DURATION) * 100);
+        const percentage = Math.min(100, (elapsed / analysisDuration) * 100);
         progress.style.width = `${percentage}%`;
     }
 
@@ -374,7 +376,7 @@
     /* SEQUÊNCIA DAS QUATRO IAs */
 
     function runStage(index) {
-        if (index >= stages.length) {
+        if (index >= selectedStages.length) {
             finishAnalysis();
             return;
         }
@@ -395,6 +397,11 @@
             return;
         }
 
+        const choice = document.querySelector('input[name="certeiraIA"]:checked')?.value || "all";
+        selectedStages = choice === "all" ? stages : stages.filter(stage => stage.ai === choice);
+        if (!selectedStages.length) return;
+        analysisDuration = selectedStages.length * STEP_DURATION;
+
         running = true;
         prepareAudio();
         widget.classList.add("is-running");
@@ -404,7 +411,7 @@
         if (!MODO_TESTE) {
             localStorage.setItem(
                 COOLDOWN_KEY,
-                String(Date.now() + DURATION + RESULT_TIME + COOLDOWN)
+                String(Date.now() + analysisDuration + RESULT_TIME + COOLDOWN)
             );
         }
 
@@ -437,7 +444,7 @@
         const saved = Number(localStorage.getItem(COOLDOWN_KEY)) || 0;
 
         // Limite máximo possível, para ignorar valores adulterados
-        const max = Date.now() + DURATION + RESULT_TIME + COOLDOWN;
+        const max = Date.now() + 4 * STEP_DURATION + RESULT_TIME + COOLDOWN;
 
         return Math.min(saved, max);
     }
@@ -539,16 +546,10 @@
         localStorage.removeItem(OLD_POSITION_KEY);
     } catch {}
 
-    // Nada vem marcado e o usuário não consegue selecionar as IAs.
+    // A opção inicial é analisar com todas; as opções individuais são selecionáveis.
     cards.forEach(card => {
         const input = card.querySelector("input");
-
-        if (input) {
-            input.checked = false;
-            input.disabled = true;
-        }
-
-        // Usado pelo CSS para escolher a cor de cada IA
+        if (input) input.disabled = false;
         card.dataset.ai = input?.value || "";
     });
 
