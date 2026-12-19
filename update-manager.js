@@ -6,6 +6,7 @@
     const DISMISSED_KEY = "goplay-dismissed-update";
     const INSTALLED_VERSION_KEY = "goplay-installed-version";
     const CHECK_INTERVAL_MS = 120_000;
+    const REFRESH_DELAY_MS = 900;
 
     let notice;
     let checking = false;
@@ -37,6 +38,9 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
                 </button>
             </span>
+            <span class="update-notice__progress" role="progressbar" aria-label="Atualizando o GO PLAY" aria-valuetext="A atualização está sendo preparada." hidden>
+                <span class="update-notice__progress-bar"></span>
+            </span>
         `;
         document.body.append(notice);
 
@@ -53,8 +57,12 @@
 
         notice.querySelector(".update-notice__refresh").addEventListener("click", () => {
             const button = notice.querySelector(".update-notice__refresh");
+            if (button.disabled) return;
             button.disabled = true;
-            button.querySelector("span").textContent = "Atualizando…";
+            button.querySelector("span").textContent = "Preparando…";
+            notice.setAttribute("aria-busy", "true");
+            notice.classList.add("is-updating");
+            notice.querySelector(".update-notice__progress").hidden = false;
             try {
                 localStorage.setItem(INSTALLED_VERSION_KEY, notice.dataset.version);
             } catch (_) {
@@ -63,7 +71,7 @@
 
             const destination = new URL(window.location.href);
             destination.searchParams.set("_gp_refresh", notice.dataset.version || Date.now());
-            window.location.replace(destination.href);
+            window.setTimeout(() => window.location.replace(destination.href), REFRESH_DELAY_MS);
         });
 
         return notice;
