@@ -1816,3 +1816,135 @@ body { background: radial-gradient(ellipse at 15% 12%,rgba(14,128,75,.13),transp
 @media (max-width:900px) { .dice-stage { display:none; } }
 @media (max-width:520px) { .visual-frame { border-radius:20px; } }
 @media (prefers-reduced-motion:reduce) { .die-cube,.visual-art.animate .floating-die { animation:none!important; } }
+
+
+/* Transição profissional de entrada no painel */
+.page-transition {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+        radial-gradient(ellipse at 50% 42%, rgba(22, 111, 70, .25), transparent 42%),
+        radial-gradient(ellipse at 50% 55%, #0c1511 0%, #070b09 58%, #040605 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: clip-path .78s cubic-bezier(.22, .8, .22, 1);
+}
+.page-transition::before {
+    content: "";
+    position: absolute;
+    inset: -35%;
+    z-index: -1;
+    opacity: 0;
+    background:
+        radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(48, 221, 139, .16), transparent 20%),
+        linear-gradient(118deg, transparent 36%, rgba(94, 255, 176, .035) 50%, transparent 64%);
+    transform: scale(.94);
+    transition: opacity .55s ease, transform 1s cubic-bezier(.2, .75, .2, 1);
+}
+.page-transition.active::before {
+    opacity: 1;
+    transform: scale(1.04);
+}
+.transition-stage {
+    display: flex;
+    width: min(340px, calc(100vw - 40px));
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 30px 24px 24px;
+    border: 1px solid rgba(105, 238, 166, .18);
+    border-radius: 24px;
+    background: linear-gradient(150deg, rgba(17, 29, 23, .88), rgba(8, 13, 10, .9));
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .48), inset 0 1px rgba(255, 255, 255, .055), 0 0 50px rgba(27, 196, 115, .08);
+    opacity: 0;
+    text-align: center;
+    transform: translateY(16px) scale(.97);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+.page-transition.active .transition-stage {
+    animation: transitionStageIn .5s .14s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+.transition-emblem {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    margin-bottom: 4px;
+    border: 1px solid rgba(115, 245, 177, .4);
+    border-radius: 22px;
+    color: #c8ffdf;
+    background: linear-gradient(145deg, rgba(28, 117, 72, .55), rgba(10, 37, 23, .72));
+    box-shadow: 0 0 32px rgba(35, 219, 129, .17), inset 0 1px rgba(255, 255, 255, .13);
+    transform: rotate(-5deg);
+    animation: transitionEmblem 1.8s ease-in-out infinite;
+}
+.transition-emblem > span {
+    font-size: 30px;
+    font-weight: 950;
+    letter-spacing: -2px;
+    text-shadow: 0 0 18px rgba(103, 255, 172, .4);
+}
+.transition-orbit {
+    position: absolute;
+    inset: -7px;
+    border: 1px solid rgba(105, 238, 166, .16);
+    border-radius: 26px;
+}
+.transition-orbit-a { animation: transitionOrbit 3s linear infinite; }
+.transition-orbit-b { inset: -13px; border-color: rgba(105, 238, 166, .09); animation: transitionOrbit 5s linear infinite reverse; }
+.transition-title {
+    color: #e8fff1;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 2.3px;
+}
+.transition-caption {
+    color: #90a99a;
+    font-size: 12px;
+    letter-spacing: .25px;
+}
+.transition-loader {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 3px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .07);
+}
+.transition-loader::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -42%;
+    width: 42%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, transparent, #75f4af, #c3ffda, transparent);
+    box-shadow: 0 0 12px rgba(91, 255, 167, .6);
+    animation: transitionLoading 1.1s ease-in-out infinite;
+}
+@keyframes transitionStageIn {
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes transitionEmblem {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-3px) rotate(-2deg); }
+}
+@keyframes transitionOrbit {
+    to { transform: rotate(360deg); }
+}
+@keyframes transitionLoading {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(340%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .transition-emblem,
+    .transition-orbit-a,
+    .transition-orbit-b,
+    .transition-loader::after { animation: none !important; }
+    .transition-stage { opacity: 1; transform: none; }
+}
