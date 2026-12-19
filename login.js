@@ -632,7 +632,53 @@ loginForm.addEventListener("submit", async event => {
    INICIALIZAÇÃO
 ===================================== */
 
+function resumeSavedSession() {
+    let session;
+    try {
+        session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    } catch (error) {
+        return false;
+    }
+
+    const username = String(session?.username || "").trim().toLowerCase();
+    const userExists = username && getUsers().some(
+        user => String(user.username || "").trim().toLowerCase() === username
+    );
+
+    if (!userExists) {
+        if (session) {
+            try { localStorage.removeItem(SESSION_KEY); } catch (error) { /* ignora */ }
+        }
+        return false;
+    }
+
+    const intro = document.getElementById("goplayIntro");
+    let redirected = false;
+    let redirectTimer;
+    const goToPanel = () => {
+        if (redirected) return;
+        redirected = true;
+        window.clearTimeout(redirectTimer);
+        window.location.replace("painel.html");
+    };
+
+    if (!intro) {
+        goToPanel();
+        return true;
+    }
+
+    intro.addEventListener("animationend", event => {
+        if (event.target === intro && event.animationName === "goplay-intro-exit") {
+            goToPanel();
+        }
+    });
+    redirectTimer = window.setTimeout(goToPanel, 3500);
+    return true;
+}
+
 (function init() {
+    if (resumeSavedSession()) return;
+
     try {
         const remembered = localStorage.getItem(REMEMBER_KEY);
 
