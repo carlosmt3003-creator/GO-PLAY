@@ -493,6 +493,7 @@ function applyMultiplier(labelOrPercent) {
     else if (typeof labelOrPercent === "number") label = classifyMultiplier(labelOrPercent);
     else label = null;
 
+    ANALYSIS_META.multiplierLabel = label;
     const state = stateFromLabel(label);
 
     if (bar) {
@@ -526,7 +527,11 @@ window.GOPlay.setAnalysisMeta = function (meta = {}) {
     }
 
     const levelEl = document.getElementById("caAnalysisLevel");
+    const modeLabelEl = document.getElementById("caAnalysisHeading");
     const protEl  = document.getElementById("caProtectionText");
+    if (modeLabelEl) {
+        modeLabelEl.textContent = ANALYSIS_META.level === "SEM GALE" ? "ANÁLISE" : "ANÁLISE COM";
+    }
     if (levelEl) {
         levelEl.textContent = ANALYSIS_META.level;
         levelEl.classList.remove("ca-g1", "ca-g2", "ca-no-gale");
