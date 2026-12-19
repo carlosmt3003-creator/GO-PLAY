@@ -27,22 +27,22 @@
         {
             ai: "deepseek",
             name: "DeepSeek",
-            message: "Processando dados históricos..."
+            message: "Analisando dados históricos e tendências."
         },
         {
             ai: "gpt",
             name: "GPT",
-            message: "Detectando padrões estatísticos..."
+            message: "Identificando padrões e sinais relevantes."
         },
         {
             ai: "claude",
             name: "Claude",
-            message: "Realizando análise comparativa..."
+            message: "Comparando resultados e critérios da análise."
         },
         {
             ai: "gemini",
             name: "Gemini",
-            message: "Integrando resultados e consolidando relatório..."
+            message: "Consolidando a síntese final dos resultados."
         }
     ];
 

@@ -4561,6 +4561,24 @@ input:focus-visible {
     transition: filter 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease;
 }
 
+.certeira-widget .certeira-ai-logos {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+}
+
+.certeira-widget .certeira-ai-option .certeira-ai-logos img {
+    width: 24px;
+    height: 24px;
+    padding: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    filter: none;
+    opacity: 1;
+}
+
 .certeira-widget .certeira-ai-info {
     display: flex;
     flex-direction: column;
@@ -4583,6 +4601,13 @@ input:focus-visible {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.certeira-widget .certeira-ai-all-option .certeira-ai-info small {
+    line-height: 1.35;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
 }
 
 /* bolinha de seleção */
