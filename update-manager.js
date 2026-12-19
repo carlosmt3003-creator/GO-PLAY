@@ -1,6 +1,9 @@
 (() => {
     "use strict";
 
+    // O aviso de atualização é exclusivo do painel, nunca da tela de login.
+    if (!window.location.pathname.toLowerCase().endsWith("/painel.html")) return;
+
     // Em cada publicação, incremente somente a versão em version.json.
     const VERSION_FILE = new URL("version.json", document.baseURI);
     const DISMISSED_KEY = "goplay-dismissed-update";
