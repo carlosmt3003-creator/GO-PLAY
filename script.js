@@ -348,13 +348,22 @@ function sleep(ms) {
 }
 
 /* ==========================================
-   RESET AUTOMÁTICO (APÓS 30 SEGUNDOS)
+   RESET AUTOMÁTICO CONFORME O NÍVEL DE GALE
    Guarda o ID do timeout para cancelar
    agendamentos antigos e evitar que um reset
    dispare em cima de uma análise recém-gerada.
 ========================================== */
 
-function resetAnalysisAfterDelay() {
+const ANALYSIS_RESET_DELAYS = Object.freeze({
+    "SEM GALE": 25_000,
+    "G1": 50_000,
+    "G2": 55_000
+});
+const DEFAULT_ANALYSIS_RESET_DELAY = 40_000;
+
+function resetAnalysisAfterDelay(level = null) {
+    const delay = ANALYSIS_RESET_DELAYS[level] ?? DEFAULT_ANALYSIS_RESET_DELAY;
+
     // Cancela qualquer reset pendente antes de agendar um novo
     if (resetTimerId !== null) {
         clearTimeout(resetTimerId);
@@ -392,7 +401,7 @@ function resetAnalysisAfterDelay() {
             doublesAiResults.innerHTML = "";
         }
 
-    }, 40000); // 30 segundos
+    }, delay);
 }
 
 /* ==========================================
@@ -813,8 +822,8 @@ async function generateColorDemo() {
 
         showColorSummary(values);
 
-        // Agenda o reset para 30 segundos após o resultado.
-        resetAnalysisAfterDelay();
+        // Mantém o resultado visível pelo tempo definido para o gale sorteado.
+        resetAnalysisAfterDelay(currentGaleMode.label);
 
     } catch (error) {
         console.error("Erro nas cores:", error);
@@ -1083,7 +1092,7 @@ async function generateDoublesDemo() {
         await sleep(1300);
         doublesSummary.classList.remove("hidden");
 
-        // Agenda o reset para 30 segundos após o resultado.
+        // Duplos não usa nível de gale; mantém o tempo padrão de 40 segundos.
         resetAnalysisAfterDelay();
 
     } catch (error) {
