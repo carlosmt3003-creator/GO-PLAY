@@ -7087,3 +7087,167 @@ input:focus-visible {
 .notification-area[hidden] {
     display: none !important;
 }
+
+
+/* Movimento refinado e coordenado da Análise Certeira */
+.certeira-widget .certeira-ai-option {
+    transition:
+        transform .58s cubic-bezier(.22, 1, .36, 1),
+        opacity .5s ease,
+        border-color .55s ease,
+        background .55s ease,
+        box-shadow .58s cubic-bezier(.22, 1, .36, 1),
+        filter .5s ease;
+}
+
+.certeira-widget.is-running .certeira-ai-option:not(.certeira-ai-active):not(.certeira-ai-done) {
+    opacity: .56;
+    transform: scale(.988);
+    filter: saturate(.72);
+}
+
+.certeira-widget .certeira-ai-option.certeira-ai-active {
+    --cz-speed: 6.5s;
+    --cz-glow: .38;
+    border-color: var(--ai-main);
+    background: linear-gradient(160deg, var(--ai-bg), rgba(255, 255, 255, .035));
+    transform: translate3d(0, -2px, 0) scale(1.012);
+    animation: czAiActiveGlow 3.4s ease-in-out infinite;
+}
+
+.certeira-widget .certeira-ai-option.certeira-ai-active img {
+    animation: czAiLogoBreath 2.8s ease-in-out infinite;
+}
+
+.certeira-widget .certeira-ai-option.certeira-ai-done {
+    transform: translate3d(0, -1px, 0) scale(1);
+    animation: czAiComplete .46s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.certeira-widget .certeira-ai-stage {
+    animation: czAiCaptionIn .48s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.certeira-widget .certeira-result.certeira-stage-change {
+    animation: czAiCaptionIn .46s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.certeira-widget .certeira-progress {
+    height: 7px;
+    animation: czProgressIn .42s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.certeira-widget .certeira-progress-fill {
+    transition: width .18s cubic-bezier(.22, .7, .25, 1);
+}
+
+.certeira-widget .certeira-progress-fill::after {
+    opacity: .62;
+    animation: czShimmer 2.5s ease-in-out infinite;
+}
+
+.certeira-widget.is-running .certeira-generate:disabled {
+    animation: czGenerateFlow 3.8s ease-in-out infinite;
+}
+
+.certeira-widget.is-running .certeira-float-button {
+    --cz-speed: 6.5s;
+}
+
+.certeira-widget.is-running .certeira-float-button .certeira-icon {
+    animation: czIconBreathe 2.8s ease-in-out infinite;
+}
+
+.certeira-widget .certeira-demo-result.certeira-result-show {
+    animation: czResultReveal .68s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.certeira-widget .certeira-result-card {
+    --cz-ring: 1.5px;
+    --cz-speed: 6.5s;
+    --cz-gr: 8px;
+}
+
+.certeira-widget .certeira-result-arrow {
+    animation: czResultArrow 3s ease-in-out infinite;
+}
+
+.certeira-widget .certeira-signal-dot,
+.certeira-widget .certeira-entry-check {
+    animation: czStatusBreathe 2.8s ease-in-out infinite;
+}
+
+@keyframes czAiActiveGlow {
+    0%, 100% {
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .28), 0 0 15px -8px var(--ai-main);
+    }
+    50% {
+        box-shadow: 0 14px 30px rgba(0, 0, 0, .34), 0 0 23px -7px var(--ai-main);
+    }
+}
+
+@keyframes czAiLogoBreath {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.045); filter: brightness(1.08); }
+}
+
+@keyframes czAiComplete {
+    from { opacity: .72; transform: translate3d(0, 0, 0) scale(.985); }
+    to { opacity: 1; transform: translate3d(0, -1px, 0) scale(1); }
+}
+
+@keyframes czAiCaptionIn {
+    from { opacity: 0; transform: translate3d(0, 5px, 0); filter: blur(2px); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+
+@keyframes czProgressIn {
+    from { opacity: 0; transform: scaleX(.96); }
+    to { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes czGenerateFlow {
+    0%, 100% {
+        background-position: 0% 50%;
+        box-shadow: inset 0 0 0 1px rgba(19, 201, 133, .32), 0 0 15px rgba(19, 201, 133, .1);
+    }
+    50% {
+        background-position: 100% 50%;
+        box-shadow: inset 0 0 0 1px rgba(19, 201, 133, .45), 0 0 25px rgba(19, 201, 133, .2);
+    }
+}
+
+@keyframes czIconBreathe {
+    0%, 100% { transform: scale(.96); }
+    50% { transform: scale(1.04); }
+}
+
+@keyframes czResultReveal {
+    from { opacity: 0; transform: translate3d(0, 9px, 0) scale(.985); filter: blur(2px); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+
+@keyframes czResultArrow {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(1px, -1px, 0); }
+}
+
+@keyframes czStatusBreathe {
+    0%, 100% { opacity: .82; transform: scale(.96); }
+    50% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .certeira-widget *,
+    .certeira-widget *::before,
+    .certeira-widget *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .certeira-widget .certeira-ai-option.certeira-ai-active,
+    .certeira-widget .certeira-ai-option.certeira-ai-done {
+        transform: none;
+    }
+}

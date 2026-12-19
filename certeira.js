@@ -286,6 +286,9 @@
         }
 
         result.textContent = current.message;
+        result.classList.remove("certeira-stage-change");
+        void result.offsetWidth;
+        result.classList.add("certeira-stage-change");
         const total = selectedStages.length;
         setButtonLabel(`${current.name} ${index + 1}/${total}`, logo);
 
