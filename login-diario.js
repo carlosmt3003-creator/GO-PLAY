@@ -3,6 +3,7 @@
 (() => {
     const $ = id => document.getElementById(id);
     const api = window.GOPlayLimits;
+    const card = $("dailyLoginCard");
     const claimButton = $("dailyLoginClaim");
     const message = $("dailyLoginMessage");
     if (!api || !claimButton || !message) return;
@@ -92,6 +93,7 @@
         if (progressBar) progressBar.setAttribute("aria-valuenow", String(progress));
         renderWeek(status.claimDates);
 
+        if (card) card.hidden = Boolean(username && status.claimedToday);
         claimButton.disabled = !username || status.claimedToday;
         claimButton.textContent = status.claimedToday ? "LOGIN PEGADO HOJE" : "PEGAR LOGIN · +10 ENTRADAS";
         message.dataset.state = notice ? "notice" : status.claimedToday ? "claimed" : "ready";
