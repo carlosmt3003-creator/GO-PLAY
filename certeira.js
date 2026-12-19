@@ -40,8 +40,8 @@
             message: "Comparando resultados e critérios da análise."
         },
         {
-            ai: "manus",
-            name: "Manus 2.0",
+            ai: "gemini",
+            name: "Gemini",
             message: "Consolidando a síntese final dos resultados."
         }
     ];
