@@ -26,13 +26,10 @@
         return;
     }
 
-    // Começa depois que o DOM foi montado, evitando que carregamentos externos
-    // consumam a duração das animações antes de elas aparecerem.
-    window.requestAnimationFrame(() => {
-        intro.classList.add("is-playing");
-        window.setTimeout(() => {
-            intro.classList.add("is-exiting");
-            window.setTimeout(() => intro.remove(), 300);
-        }, 2700);
-    });
+    // O script usa defer, então o DOM da abertura já existe: inicie sem espera adicional.
+    intro.classList.add("is-playing");
+    window.setTimeout(() => {
+        intro.classList.add("is-exiting");
+        window.setTimeout(() => intro.remove(), 300);
+    }, 2700);
 })();
