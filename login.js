@@ -551,7 +551,7 @@ loginForm.addEventListener("submit", async event => {
         pageTransition.classList.add("active");
         await wait(reduceMotion ? 0 : 850);
 
-        window.location.href = "painel.html";
+        window.location.href = "escolha-jogo.html";
 
     } catch (error) {
         console.error("Erro no login:", error);
@@ -659,7 +659,7 @@ function resumeSavedSession() {
         if (redirected) return;
         redirected = true;
         window.clearTimeout(redirectTimer);
-        window.location.replace("painel.html");
+        window.location.replace("escolha-jogo.html");
     };
 
     if (!intro) {

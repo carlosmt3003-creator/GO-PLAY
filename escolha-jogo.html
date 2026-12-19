@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07110d">
+  <title>Escolha seu jogo | GoPlay</title>
+  <link rel="stylesheet" href="jogos.css?v=2026121931">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="escolha-jogo.html" aria-label="GoPlay — início">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span>GO<span class="brand-accent">PLAY</span></span>
+      </a>
+      <button class="logout-button" id="logoutButton" type="button">Sair</button>
+    </header>
+
+    <section class="intro" aria-labelledby="pageTitle">
+      <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> ACESSO CONFIRMADO</p>
+      <h1 id="pageTitle">Escolha seu jogo</h1>
+      <p class="intro-copy">Selecione uma opção para continuar. Mais experiências chegarão em breve.</p>
+    </section>
+
+    <section class="game-grid" aria-label="Jogos disponíveis e em breve">
+      <a class="game-card game-card--available" href="painel.html" aria-label="Abrir Mega Sic Bac">
+        <div class="cover-wrap">
+          <img class="cover-image" src="img/game-covers/mega-sic-bac.jpg" alt="Arte oficial do jogo Mega Sic Bac" fetchpriority="high">
+          <span class="availability"><span class="availability-dot" aria-hidden="true"></span> DISPONÍVEL</span>
+        </div>
+        <div class="card-content">
+          <div class="card-heading">
+            <div>
+              <p class="card-kicker">LIVE CASINO</p>
+              <h2>MEGA SIC BAC</h2>
+            </div>
+            <span class="arrow-icon" aria-hidden="true">↗</span>
+          </div>
+          <p class="card-description">Acesse o painel atual e continue sua experiência.</p>
+          <span class="card-cta">Entrar no jogo <span aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <article class="game-card game-card--soon" aria-labelledby="footballTitle" aria-describedby="footballStatus">
+        <div class="cover-wrap">
+          <img class="cover-image" src="img/game-covers/football-blitz-top-card.jpg" alt="Arte oficial do Football Blitz Top Card" loading="lazy">
+          <span class="availability availability--soon">EM BREVE</span>
+          <span class="cover-lock" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></span>
+        </div>
+        <div class="card-content">
+          <div class="card-heading">
+            <div>
+              <p class="card-kicker">LIVE CASINO · ESPORTES</p>
+              <h2 id="footballTitle">FOOTBALL BLITZ</h2>
+            </div>
+            <span class="soon-icon" aria-hidden="true">⌛</span>
+          </div>
+          <p class="card-description" id="footballStatus">Estamos preparando este jogo. Ele ainda não está disponível.</p>
+          <span class="card-cta card-cta--disabled" aria-disabled="true">Em breve</span>
+        </div>
+      </article>
+    </section>
+
+    <footer class="page-footer">GO<span>PLAY</span> <span class="footer-separator">·</span> ESCOLHA SUA EXPERIÊNCIA</footer>
+  </main>
+
+  <script>
+    (() => {
+      let session = null;
+      let users = [];
+      try {
+        session = JSON.parse(localStorage.getItem("goplay_session") || "null");
+        users = JSON.parse(localStorage.getItem("goplay_users") || "[]");
+      } catch (error) {
+        session = null;
+      }
+
+      const username = String(session?.username || "").trim().toLowerCase();
+      const validSession = username && Array.isArray(users) && users.some(
+        user => String(user.username || "").trim().toLowerCase() === username
+      );
+      if (!validSession) {
+        try { localStorage.removeItem("goplay_session"); } catch (error) { /* armazenamento indisponível */ }
+        window.location.replace("index.html");
+        return;
+      }
+
+      document.getElementById("logoutButton").addEventListener("click", () => {
+        try { localStorage.removeItem("goplay_session"); } catch (error) { /* armazenamento indisponível */ }
+        window.location.replace("index.html");
+      });
+    })();
+  </script>
+</body>
+</html>
