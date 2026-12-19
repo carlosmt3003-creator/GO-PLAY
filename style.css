@@ -1071,8 +1071,8 @@ input {
     border-radius: 20px; /* Ajustado para manter a proporção */
     background: #fff;
     box-shadow:
-        0 0 22px #d9a52e,
-        0 0 40px #ffb52b35;
+        0 0 22px #ff9b2f,
+        0 0 40px #ff8a1c35;
     transition:
         background .6s ease,
         border-color .6s ease,
@@ -1092,8 +1092,8 @@ input {
     border-color: #fff0c5;
     background: #fff;
     box-shadow:
-        0 0 22px #d9a52e,
-        0 0 40px #ffb52b35;
+        0 0 22px #ff9b2f,
+        0 0 40px #ff8a1c35;
 }
 
 .dice.white-dice .liquid {
