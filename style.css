@@ -6942,3 +6942,8 @@ input:focus-visible {
     .ca-ai-details .ca-analysis-level,
     .ca-ai-details .ca-protection { min-height: 38px; font-size: 19px; }
 }
+
+
+.notification-area[hidden] {
+    display: none !important;
+}

@@ -120,7 +120,7 @@
     <button type="button" id="ativarNotificacoes">
         🔔 ATIVAR NOTIFICAÇÕES
     </button>
-    <p id="statusNotificacao"></p>
+    <p id="statusNotificacao" role="status" aria-live="polite"></p>
 </div>
 <!-- FIM NOTIFICAÇÕES -->
 
@@ -986,22 +986,44 @@ import { ativarNotificacoes } from "./firebase.js";
 
 const botao = document.getElementById("ativarNotificacoes");
 const status = document.getElementById("statusNotificacao");
+const areaNotificacao = botao?.closest(".notification-area");
+const chaveNotificacaoAtiva = "goplay_notificacoes_ativas";
 
-botao.addEventListener("click", async () => {
+function ocultarAreaNotificacao() {
+    if (areaNotificacao) areaNotificacao.hidden = true;
+}
+
+// Se a ativação já foi concluída neste navegador, não exibe o botão novamente.
+try {
+    if ("Notification" in window && Notification.permission === "granted" &&
+        localStorage.getItem(chaveNotificacaoAtiva) === "true") {
+        ocultarAreaNotificacao();
+    } else if ("Notification" in window && Notification.permission !== "granted") {
+        localStorage.removeItem(chaveNotificacaoAtiva);
+    }
+} catch (erro) {
+    console.warn("Não foi possível restaurar o estado das notificações:", erro);
+}
+
+botao?.addEventListener("click", async () => {
     try {
         botao.disabled = true;
         status.textContent = "Ativando notificações...";
 
         const token = await ativarNotificacoes();
+        if (!token) throw new Error("Token de notificação não gerado.");
 
         status.textContent = "Notificações ativadas com sucesso!";
+        try { localStorage.setItem(chaveNotificacaoAtiva, "true"); } catch {}
         console.log("Token de notificação gerado.");
+        // Esconde botão e mensagem de confirmação juntos após a ativação.
+        ocultarAreaNotificacao();
 
     } catch (erro) {
         console.error("Erro nas notificações:", erro);
         status.textContent = "Erro ao ativar. Verifique a permissão do navegador.";
     } finally {
-        botao.disabled = false;
+        if (areaNotificacao && !areaNotificacao.hidden) botao.disabled = false;
     }
 });
 </script>
