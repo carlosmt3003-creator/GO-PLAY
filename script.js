@@ -2291,11 +2291,11 @@ console.log("MEGA SIC - Interface inicializada.");
             ...rows.map(row => ({ day: row.day, date: row.date, value: row.closing }))
         ];
         const width = 980;
-        const height = 310;
+        const height = 270;
         const padLeft = 146;
         const padRight = 28;
-        const padTop = 24;
-        const padBottom = 52;
+        const padTop = 22;
+        const padBottom = 46;
         const plotBottom = height - padBottom;
         const values = series.map(point => point.value);
         const dataMin = Math.min(...values);
@@ -2319,7 +2319,7 @@ console.log("MEGA SIC - Interface inicializada.");
             const tickY = y(value);
             return `
                 <line x1="${padLeft}" y1="${tickY}" x2="${width - padRight}" y2="${tickY}" stroke="#29362d" stroke-width="1" stroke-dasharray="4 5"/>
-                <text x="${padLeft - 12}" y="${tickY + 4}" text-anchor="end" fill="#a5b4aa" font-size="12">${escapeHTML(money(value))}</text>
+                <text x="${padLeft - 12}" y="${tickY + 4}" text-anchor="end" fill="#a5b4aa" font-size="14">${escapeHTML(money(value))}</text>
             `;
         }).join("");
         const markerStep = days <= 90 ? 1 : Math.ceil(days / 72);
@@ -2331,7 +2331,8 @@ console.log("MEGA SIC - Interface inicializada.");
         const lastPoint = series[series.length - 1];
 
         chart.innerHTML = `
-            <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Projeção composta: saldo inicial de ${escapeHTML(money(initial))} no Dia 0 até ${escapeHTML(money(lastPoint.value))} no Dia ${days}">
+            <div class="qia-projection-plot">
+                <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Projeção composta: saldo inicial de ${escapeHTML(money(initial))} no Dia 0 até ${escapeHTML(money(lastPoint.value))} no Dia ${days}">
                 <defs>
                     <linearGradient id="qiaProjectionFill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stop-color="#13c985" stop-opacity="0.38"/>
@@ -2343,9 +2344,12 @@ console.log("MEGA SIC - Interface inicializada.");
                 <polygon points="${areaPoints}" fill="url(#qiaProjectionFill)"/>
                 <polyline points="${linePoints}" fill="none" stroke="#13c985" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 ${markers}
-                <text x="${padLeft}" y="${height - 16}" fill="#a5b4aa" font-size="12">Dia 0 · ${escapeHTML(formatDate(startDate))}</text>
-                <text x="${width - padRight}" y="${height - 16}" text-anchor="end" fill="#a5b4aa" font-size="12">Dia ${days} · ${escapeHTML(formatDate(lastPoint.date))}</text>
-            </svg>
+                </svg>
+            </div>
+            <div class="qia-projection-endpoints" role="group" aria-label="Datas inicial e final da projeção">
+                <span>Dia 0 · ${escapeHTML(formatDate(startDate))}</span>
+                <span>Dia ${days} · ${escapeHTML(formatDate(lastPoint.date))}</span>
+            </div>
         `;
     }
 
