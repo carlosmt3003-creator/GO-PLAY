@@ -17,10 +17,13 @@
     function refreshModeButtons() {
         const blocked = analysisSwitchLocked || switchReleaseTimer !== null;
         modeButtons.forEach(button => {
-            button.disabled = blocked;
-            if (blocked) {
+            const maintenance = button.dataset.gameMode === "football" && root.dataset.gameMode !== "football";
+            button.disabled = blocked || maintenance;
+            if (blocked || maintenance) {
                 button.setAttribute("aria-disabled", "true");
-                button.title = "Aguarde os percentuais voltarem ao normal e mais 5 segundos.";
+                button.title = maintenance
+                    ? "Football Blitz está temporariamente em manutenção."
+                    : "Aguarde os percentuais voltarem ao normal e mais 5 segundos.";
             } else {
                 button.removeAttribute("aria-disabled");
                 button.removeAttribute("title");
@@ -139,6 +142,7 @@
 
     function changeMode(nextMode) {
         if (!( ["mega", "football"].includes(nextMode)) || root.dataset.gameMode === nextMode) return;
+        if (nextMode === "football" && root.dataset.gameMode !== "football") return;
         if (isBusy()) return;
 
         const previousMode = root.dataset.gameMode === "football" ? "football" : "mega";
