@@ -70,6 +70,10 @@ h1, h2, p { margin-top: 0; }
 .card-cta span { font-size: 18px; transition: transform .2s; }
 .game-card--available:hover .card-cta span { transform: translateX(4px); }
 .card-cta--disabled { color: #7f8c83; }
+.game-card--maintenance { border-color: rgba(255,255,255,.14); cursor: not-allowed; filter: saturate(.55); opacity: .82; }
+.game-card--maintenance .cover-image { filter: saturate(.35) brightness(.68); }
+.availability--maintenance { border-color: rgba(255,255,255,.2); background: rgba(13,17,15,.9); color: #c7ceca; }
+.game-card--maintenance .availability-dot { background: #8d9891; box-shadow: none; }
 .page-footer { margin-top: 52px; color: #627469; text-align: center; font-size: 9px; font-weight: 700; letter-spacing: .13em; }
 .page-footer > span:first-child { color: #8bc9a4; }
 .footer-separator { padding: 0 7px; color: #3a5644; }

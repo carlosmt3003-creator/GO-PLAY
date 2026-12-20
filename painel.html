@@ -28,8 +28,12 @@
 
     <title>GO PLAY | Análise Mega Sic Bac</title>
     <script>
-        document.documentElement.dataset.gameMode =
-            new URLSearchParams(window.location.search).get("game") === "football" ? "football" : "mega";
+        const requestedGame = new URLSearchParams(window.location.search).get("game");
+        if (requestedGame === "football") {
+            window.location.replace("escolha-jogo.html#football-maintenance");
+        } else {
+            document.documentElement.dataset.gameMode = "mega";
+        }
     </script>
 
     <meta name="application-name" content="GO PLAY">
