@@ -7862,36 +7862,3 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .certeira-widget .certeira-panel { animation: none; }
 }
-
-
-/* Scanner de partículas real em Canvas: círculos, sem a grade quadrada antiga. */
-#colorScanner {
-    background: #050709;
-    isolation: isolate;
-    overflow: hidden;
-}
-
-#scannerCanvas {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: block;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    background: #050709;
-}
-
-#colorScanner .cs-grid,
-#colorScanner .cs-beam {
-    display: none !important;
-}
-
-#colorScanner .cs-box {
-    position: relative;
-    z-index: 2;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #scannerCanvas { opacity: .82; }
-}
