@@ -529,8 +529,11 @@ function applyMultiplier(labelOrPercent) {
     ANALYSIS_META.multiplierLabel = label;
     const state = stateFromLabel(label);
 
-    // A caixa permanece visível desde o início; sem análise, exibe apenas o estado neutro.
-    if (box) box.hidden = false;
+    if (box) {
+        const hasResult = Boolean(label);
+        box.hidden = !hasResult;
+        box.classList.toggle("is-visible", hasResult);
+    }
 
     if (bar) {
         bar.style.width = "";
@@ -724,9 +727,10 @@ function showColorSummary(values) {
 
     if (description) description.textContent = "";
 
-    // A chance do multiplicador é sorteada independentemente das cores.
+    // A chance é preparada junto com o resultado, mas só aparece depois
+    // que o líquido termina de subir nas três caixas percentuais.
     ANALYSIS_META.multiplierLabel = ["BAIXA", "MÉDIA", "ALTA"][randomInt(0, 2)];
-    applyMultiplier(ANALYSIS_META.multiplierLabel);
+    window.setTimeout(() => applyMultiplier(ANALYSIS_META.multiplierLabel), 1200);
 
     colorSummary?.classList.remove("hidden");
     window.dispatchEvent(new CustomEvent("goplay:analysis-complete", {

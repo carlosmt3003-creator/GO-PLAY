@@ -411,8 +411,24 @@ input {
     height: var(--percent, 0%);
     z-index: 0;
     border-radius: inherit;
-    transition: height 1.2s cubic-bezier(.22, 1, .36, 1);
+    transition: height 1.15s cubic-bezier(.18, .82, .24, 1);
+    will-change: height;
     pointer-events: none;
+}
+
+.color-panel .color-results .ca-card-fill::after {
+    position: absolute;
+    top: -4px;
+    left: -8%;
+    width: 116%;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .2);
+    filter: blur(4px);
+    opacity: .62;
+    pointer-events: none;
+    content: "";
+    animation: liquid-surface 2.4s ease-in-out infinite;
 }
 
 .ca-card-content {
@@ -505,6 +521,10 @@ input {
     padding: 0;
 }
 
+.ca-multiplier.is-visible {
+    animation: multiplier-reveal .42s ease-out both;
+}
+
 .ca-multiplier[hidden] {
     display: none !important;
 }
@@ -589,6 +609,16 @@ input {
 
 .ca-multiplier-value {
     display: none;
+}
+
+@keyframes liquid-surface {
+    0%, 100% { transform: translateX(-2%) scaleX(.98); opacity: .48; }
+    50% { transform: translateX(2%) scaleX(1.02); opacity: .72; }
+}
+
+@keyframes multiplier-reveal {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 
@@ -7578,7 +7608,7 @@ input:focus-visible {
 
 /* Mega Sic: números instantâneos e preenchimento suave, conforme a referência. */
 .color-panel .ca-card-fill {
-    transition: height .75s cubic-bezier(.22, 1, .36, 1);
+    transition: height 1.15s cubic-bezier(.18, .82, .24, 1);
 }
 
 .color-panel .ca-multiplier-fill {
@@ -7597,6 +7627,11 @@ input:focus-visible {
     .color-panel .ca-card-fill,
     .color-panel .ca-multiplier-fill {
         transition-duration: .01ms !important;
+    }
+
+    .color-panel .color-results .ca-card-fill::after,
+    .ca-multiplier.is-visible {
+        animation: none !important;
     }
 }
 
