@@ -6749,85 +6749,92 @@ input:focus-visible {
     }
 }
 /* =====================================================
-   ANÁLISE DE CORES — ACABAMENTO DA REFERÊNCIA
-   Preenchimento liso, sem linha clara ou brilho interno.
+   ANÁLISE DE CORES: PREENCHIMENTO LISO (SEM LINHA BRANCA)
 ===================================================== */
 
+/* 1. Card: fundo sólido escuro, recorta o fill na forma do card */
 .color-panel .color-results .color-card {
-    overflow: hidden;
-    background: #0d0d10;
+    position: relative !important;
+    overflow: hidden !important;
+    background: #0d0d10 !important;
+    background-image: none !important;
+    isolation: isolate;
 }
 
-.color-panel .color-results .color-card.player {
-    border: 2px solid #2455a4;
-    box-shadow: none;
+/* 2. Mata brilhos/reflexos do próprio card e de elementos irmãos */
+.color-panel .color-results .color-card::before,
+.color-panel .color-results .color-card::after,
+.color-panel .color-results .ca-card-glow,
+.color-panel .color-results .ca-card-wave,
+.color-panel .color-results .ca-card-shine,
+.color-panel .color-results .ca-card-gloss {
+    display: none !important;
+    content: none !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
 }
 
-.color-panel .color-results .color-card.tie {
-    border: 2px solid #16845b;
-    box-shadow: none;
-}
+/* 3. Bordas por tipo */
+.color-panel .color-results .color-card.player { border: 2px solid #2455a4 !important; box-shadow: none !important; }
+.color-panel .color-results .color-card.tie    { border: 2px solid #16845b !important; box-shadow: none !important; }
+.color-panel .color-results .color-card.banker { border: 2px solid #d4234f !important; box-shadow: none !important; }
 
-.color-panel .color-results .color-card.banker {
-    border: 2px solid #d4234f;
-    box-shadow: none;
-}
-
+/* 4. Fill: liso, colado embaixo, SEM raio próprio (o card recorta) */
 .color-panel .color-results .ca-card-fill {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: auto;
-    height: var(--percent, 0%);
-    border: 0;
-    outline: 0;
-    border-radius: inherit;
-    box-shadow: none;
-    filter: none;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: auto !important;
+    height: var(--percent, 0%) !important;
+    margin: 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    z-index: 1;
     transition: height 1.15s cubic-bezier(.18, .82, .24, 1);
     will-change: height;
 }
 
 .color-panel .color-results .color-card.player .ca-card-fill {
-    background: linear-gradient(180deg, #2f7bff 0%, #1452bf 100%);
+    background: linear-gradient(180deg, #2f7bff 0%, #1452bf 100%) !important;
 }
-
 .color-panel .color-results .color-card.tie .ca-card-fill {
-    background: linear-gradient(180deg, #18c783 0%, #087548 100%);
-    border-radius: inherit;
+    background: linear-gradient(180deg, #18c783 0%, #087548 100%) !important;
 }
-
 .color-panel .color-results .color-card.banker .ca-card-fill {
-    background: linear-gradient(180deg, #e81650 0%, #bd003d 100%);
+    background: linear-gradient(180deg, #e81650 0%, #bd003d 100%) !important;
 }
 
-/* O topo do preenchimento é liso: nenhum reflexo, borda ou faixa clara. */
+/* 5. Sem pseudo-elementos no fill */
 .color-panel .color-results .ca-card-fill::before,
 .color-panel .color-results .ca-card-fill::after {
     display: none !important;
     content: none !important;
-    border: 0 !important;
-    outline: 0 !important;
     background: none !important;
+    border: 0 !important;
     box-shadow: none !important;
     animation: none !important;
 }
 
+/* 6. Glow externo só na Banca vencedora */
 .color-panel .color-results .color-card.player.highest-percent,
 .color-panel .color-results .color-card.tie.highest-percent {
-    box-shadow: none;
+    box-shadow: none !important;
 }
-
 .color-panel .color-results .color-card.banker.highest-percent {
-    border-color: #ff4a7f;
-    box-shadow: 0 0 25px rgba(255, 42, 104, .62);
+    border-color: #ff4a7f !important;
+    box-shadow: 0 0 25px rgba(255, 42, 104, .62) !important;
 }
 
-/* O conteúdo permanece centralizado e sempre acima do preenchimento. */
+/* 7. Texto acima do fill */
 .color-panel .color-results .ca-card-content {
-    position: relative;
-    z-index: 2;
+    position: relative !important;
+    z-index: 2 !important;
     text-align: center;
 }
 
