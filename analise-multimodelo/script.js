@@ -55,6 +55,10 @@
     let timelineTimeouts = [];
     let analysisResults = null;
     const scannerAudio = createAudio("../scanner-sound.mp3");
+    let reverseAudioContext = null;
+    let reverseAudioBuffer = null;
+    let reverseAudioSource = null;
+    let audioCycle = 0;
 
     function getHostContext() {
         try {
@@ -126,8 +130,47 @@
 
     function unlockAudio() { audioUnlocked = true; }
 
+    async function prepareReverseAudio() {
+        if (reverseAudioBuffer) return reverseAudioBuffer;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        try {
+            reverseAudioContext ||= new AudioContextClass();
+            const response = await fetch("../scanner-sound.mp3", { cache: "force-cache" });
+            const encoded = await response.arrayBuffer();
+            const decoded = await reverseAudioContext.decodeAudioData(encoded);
+            const reversed = reverseAudioContext.createBuffer(decoded.numberOfChannels, decoded.length, decoded.sampleRate);
+            for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
+                const source = decoded.getChannelData(channel);
+                const target = reversed.getChannelData(channel);
+                for (let index = 0; index < source.length; index++) target[index] = source[source.length - index - 1];
+            }
+            reverseAudioBuffer = reversed;
+            return reversed;
+        } catch (_) { return null; }
+    }
+
+    async function playReverseScannerAudio(cycle) {
+        const buffer = await prepareReverseAudio();
+        if (!buffer || muted || !audioUnlocked || cycle !== audioCycle) return;
+        try {
+            await reverseAudioContext.resume();
+            reverseAudioSource?.stop();
+            reverseAudioSource = reverseAudioContext.createBufferSource();
+            const gain = reverseAudioContext.createGain();
+            gain.gain.value = .38;
+            reverseAudioSource.buffer = buffer;
+            reverseAudioSource.loop = true;
+            reverseAudioSource.connect(gain).connect(reverseAudioContext.destination);
+            reverseAudioSource.start();
+        } catch (_) { /* O áudio invertido não interrompe a análise. */ }
+    }
+
     function playScanner() {
         if (muted || !audioUnlocked) return;
+        const cycle = ++audioCycle;
+        prepareReverseAudio();
+        scannerAudio.onended = () => playReverseScannerAudio(cycle);
         try {
             scannerAudio.currentTime = 0;
             const promise = scannerAudio.play();
@@ -136,8 +179,13 @@
     }
 
     function stopScanner() {
+        audioCycle += 1;
+        scannerAudio.onended = null;
         try { scannerAudio.pause(); scannerAudio.currentTime = 0; }
         catch (_) { /* O efeito local pode ainda não ter carregado. */ }
+        try { reverseAudioSource?.stop(); }
+        catch (_) { /* A fonte invertida pode já ter terminado. */ }
+        reverseAudioSource = null;
     }
 
     function toggleMute() {
@@ -205,7 +253,6 @@
         }, 1900));
         timelineTimeouts.push(window.setTimeout(() => {
             elements.status.textContent = "Finalizando o carregamento visual...";
-            stopScanner();
         }, DURACAO_SCANNER));
         timelineTimeouts.push(window.setTimeout(finishAnalysis, DURACAO_EFETIVA));
     }
@@ -384,6 +431,7 @@
     function finishAnalysis() {
         if (!running) return;
         running = false;
+        stopScanner();
         clearTimers();
         elements.grid.classList.remove("is-running");
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
