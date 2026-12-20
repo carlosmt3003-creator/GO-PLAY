@@ -119,3 +119,25 @@ html[data-game-mode="football"] .certeira-result-card.banker {
     .fb-mode-transition__arrow, .fb-mode-transition__bar span { animation: none; }
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.goplay-register-fallback {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(83, 205, 137, .2);
+    border-radius: 10px;
+    background: rgba(11, 28, 18, .78);
+    color: #c8d7cc;
+    font-size: 12px;
+    line-height: 1.55;
+    text-align: center;
+}
+.goplay-register-fallback a {
+    color: #78e5a4;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.goplay-register-fallback a:focus-visible {
+    outline: 2px solid #78e5a4;
+    outline-offset: 3px;
+}

@@ -1174,7 +1174,8 @@ doublesButton?.addEventListener("click", generateDoublesDemo);
    CENTRAL DE NAVEGAÇÃO / IFRAME
 ========================================== */
 
-const DEFAULT_IFRAME_URL = "https://yyyb122817-dcg8d7a7bhgjhdc4.a01.azurefd.net/?dl=dhtpj3";
+const DEFAULT_IFRAME_URL = "https://888jogo.net/home/embedded";
+const REGISTRATION_URL = "https://yyyb122817-dcg8d7a7bhgjhdc4.a01.azurefd.net/?dl=dhtpj3";
 
 function loadDefaultIframe() {
     try {
@@ -1220,7 +1221,7 @@ function loadDefaultIframe() {
 
             showAccessMessage(
                 "ERRO DE CARREGAMENTO",
-                "Não foi possível carregar a página.",
+                `Não foi possível carregar o jogo. Se este for seu primeiro acesso, faça seu cadastro em ${REGISTRATION_URL}`,
                 "error"
             );
         };
@@ -1233,11 +1234,17 @@ function loadDefaultIframe() {
     }
 }
 
+// Abre automaticamente ao iniciar o sistema, inclusive no primeiro login.
 loadDefaultIframe();
 
-
-// Abre automaticamente ao iniciar o sistema
-loadDefaultIframe();
+// Os dois modos usam a mesma página embutida. Mantém o iframe no lugar quando
+// já está no destino e abre o endereço padrão se o usuário saiu dele.
+window.addEventListener("goplay:game-mode-changed", () => {
+    if (!siteFrame) return;
+    let currentUrl = "";
+    try { currentUrl = new URL(siteFrame.src).href; } catch {}
+    if (currentUrl !== new URL(DEFAULT_IFRAME_URL).href) loadDefaultIframe();
+});
 
 /* ==========================================
    INICIALIZAÇÃO
