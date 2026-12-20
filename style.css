@@ -423,7 +423,7 @@ input {
     width: 116%;
     height: 9px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, .2);
+    background: var(--liquid-highlight, transparent);
     filter: blur(4px);
     opacity: .62;
     pointer-events: none;
@@ -6755,7 +6755,7 @@ input:focus-visible {
 
 /* ---------- JOGADOR ---------- */
 .color-panel .color-card.player {
-    border-color: #2f6fd6;
+    border-color: #2f7bff;
     box-shadow:
         0 0 14px rgba(47, 123, 255, .22),
         inset 0 0 22px rgba(47, 123, 255, .08);
@@ -6770,13 +6770,13 @@ input:focus-visible {
     );
     box-shadow:
         0 -3px 20px rgba(70, 150, 255, .45),
-        inset 0 2px 0 rgba(255, 255, 255, .35),
-        inset 0 0 26px rgba(255, 255, 255, .10);
+        inset 0 2px 0 rgba(93, 162, 255, .52),
+        inset 0 0 26px rgba(47, 123, 255, .16);
 }
 
 /* ---------- BANCA ---------- */
 .color-panel .color-card.banker {
-    border-color: #d4234f;
+    border-color: #ff2a68;
     box-shadow:
         0 0 14px rgba(255, 42, 104, .22),
         inset 0 0 22px rgba(255, 42, 104, .08);
@@ -6791,25 +6791,37 @@ input:focus-visible {
     );
     box-shadow:
         0 -3px 20px rgba(255, 80, 120, .45),
-        inset 0 2px 0 rgba(255, 255, 255, .35),
-        inset 0 0 26px rgba(255, 255, 255, .10);
+        inset 0 2px 0 rgba(255, 107, 143, .56),
+        inset 0 0 26px rgba(255, 42, 104, .16);
 }
 
 /* ---------- Brilho na superfície do líquido ---------- */
 .color-panel .color-card.player .ca-card-fill::before,
-.color-panel .color-card.banker .ca-card-fill::before {
+.color-panel .color-card.banker .ca-card-fill::before,
+.color-panel .color-card.tie .ca-card-fill::before {
     content: "";
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 14px;
-    background: linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, .30),
-        rgba(255, 255, 255, 0)
-    );
+    background: linear-gradient(to bottom, var(--liquid-highlight), transparent);
     pointer-events: none;
+}
+
+.color-panel .color-card.player .ca-card-fill::before,
+.color-panel .color-card.player .ca-card-fill::after {
+    --liquid-highlight: rgba(142, 197, 255, .46);
+}
+
+.color-panel .color-card.tie .ca-card-fill::before,
+.color-panel .color-card.tie .ca-card-fill::after {
+    --liquid-highlight: rgba(112, 255, 197, .42);
+}
+
+.color-panel .color-card.banker .ca-card-fill::before,
+.color-panel .color-card.banker .ca-card-fill::after {
+    --liquid-highlight: rgba(255, 151, 177, .48);
 }
 
 /* ---------- Destaque do maior percentual (APOSTA) ---------- */
