@@ -252,7 +252,7 @@
                 : (isPlayer ? "PLAYER" : "BANKER");
         }
         const kicker = selectedCard.querySelector(".certeira-result-kicker");
-        if (kicker && footballMode) kicker.textContent = "LADO INDICADO";
+        if (kicker && footballMode) kicker.textContent = "ENTRADA ANALISADA";
 
         demoResult.hidden = false;
         demoResult.classList.remove("certeira-result-show");
