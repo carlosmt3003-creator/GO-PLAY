@@ -37,7 +37,7 @@
                     </div>
 
                     <label class="model-option model-option--all" data-model="all">
-                        <input type="radio" name="analysisModel" value="all" checked>
+                        <input type="radio" name="analysisModel" value="all" checked disabled>
                         <span class="model-option__radio" aria-hidden="true"></span>
                         <span class="model-logos" aria-hidden="true">
                             <img src="../img/deepseek.png" alt="">
@@ -53,25 +53,25 @@
 
                     <div class="model-grid">
                         <label class="model-option" data-model="deepseek">
-                            <input type="radio" name="analysisModel" value="deepseek">
+                            <input type="radio" name="analysisModel" value="deepseek" disabled>
                             <span class="model-option__radio" aria-hidden="true"></span>
                             <img class="model-icon" src="../img/deepseek.png" alt="">
                             <span class="model-copy"><strong>DeepSeek</strong><small>Análise multimodelo</small></span>
                         </label>
                         <label class="model-option" data-model="gpt">
-                            <input type="radio" name="analysisModel" value="gpt">
+                            <input type="radio" name="analysisModel" value="gpt" disabled>
                             <span class="model-option__radio" aria-hidden="true"></span>
                             <img class="model-icon" src="../img/gpt.png" alt="">
                             <span class="model-copy"><strong>GPT</strong><small>Análise multimodelo</small></span>
                         </label>
                         <label class="model-option" data-model="claude">
-                            <input type="radio" name="analysisModel" value="claude">
+                            <input type="radio" name="analysisModel" value="claude" disabled>
                             <span class="model-option__radio" aria-hidden="true"></span>
                             <img class="model-icon" src="../img/claude.png" alt="">
                             <span class="model-copy"><strong>Claude</strong><small>Análise multimodelo</small></span>
                         </label>
                         <label class="model-option" data-model="gemini">
-                            <input type="radio" name="analysisModel" value="gemini">
+                            <input type="radio" name="analysisModel" value="gemini" disabled>
                             <span class="model-option__radio" aria-hidden="true"></span>
                             <img class="model-icon" src="../img/gemini.png" alt="">
                             <span class="model-copy"><strong>Gemini</strong><small>Análise multimodelo</small></span>
@@ -96,11 +96,11 @@
                     <p class="local-note">A seleção de IA organiza apenas as etapas visuais. Não há chamadas a modelos externos; os cálculos são feitos no dispositivo.</p>
                 </section>
 
-                <button class="generate-button" id="generateButton" type="button">
-                    <span aria-hidden="true">✦</span> GERAR ANÁLISE
+                <button class="generate-button" id="generateButton" type="button" disabled>
+                    EM MANUTENÇÃO
                 </button>
 
-                <p class="analysis-status" id="analysisStatus" role="status" aria-live="polite">Aguardando solicitação de análise.</p>
+                <p class="analysis-status" id="analysisStatus" role="status" aria-live="polite">A Análise Certeira está temporariamente em manutenção. Tente novamente mais tarde.</p>
 
                 <section class="result-panel" id="resultPanel" aria-labelledby="resultHeading" hidden>
                     <div class="section-heading">

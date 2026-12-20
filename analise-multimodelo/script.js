@@ -1,6 +1,8 @@
 "use strict";
 
 (() => {
+    // Alterar para false para reabrir a Análise Certeira após a manutenção.
+    const EM_MANUTENCAO = true;
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_SCANNER = 5200;
@@ -303,6 +305,15 @@
     function updateSelectionControls() {
         const mode = getGameMode();
         elements.host.dataset.gameMode = mode;
+        if (EM_MANUTENCAO) {
+            document.querySelectorAll("input[name='analysisModel']").forEach(input => {
+                input.disabled = true;
+            });
+            elements.generate.disabled = true;
+            elements.generate.textContent = "EM MANUTENÇÃO";
+            elements.status.textContent = "A Análise Certeira está temporariamente em manutenção. Tente novamente mais tarde.";
+            return;
+        }
         const checked = $("input[name='analysisModel']:checked");
         const checkedValue = checked?.value;
         document.querySelectorAll(".model-option[data-model]").forEach(card => {
@@ -381,6 +392,10 @@
     }
 
     function startAnalysis() {
+        if (EM_MANUTENCAO) {
+            elements.status.textContent = "A Análise Certeira está temporariamente em manutenção. Tente novamente mais tarde.";
+            return;
+        }
         if (running) return;
         const mode = getGameMode();
         const selectedValue = $("input[name='analysisModel']:checked")?.value || "all";

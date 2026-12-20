@@ -505,6 +505,10 @@ input {
     padding: 0;
 }
 
+.ca-multiplier[hidden] {
+    display: none !important;
+}
+
 .ca-multiplier-heading {
     display: flex;
     align-items: center;

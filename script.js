@@ -516,6 +516,7 @@ function stateFromLabel(label) {
 }
 
 function applyMultiplier(labelOrPercent) {
+    const box = document.getElementById("caMultiplierBox");
     const bar = document.getElementById("multiplierProgress");
     const levelEl = document.getElementById("multiplierLevel");
     const progressbar = document.getElementById("multiplierProgressbar");
@@ -527,6 +528,8 @@ function applyMultiplier(labelOrPercent) {
 
     ANALYSIS_META.multiplierLabel = label;
     const state = stateFromLabel(label);
+
+    if (box) box.hidden = !label;
 
     if (bar) {
         bar.style.width = "";
