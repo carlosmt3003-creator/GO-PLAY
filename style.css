@@ -6749,113 +6749,86 @@ input:focus-visible {
     }
 }
 /* =====================================================
-   ANÁLISE DE CORES — JOGADOR e BANCA
-   Líquido mais brilhante + sombra suave
+   ANÁLISE DE CORES — ACABAMENTO DA REFERÊNCIA
+   Preenchimento liso, sem linha clara ou brilho interno.
 ===================================================== */
 
-/* ---------- JOGADOR ---------- */
-.color-panel .color-card.player {
-    border-color: #2f7bff;
-    box-shadow:
-        0 0 14px rgba(47, 123, 255, .22),
-        inset 0 0 22px rgba(47, 123, 255, .08);
+.color-panel .color-results .color-card {
+    overflow: hidden;
+    background: #0d0d10;
 }
 
-.color-panel .color-card.player .ca-card-fill {
-    background: linear-gradient(
-        to top,
-        #1556d6 0%,
-        #2f7bff 55%,
-        #5da2ff 100%
-    );
-    box-shadow:
-        0 -3px 20px rgba(70, 150, 255, .45),
-        inset 0 2px 0 rgba(93, 162, 255, .52),
-        inset 0 0 26px rgba(47, 123, 255, .16);
+.color-panel .color-results .color-card.player {
+    border: 2px solid #2455a4;
+    box-shadow: none;
 }
 
-/* ---------- BANCA ---------- */
-.color-panel .color-card.banker {
-    border-color: #ff2a68;
-    box-shadow:
-        0 0 14px rgba(255, 42, 104, .22),
-        inset 0 0 22px rgba(255, 42, 104, .08);
+.color-panel .color-results .color-card.tie {
+    border: 2px solid #16845b;
+    box-shadow: none;
 }
 
-.color-panel .color-card.banker .ca-card-fill {
-    background: linear-gradient(
-        to top,
-        #c4123f 0%,
-        #ff2a68 55%,
-        #ff6b8f 100%
-    );
-    box-shadow:
-        0 -3px 20px rgba(255, 80, 120, .45),
-        inset 0 2px 0 rgba(255, 107, 143, .56),
-        inset 0 0 26px rgba(255, 42, 104, .16);
+.color-panel .color-results .color-card.banker {
+    border: 2px solid #d4234f;
+    box-shadow: none;
 }
 
-/* ---------- Brilho na superfície do líquido ---------- */
-.color-panel .color-card.player .ca-card-fill::before,
-.color-panel .color-card.banker .ca-card-fill::before,
-.color-panel .color-card.tie .ca-card-fill::before {
-    content: "";
+.color-panel .color-results .ca-card-fill {
     position: absolute;
-    top: 0;
+    right: 0;
+    bottom: 0;
     left: 0;
-    width: 100%;
-    height: 14px;
-    background: linear-gradient(to bottom, var(--liquid-highlight), transparent);
-    pointer-events: none;
+    width: auto;
+    height: var(--percent, 0%);
+    border: 0;
+    outline: 0;
+    border-radius: inherit;
+    box-shadow: none;
+    filter: none;
+    transition: height 1.15s cubic-bezier(.18, .82, .24, 1);
+    will-change: height;
 }
 
-.color-panel .color-card.player .ca-card-fill::before,
-.color-panel .color-card.player .ca-card-fill::after {
-    --liquid-highlight: rgba(142, 197, 255, .46);
+.color-panel .color-results .color-card.player .ca-card-fill {
+    background: linear-gradient(180deg, #2f7bff 0%, #1452bf 100%);
 }
 
-.color-panel .color-card.tie .ca-card-fill::before,
-.color-panel .color-card.tie .ca-card-fill::after {
-    --liquid-highlight: rgba(112, 255, 197, .42);
+.color-panel .color-results .color-card.tie .ca-card-fill {
+    background: linear-gradient(180deg, #18c783 0%, #087548 100%);
+    border-radius: inherit;
 }
 
-.color-panel .color-card.banker .ca-card-fill::before,
-.color-panel .color-card.banker .ca-card-fill::after {
-    --liquid-highlight: rgba(255, 151, 177, .48);
+.color-panel .color-results .color-card.banker .ca-card-fill {
+    background: linear-gradient(180deg, #e81650 0%, #bd003d 100%);
 }
 
-/* ---------- Destaque do maior percentual (APOSTA) ---------- */
-.color-panel .color-card.player.highest-percent {
-    border-color: #4d94ff;
-    box-shadow:
-        0 0 18px rgba(47, 123, 255, .45),
-        0 0 36px rgba(47, 123, 255, .20);
+/* O topo do preenchimento é liso: nenhum reflexo, borda ou faixa clara. */
+.color-panel .color-results .ca-card-fill::before,
+.color-panel .color-results .ca-card-fill::after {
+    display: none !important;
+    content: none !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    animation: none !important;
 }
 
-.color-panel .color-card.banker.highest-percent {
+.color-panel .color-results .color-card.player.highest-percent,
+.color-panel .color-results .color-card.tie.highest-percent {
+    box-shadow: none;
+}
+
+.color-panel .color-results .color-card.banker.highest-percent {
     border-color: #ff4a7f;
-    box-shadow:
-        0 0 18px rgba(255, 42, 104, .45),
-        0 0 36px rgba(255, 42, 104, .20);
+    box-shadow: 0 0 25px rgba(255, 42, 104, .62);
 }
 
-/* ---------- Quando o card atualiza e o líquido sobe ---------- */
-.color-panel .color-card.player.updated .ca-card-fill {
-    animation: caLiquidShinePlayer .9s ease-out;
-}
-
-.color-panel .color-card.banker.updated .ca-card-fill {
-    animation: caLiquidShineBanker .9s ease-out;
-}
-
-@keyframes caLiquidShinePlayer {
-    0%   { filter: brightness(1.35); }
-    100% { filter: brightness(1); }
-}
-
-@keyframes caLiquidShineBanker {
-    0%   { filter: brightness(1.35); }
-    100% { filter: brightness(1); }
+/* O conteúdo permanece centralizado e sempre acima do preenchimento. */
+.color-panel .color-results .ca-card-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
 }
 
 /* ϟ giratório dos botões de análise (a velocidade é controlada no script.js) */
