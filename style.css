@@ -6838,6 +6838,34 @@ input:focus-visible {
     text-align: center;
 }
 
+/* 8. Cápsula APOSTA somente na maior porcentagem */
+.color-panel .color-results .color-card.highest-percent::after {
+    display: block !important;
+    content: "✧ APOSTA" !important;
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    z-index: 6;
+    transform: translateX(-50%);
+    padding: 5px 12px;
+    border: 0 !important;
+    border-radius: 999px;
+    color: #fff !important;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    line-height: 1;
+    white-space: nowrap;
+    background: #2f7bff !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .24) !important;
+}
+.color-panel .color-results .color-card.tie.highest-percent::after {
+    background: #18c783 !important;
+}
+.color-panel .color-results .color-card.banker.highest-percent::after {
+    background: #e81650 !important;
+}
+
 /* ϟ giratório dos botões de análise (a velocidade é controlada no script.js) */
 .main-button .btn-bolt {
     display: inline-block;
