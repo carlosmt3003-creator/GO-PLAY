@@ -4,23 +4,11 @@
     const root = document.documentElement;
     const body = document.body;
     const modeButtons = Array.from(document.querySelectorAll(".game-selector__option[data-game-mode]"));
-    const overPanel = document.getElementById("footballOverPanel");
-    const overGrid = document.getElementById("footballOverGrid");
-    const overLeader = document.querySelector("#footballOverLeader strong");
-    const spreadValue = document.getElementById("footballSpread");
-    const overStatus = document.getElementById("footballOverStatus");
     const doublesPanel = document.querySelector(".doubles-panel");
-    const footballBanner = document.getElementById("footballTestBanner");
     const iframe = document.getElementById("siteFrame");
-
-    const overMarkets = [
-        { label: "OVER 1.5", min: 50, max: 66 },
-        { label: "OVER 3.5", min: 35, max: 45 },
-        { label: "OVER 5.5", min: 30, max: 40 },
-        { label: "OVER 7.5", min: 25, max: 35 },
-        { label: "OVER 9.5", min: 20, max: 30 },
-        { label: "OVER 10.5", min: 15, max: 25 }
-    ];
+    const analysisWarning = document.querySelector(".color-panel .warning p");
+    const megaWarning = analysisWarning?.textContent.trim() || "";
+    const footballWarning = "Percentuais e resultados da Análise Certeira são ilustrativos; não são odds nem previsões reais.";
 
     window.GOPlayFootball = window.GOPlayFootball || { leader: null, percent: null };
 
@@ -52,21 +40,6 @@
     }
 
     const transition = createTransition();
-
-    function resetOverView() {
-        if (overLeader) overLeader.textContent = "Aguardando análise";
-        if (spreadValue) spreadValue.textContent = "—";
-        if (overStatus) overStatus.textContent = "";
-        if (overGrid) {
-            overGrid.replaceChildren();
-            const message = document.createElement("p");
-            message.className = "football-over-empty";
-            message.textContent = "Gere uma análise para ver as seis faixas Over.";
-            overGrid.appendChild(message);
-        }
-        window.GOPlayFootball.leader = null;
-        window.GOPlayFootball.percent = null;
-    }
 
     function updateUrl(mode) {
         const url = new URL(window.location.href);
@@ -101,18 +74,21 @@
             : "Análise Claude AI — Cores │ Mega Sic Bac";
         if (playerLabel) playerLabel.textContent = football ? "MANDANTE" : "JOGADOR";
         if (bankerLabel) bankerLabel.textContent = football ? "VISITANTE" : "BANCA";
-        if (statusBadge) statusBadge.textContent = football ? "DEMONSTRAÇÃO" : "ONLINE";
-        if (footballBanner) footballBanner.hidden = !football;
-        if (overPanel) overPanel.hidden = !football;
+        if (statusBadge) statusBadge.textContent = football ? "LOCAL" : "ONLINE";
+        if (analysisWarning) analysisWarning.textContent = football ? footballWarning : megaWarning;
         if (doublesPanel) doublesPanel.hidden = football;
         document.title = football ? "GO PLAY | Claude IA - FOOTBALL BLITZ" : "GO PLAY | Análise Mega Sic Bac";
 
         if (updateHistory) updateUrl(mode);
-        resetOverView();
+        window.GOPlayFootball.leader = null;
+        window.GOPlayFootball.percent = null;
 
         document.querySelectorAll(".color-card").forEach(card => {
             card.classList.remove("highest-percent", "updated");
             card.style.setProperty("--percent", "0%");
+        });
+        document.querySelectorAll(".color-panel .ca-card-fill").forEach(fill => {
+            fill.style.setProperty("--percent", "0%");
         });
         ["playerPercent", "tiePercent", "bankerPercent"].forEach(id => {
             const element = document.getElementById(id);
@@ -122,11 +98,8 @@
     }
 
     function changeMode(nextMode) {
-        if (!(["mega", "football"].includes(nextMode)) || root.dataset.gameMode === nextMode) return;
-        if (isBusy()) {
-            if (overStatus) overStatus.textContent = "Aguarde a análise atual terminar antes de trocar de jogo.";
-            return;
-        }
+        if (!( ["mega", "football"].includes(nextMode)) || root.dataset.gameMode === nextMode) return;
+        if (isBusy()) return;
 
         const previousMode = root.dataset.gameMode === "football" ? "football" : "mega";
         const from = previousMode === "football" ? "FOOTBALL BLITZ" : "MEGA SIC BAC";
@@ -139,9 +112,7 @@
         if (title) title.textContent = nextMode === "football" ? "Abrindo Football Blitz" : "Voltando ao Mega Sic Bac";
         if (fromNode) fromNode.textContent = from;
         if (toNode) toNode.textContent = to;
-        if (note) note.textContent = nextMode === "football"
-            ? "Os percentuais são demonstrativos. A API oficial não está conectada; o iframe atual será mantido aberto."
-            : "Voltando ao painel Mega Sic Bac. O iframe atual será mantido aberto.";
+        if (note) note.textContent = "O navegador integrado será mantido no mesmo ponto.";
 
         transition.setAttribute("aria-hidden", "false");
         transition.classList.add("is-active");
@@ -152,58 +123,22 @@
         }, 1050);
     }
 
-    function randomInt(min, max) {
-        return Math.floor(Math.random() * (max - min + 1)) + min;
-    }
-
-    function makeMarketCard(market) {
-        const value = randomInt(market.min, market.max);
-        const card = document.createElement("article");
-        card.className = "football-over-item";
-        card.innerHTML = `
-            <div class="football-over-item__top">
-                <span class="football-over-item__name"></span>
-                <strong class="football-over-item__value"></strong>
-            </div>
-            <div class="football-over-item__track" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-                <span class="football-over-item__fill"></span>
-            </div>
-            <small class="football-over-item__range"></small>`;
-        card.querySelector(".football-over-item__name").textContent = market.label;
-        card.querySelector(".football-over-item__value").textContent = `${value}%`;
-        card.querySelector(".football-over-item__range").textContent = `faixa: ${market.min}–${market.max}%`;
-        const track = card.querySelector(".football-over-item__track");
-        track.setAttribute("aria-valuenow", String(value));
-        track.setAttribute("aria-label", `${market.label}, percentual aleatório de demonstração: ${value}%`);
-        card.querySelector(".football-over-item__fill").style.width = `${value}%`;
-        return card;
-    }
-
-    function renderOverMarkets(detail) {
-        if (root.dataset.gameMode !== "football" || !overGrid) return;
-        const mandante = Number(detail.player) || 0;
-        const visitante = Number(detail.banker) || 0;
-        const leader = mandante >= visitante ? "MANDANTE" : "VISITANTE";
-        const leaderPercent = Math.max(mandante, visitante);
-        window.GOPlayFootball.leader = leader;
-        window.GOPlayFootball.percent = leaderPercent;
-
-        if (overLeader) overLeader.textContent = `${leader} · ${leaderPercent}%`;
-        const spread = randomInt(1, 5);
-        if (spreadValue) spreadValue.textContent = `${leader} +${spread} ${spread === 1 ? "ponto" : "pontos"}`;
-        overGrid.replaceChildren(...overMarkets.map(makeMarketCard));
-        if (overStatus) overStatus.textContent = "Percentuais gerados aleatoriamente; não representam odds nem probabilidades reais.";
-    }
-
     modeButtons.forEach(button => {
         button.addEventListener("click", () => changeMode(button.dataset.gameMode));
     });
 
     window.addEventListener("goplay:analysis-complete", event => {
-        if (event.detail?.mode === "football") renderOverMarkets(event.detail);
+        if (event.detail?.mode !== "football") return;
+        const mandante = Number(event.detail.player) || 0;
+        const visitante = Number(event.detail.banker) || 0;
+        window.GOPlayFootball.leader = mandante >= visitante ? "MANDANTE" : "VISITANTE";
+        window.GOPlayFootball.percent = Math.max(mandante, visitante);
     });
+
     window.addEventListener("goplay:analysis-reset", () => {
-        if (root.dataset.gameMode === "football") resetOverView();
+        if (root.dataset.gameMode !== "football") return;
+        window.GOPlayFootball.leader = null;
+        window.GOPlayFootball.percent = null;
     });
 
     syncMode(root.dataset.gameMode === "football" ? "football" : "mega");

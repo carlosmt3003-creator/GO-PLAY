@@ -252,7 +252,7 @@
                 : (isPlayer ? "PLAYER" : "BANKER");
         }
         const kicker = selectedCard.querySelector(".certeira-result-kicker");
-        if (kicker && footballMode) kicker.textContent = "PALPITE DEMONSTRATIVO";
+        if (kicker && footballMode) kicker.textContent = "LADO INDICADO";
 
         demoResult.hidden = false;
         demoResult.classList.remove("certeira-result-show");
@@ -378,7 +378,7 @@
             if (MODO_TESTE) {
                 generateButton.disabled = false;
                 generateButton.textContent = "✦ GERAR ANÁLISE";
-                result.textContent = "Pronto para uma nova demonstração.";
+                result.textContent = "Pronto para uma nova análise.";
                 setButtonLabel("ANÁLISE CERTEIRA!");
             } else {
                 startCooldown();

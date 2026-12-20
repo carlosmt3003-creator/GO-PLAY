@@ -53,6 +53,7 @@ let navigationReady = false;
    Guardado para poder cancelar agendamentos antigos e evitar
    que um reset dispare em cima de uma análise recém-gerada. */
 let resetTimerId = null;
+let liquidResetTimerId = null;
 
 const STORAGE_KEY = "goplay_state";
 
@@ -375,25 +376,36 @@ function resetAnalysisAfterDelay(level = null) {
     resetTimerId = setTimeout(() => {
         resetTimerId = null;
 
-        // 1. Reseta o Painel de Cores
-        if (playerPercent) playerPercent.innerHTML = "--<small>%</small>";
-        if (tiePercent) tiePercent.innerHTML = "--<small>%</small>";
-        if (bankerPercent) bankerPercent.innerHTML = "--<small>%</small>";
+        const finishColorReset = () => {
+            if (liquidResetTimerId !== null) {
+                clearTimeout(liquidResetTimerId);
+                liquidResetTimerId = null;
+            }
+            if (playerPercent) playerPercent.innerHTML = "--<small>%</small>";
+            if (tiePercent) tiePercent.innerHTML = "--<small>%</small>";
+            if (bankerPercent) bankerPercent.innerHTML = "--<small>%</small>";
+            colorSummary?.classList.add("hidden");
+            window.dispatchEvent(new CustomEvent("goplay:analysis-reset"));
+        };
 
-        colorSummary?.classList.add("hidden");
-
+        // O líquido desce primeiro; os percentuais são limpos ao fim da transição.
         document.querySelectorAll(".color-card").forEach(card => {
             card.classList.remove("highest-percent", "updated");
             card.style.setProperty("--percent", "0%");
         });
 
-        document.querySelectorAll(".ca-card-fill").forEach(fill => {
+        document.querySelectorAll(".color-panel .ca-card-fill").forEach(fill => {
             fill.style.setProperty("--percent", "0%");
         });
+        if (isFootballBlitzMode()) {
+            liquidResetTimerId = window.setTimeout(finishColorReset, 750);
+        } else {
+            finishColorReset();
+        }
 
         applyMultiplier(null);
 
-        // 2. Reseta o Painel de Duplos
+        // Reseta o Painel de Duplos.
         resetDice();
         doublesSummary?.classList.add("hidden");
         const doublesAiResults =
@@ -402,8 +414,6 @@ function resetAnalysisAfterDelay(level = null) {
         if (doublesAiResults) {
             doublesAiResults.innerHTML = "";
         }
-
-        window.dispatchEvent(new CustomEvent("goplay:analysis-reset"));
 
     }, delay);
 }
@@ -741,6 +751,10 @@ async function generateColorDemo() {
     if (resetTimerId !== null) {
         clearTimeout(resetTimerId);
         resetTimerId = null;
+    }
+    if (liquidResetTimerId !== null) {
+        clearTimeout(liquidResetTimerId);
+        liquidResetTimerId = null;
     }
 
     try {
