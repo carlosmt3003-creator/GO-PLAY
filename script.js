@@ -529,7 +529,8 @@ function applyMultiplier(labelOrPercent) {
     ANALYSIS_META.multiplierLabel = label;
     const state = stateFromLabel(label);
 
-    if (box) box.hidden = !label;
+    // A caixa permanece visível desde o início; sem análise, exibe apenas o estado neutro.
+    if (box) box.hidden = false;
 
     if (bar) {
         bar.style.width = "";

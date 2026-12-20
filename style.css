@@ -501,7 +501,7 @@ input {
 /* BARRA DE MULTIPLICADOR */
 
 .ca-multiplier {
-    margin: 6px 0 26px;
+    margin: 6px 0 34px;
     padding: 0;
 }
 
@@ -5647,7 +5647,7 @@ input:focus-visible {
    → resultado com revelação em blur
 ===================================================== */
 
-.color-stage { position: relative; }
+.color-stage { position: relative; margin-bottom: 10px; }
 
 .color-scanner[hidden] { display: none !important; }
 
