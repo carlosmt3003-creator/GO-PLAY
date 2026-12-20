@@ -95,6 +95,8 @@
     }
 
     function isModelLocked(modelId, mode = getGameMode()) {
+        // O ChatGPT fica livre durante os testes, inclusive ignorando bloqueios antigos.
+        if (modelId === MODELO_LIBERADO) return false;
         // Honra o bloqueio global da versão anterior até ele expirar.
         return Date.now() < Math.max(getLegacyEnd(mode), getModelEnd(mode, modelId));
     }
@@ -324,6 +326,11 @@
     }
 
     function startModelCooldowns() {
+        if (selectedStages.some(model => model.id === MODELO_LIBERADO)) {
+            clearInterval(cooldownInterval);
+            updateSelectionControls();
+            return;
+        }
         const mode = analysisMode;
         const unlockAt = Date.now() + BLOQUEIO_IA;
         selectedStages.forEach(model => writeTime(keyFor(mode, model.id), unlockAt, mode, model.id));
