@@ -6,8 +6,8 @@
 
 const CONFIG = {
     scannerDuration: 7000,
-    colorCooldown: 120000,      
-    doublesCooldown: 120000,   
+    colorCooldown: 50000,
+    doublesCooldown: 50000,
     whiteDiceMin: 66,
     whiteDiceMax: 88,
     blackDiceMin: 15,
@@ -49,7 +49,7 @@ let doublesRunning = false;
 let audioContext = null;
 let navigationReady = false;
 
-/* ID do timeout do reset automático (30s).
+/* ID do timeout do reset automático conforme o nível de gale.
    Guardado para poder cancelar agendamentos antigos e evitar
    que um reset dispare em cima de uma análise recém-gerada. */
 let resetTimerId = null;
@@ -359,8 +359,8 @@ function sleep(ms) {
 
 const ANALYSIS_RESET_DELAYS = Object.freeze({
     "SEM GALE": 25_000,
-    "G1": 50_000,
-    "G2": 55_000
+    "G1": 30_000,
+    "G2": 30_000
 });
 const DEFAULT_ANALYSIS_RESET_DELAY = 40_000;
 
