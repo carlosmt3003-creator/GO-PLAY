@@ -192,3 +192,7 @@
     .gpt-scan-result__winner { font-size: 25px; }
     .gpt-scan-result__secondary { font-size: 10px; }
 }
+.gpt-scan-result{flex-direction:row;flex-wrap:wrap;gap:6px 22px}
+.gpt-scan-result__kicker{flex:0 0 100%;text-align:center}
+.gpt-scan-result__secondary{font-size:clamp(16px,5vw,22px);font-weight:800;opacity:.3;filter:blur(1.2px);transition:opacity .4s,filter .4s}
+.gpt-scan-result:hover .gpt-scan-result__secondary{opacity:.55;filter:blur(.5px)}
