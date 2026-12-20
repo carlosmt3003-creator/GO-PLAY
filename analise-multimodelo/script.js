@@ -54,7 +54,7 @@
     let scanTimeouts = [];
     let timelineTimeouts = [];
     let analysisResults = null;
-    const scannerAudio = createAudio("scanner_interface.mp3");
+    const scannerAudio = createAudio("../scanner-sound.mp3");
 
     function getHostContext() {
         try {
@@ -115,7 +115,7 @@
     }
 
     function createAudio(filename) {
-        const item = new Audio(`./audio/${filename}`);
+        const item = new Audio(filename.startsWith("../") ? filename : `./audio/${filename}`);
         item.preload = "auto";
         item.loop = false;
         item.volume = 0.38;

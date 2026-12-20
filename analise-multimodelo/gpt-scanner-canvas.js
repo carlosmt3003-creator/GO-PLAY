@@ -44,7 +44,9 @@
     ctx.fillStyle = "#050709";
     ctx.fillRect(0, 0, w, h);
     const scanP = clamp((t - T_APPEAR) / (T_SCAN_END - T_APPEAR));
-    const beamX = -10 + scanP * (w + 20);
+    // Uma passagem rápida até a direita e retorno imediato até a esquerda.
+    const travelP = scanP < .5 ? scanP * 2 : 1 - (scanP - .5) * 2;
+    const beamX = -10 + travelP * (w + 20);
     const scanning = t >= T_APPEAR && t <= T_SCAN_END;
 
     for (const d of dots) {
