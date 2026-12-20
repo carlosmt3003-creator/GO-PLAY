@@ -1248,7 +1248,7 @@ function syncIframePlatformPicker() {
         button.setAttribute("aria-pressed", String(active));
     });
     if (iframePlatformStatus) {
-        iframePlatformStatus.textContent = `Padrão salvo: ${IFRAME_PLATFORMS[activeIframePlatform].label}`;
+        iframePlatformStatus.textContent = `Padrão: ${IFRAME_PLATFORMS[activeIframePlatform].label}`;
     }
 }
 

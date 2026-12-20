@@ -5623,6 +5623,108 @@ input:focus-visible {
     }
 }
 
+/* Layout final do navegador: plataforma no topo e iframe ocupando o restante. */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.iframe-stage {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: min(96vh, 1100px) !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+.iframe-platform-picker {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 34px;
+    margin: 0 0 6px !important;
+    padding: 3px 6px !important;
+    gap: 5px !important;
+    box-sizing: border-box;
+}
+
+.iframe-platform-picker__copy {
+    min-width: 0;
+    gap: 0;
+}
+
+.iframe-platform-picker__label {
+    display: none;
+}
+
+.iframe-platform-picker__copy small {
+    font-size: 8px;
+    white-space: nowrap;
+}
+
+.iframe-platform-option {
+    flex: 0 0 auto;
+    min-width: 58px;
+    height: 28px;
+    padding: 3px 9px;
+    font-size: 10px;
+    line-height: 1;
+}
+
+.iframe-stage .goplay-register-fallback {
+    flex: 0 0 auto;
+    margin: 0 0 6px !important;
+}
+
+.iframe-stage .iframe-container {
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    box-sizing: border-box;
+}
+
+.iframe-stage #siteFrame {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    box-sizing: border-box;
+}
+
+.iframe-stage .iframe-drag-handle {
+    position: absolute !important;
+    top: 50% !important;
+    right: 2px !important;
+    z-index: 20;
+    width: 18px !important;
+    height: 42vh !important;
+    min-height: 160px !important;
+    transform: translateY(-50%) !important;
+    flex: none !important;
+}
+
+@media (max-width: 600px) {
+    .iframe-stage {
+        height: 98svh !important;
+        min-height: 0 !important;
+    }
+
+    .iframe-platform-picker {
+        margin-bottom: 5px !important;
+    }
+}
+
 /* O texto passa a ser escrito pelo CSS, sem depender do HTML */
 .iframe-stage .iframe-drag-handle .drag-text,
 .iframe-stage .iframe-drag-handle .drag-arrows {
