@@ -7273,3 +7273,301 @@ input:focus-visible {
         letter-spacing: .45px;
     }
 }
+
+/* =====================================================
+   MINUTOS QUENTES — IDENTIDADE VISUAL PREMIUM
+   Escopo restrito ao módulo; não altera o tema global do GoPlay.
+===================================================== */
+.horarios-panel {
+    color: #d6b88d;
+    background: #0d0d0d;
+}
+
+.horarios-panel .hr-tabs {
+    border-bottom-color: #29231e;
+    background: #15110f;
+    border-radius: 16px 16px 0 0;
+}
+
+.horarios-panel .hr-tab {
+    color: #77716e;
+    font-family: Inter, sans-serif;
+    transition: color .22s ease, background-color .22s ease;
+}
+
+.horarios-panel .hr-tab.is-active {
+    color: #ff8738;
+}
+
+.horarios-panel .hr-tab.is-active::after {
+    background: linear-gradient(90deg, #ff6a21, #f5a33a);
+    box-shadow: 0 0 12px rgba(255, 105, 35, .28);
+}
+
+.horarios-panel .hr-tab-panel {
+    padding: 10px;
+    border-radius: 0 0 18px 18px;
+    background: #15110f;
+}
+
+.horarios-panel .hr-list {
+    gap: 10px;
+}
+
+.horarios-panel .hr-card {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 12px;
+    min-height: 96px;
+    padding: 15px 16px;
+    border: 1px solid #29231e;
+    border-radius: 24px;
+    background: #110f0d;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025), 0 5px 16px rgba(0, 0, 0, .28);
+    transition: border-color .24s ease, box-shadow .24s ease, transform .24s ease;
+}
+
+.horarios-panel .hr-card:not(.hot) .hr-icon {
+    border-radius: 13px;
+    background: #1c1512;
+    color: #f5a33a;
+    box-shadow: inset 0 0 12px rgba(245, 163, 58, .08);
+}
+
+.horarios-panel .hr-card:not(.hot) .hr-time {
+    background: linear-gradient(90deg, #f5a33a, #ffd45a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.horarios-panel .hr-card.hot {
+    border-color: #75401f;
+    border-radius: 24px;
+    background: #110f0d;
+    box-shadow: inset 0 1px 0 rgba(255, 190, 120, .04),
+        0 0 20px rgba(255, 105, 35, .16), 0 6px 18px rgba(0, 0, 0, .32);
+}
+
+.horarios-panel .hr-card.hot .hr-icon {
+    border-radius: 13px;
+    background: #1c1512;
+    color: #ff762b;
+    box-shadow: 0 0 15px rgba(255, 118, 43, .2);
+}
+
+.horarios-panel .hr-card.hot .hr-icon svg {
+    filter: drop-shadow(0 0 5px rgba(255, 118, 43, .6));
+}
+
+.horarios-panel .hr-time {
+    font-family: "Roboto Mono", monospace;
+    font-size: clamp(25px, 2.4vw, 29px);
+    font-weight: 800;
+    letter-spacing: .15px;
+    line-height: 1.25;
+    white-space: nowrap;
+    background: linear-gradient(90deg, #ff6a21 0%, #f5a33a 55%, #ffd45a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+}
+
+.horarios-panel .hr-card.hot .hr-time {
+    background: linear-gradient(90deg, #ff6a21 0%, #f5a33a 58%, #ffd45a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+}
+
+.horarios-panel .hr-history {
+    margin-top: 7px;
+    color: #77716e;
+    font-family: "Roboto Mono", monospace;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.horarios-panel .hr-history b,
+.horarios-panel .hr-card.hot .hr-history b {
+    color: #d6b88d;
+    font-weight: 500;
+}
+
+.horarios-panel .hr-card.hot .hr-history {
+    color: #8a7764;
+}
+
+.horarios-panel .hr-label {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin-top: 7px;
+    padding: 5px 10px;
+    border: 1px solid #76262b;
+    border-radius: 999px;
+    background: #52191d;
+    color: #ffd0a0;
+    font-family: Inter, sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    line-height: 1.2;
+    box-shadow: 0 0 12px rgba(255, 105, 35, .1);
+}
+
+.horarios-panel .hr-tags {
+    align-items: flex-end;
+    gap: 7px;
+}
+
+.horarios-panel .hr-tag {
+    padding: 7px 10px;
+    border-radius: 999px;
+    font-family: Inter, sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    line-height: 1.2;
+    transition: background-color .22s ease, border-color .22s ease, color .22s ease, box-shadow .22s ease;
+}
+
+.horarios-panel .hr-tag-now {
+    border: 1px solid #6c5219;
+    background: #30250d;
+    color: #f5c75c;
+    box-shadow: 0 0 12px rgba(245, 199, 92, .12);
+}
+
+.horarios-panel .hr-tag-upcoming {
+    border: 1px solid #414246;
+    background: #202124;
+    color: #b8b8bc;
+}
+
+.horarios-panel .hr-tag-frequency {
+    border: 1px solid #79301e;
+    background: #451b16;
+    color: #ff8738;
+    letter-spacing: 2px;
+    box-shadow: 0 0 12px rgba(255, 105, 35, .12);
+}
+
+.horarios-panel .hr-card:not(.hot) .hr-tag-frequency {
+    border-color: #3d3025;
+    background: #1c1512;
+    color: #f5a33a;
+    box-shadow: none;
+}
+
+.horarios-panel .hr-card.hot .hr-particles {
+    opacity: .42;
+}
+
+@media (max-width: 600px) {
+    .horarios-panel .hr-tab-panel {
+        padding: 7px;
+    }
+
+    .horarios-panel .hr-card {
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        gap: 8px;
+        min-height: 82px;
+        padding: 12px 9px;
+        border-radius: 20px;
+    }
+
+    .horarios-panel .hr-card.hot {
+        border-radius: 20px;
+    }
+
+    .horarios-panel .hr-card .hr-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+    }
+
+    .horarios-panel .hr-time {
+        font-size: clamp(14px, 4.6vw, 18px);
+        letter-spacing: 0;
+    }
+
+    .horarios-panel .hr-history {
+        margin-top: 5px;
+        font-size: 11px;
+        line-height: 1.45;
+    }
+
+    .horarios-panel .hr-tags {
+        max-width: none;
+        gap: 5px;
+    }
+
+    .horarios-panel .hr-tag {
+        padding: 5px 7px;
+        font-size: 9px;
+        letter-spacing: .8px;
+    }
+
+    .horarios-panel .hr-tag-frequency {
+        letter-spacing: 1px;
+    }
+
+    .horarios-panel .hr-label {
+        margin-top: 5px;
+        padding: 4px 7px;
+        font-size: 8px;
+        letter-spacing: 1.8px;
+    }
+}
+
+@media (max-width: 360px) {
+    .horarios-panel .hr-card {
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+        gap: 6px;
+        padding-right: 7px;
+        padding-left: 7px;
+    }
+
+    .horarios-panel .hr-card .hr-icon {
+        width: 30px;
+        height: 30px;
+    }
+
+    .horarios-panel .hr-time {
+        font-size: 14px;
+    }
+
+    .horarios-panel .hr-history {
+        font-size: 10px;
+    }
+
+    .horarios-panel .hr-tag {
+        padding: 4px 6px;
+        font-size: 8px;
+        letter-spacing: .5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .horarios-panel .hr-card,
+    .horarios-panel .hr-tag,
+    .horarios-panel .hr-tab,
+    .horarios-panel .hr-tab::after {
+        transition: none;
+    }
+}
+
+.horarios-panel .hr-card:not(.hot),
+.horarios-panel .hr-card.hot {
+    border-radius: 24px !important;
+}
+
+@media (max-width: 600px) {
+    .horarios-panel .hr-card:not(.hot),
+    .horarios-panel .hr-card.hot {
+        border-radius: 20px !important;
+    }
+}
