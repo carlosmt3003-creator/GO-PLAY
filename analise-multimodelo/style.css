@@ -150,3 +150,45 @@
 @media (prefers-reduced-motion: reduce) {
     .gpt-scan-result { animation: none; }
 }
+
+/* Resultado GPT: vencedor em destaque e segundo lado mais discreto, lado a lado. */
+.gpt-scan-result {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+        "kicker kicker"
+        "winner secondary";
+    column-gap: 10px;
+    row-gap: 7px;
+    justify-content: center;
+    text-align: center;
+}
+
+.gpt-scan-result__kicker {
+    grid-area: kicker;
+    justify-self: center;
+}
+
+.gpt-scan-result__winner {
+    grid-area: winner;
+    align-self: center;
+    justify-self: end;
+    white-space: nowrap;
+}
+
+.gpt-scan-result__secondary {
+    grid-area: secondary;
+    align-self: center;
+    justify-self: start;
+    max-width: none;
+    opacity: .3;
+    filter: blur(1.2px);
+    white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+    .gpt-scan-result { column-gap: 6px; }
+    .gpt-scan-result__winner { font-size: 25px; }
+    .gpt-scan-result__secondary { font-size: 10px; }
+}
