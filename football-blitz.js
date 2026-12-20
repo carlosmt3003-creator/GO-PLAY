@@ -167,7 +167,7 @@
         }, 1050);
     }
 
-    modeButtons.forEach(button => {
+    modeButtons.filter(button => button instanceof HTMLButtonElement).forEach(button => {
         button.addEventListener("click", () => changeMode(button.dataset.gameMode));
     });
 
