@@ -7572,16 +7572,21 @@ input:focus-visible {
     }
 }
 
-/* Mega Sic: subida e retorno das porcentagens com movimento lento e contínuo. */
+/* Mega Sic: números instantâneos e preenchimento suave, conforme a referência. */
 .color-panel .ca-card-fill {
-    transition: height 2.6s cubic-bezier(.4, 0, .2, 1);
+    transition: height .75s cubic-bezier(.22, 1, .36, 1);
 }
 
 .color-panel .ca-multiplier-fill {
     transition:
-        width 2.6s cubic-bezier(.4, 0, .2, 1),
-        background .8s ease,
-        box-shadow .8s ease;
+        width .75s cubic-bezier(.22, 1, .36, 1),
+        background .35s ease,
+        box-shadow .35s ease;
+}
+
+.color-panel.resetting-results .ca-card-fill,
+.color-panel.resetting-results .ca-multiplier-fill {
+    transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

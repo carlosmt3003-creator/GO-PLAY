@@ -386,7 +386,11 @@ function resetAnalysisAfterDelay(level = null) {
             window.dispatchEvent(new CustomEvent("goplay:analysis-reset"));
         };
 
-        // O líquido desce primeiro; os percentuais são limpos ao fim da transição.
+        const colorPanel = document.querySelector(".color-panel");
+        colorPanel?.classList.add("resetting-results");
+        if (colorPanel) void colorPanel.offsetWidth;
+
+        // No reset, volta direto ao estado vazio; apenas a subida do resultado anima.
         document.querySelectorAll(".color-card").forEach(card => {
             card.classList.remove("highest-percent", "updated");
             card.style.setProperty("--percent", "0%");
@@ -395,9 +399,9 @@ function resetAnalysisAfterDelay(level = null) {
         document.querySelectorAll(".color-panel .ca-card-fill").forEach(fill => {
             fill.style.setProperty("--percent", "0%");
         });
-        animateNumber(playerPercent, 0, true);
-        animateNumber(tiePercent, 0, true);
-        animateNumber(bankerPercent, 0, true);
+        setPercentPlaceholder(playerPercent);
+        setPercentPlaceholder(tiePercent);
+        setPercentPlaceholder(bankerPercent);
         if (isFootballBlitzMode()) {
             liquidResetTimerId = window.setTimeout(finishColorReset, 750);
         } else {
@@ -405,6 +409,10 @@ function resetAnalysisAfterDelay(level = null) {
         }
 
         applyMultiplier(null);
+        if (colorPanel) {
+            void colorPanel.offsetWidth;
+            requestAnimationFrame(() => colorPanel.classList.remove("resetting-results"));
+        }
 
         // Reseta o Painel de Duplos.
         resetDice();
@@ -624,8 +632,6 @@ function generateDemoPercentages() {
     return valores;
 }
 
-const COLOR_MOTION_DURATION_MS = 2600;
-
 function setPercentPlaceholder(element) {
     if (!element) return;
     if (element._animFrame) {
@@ -635,37 +641,11 @@ function setPercentPlaceholder(element) {
     element.innerHTML = "--<small>%</small>";
 }
 
-function animateNumber(element, target, clearAtEnd = false) {
+function animateNumber(element, target) {
     if (!element) return;
     if (element._animFrame) cancelAnimationFrame(element._animFrame);
-
-    const previous = Number.parseInt(element.textContent, 10);
-    const startValue = Number.isFinite(previous) ? previous : 0;
-    const endValue = Number(target);
-    const reducedMotion = window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) {
-        element.innerHTML = clearAtEnd ? "--<small>%</small>" : `${endValue}<small>%</small>`;
-        element._animFrame = null;
-        return;
-    }
-    const startedAt = performance.now();
-
-    const frame = now => {
-        const progress = Math.min(1, (now - startedAt) / COLOR_MOTION_DURATION_MS);
-        const eased = progress * progress * (3 - 2 * progress);
-        const value = Math.round(startValue + (endValue - startValue) * eased);
-        element.innerHTML = `${value}<small>%</small>`;
-
-        if (progress < 1) {
-            element._animFrame = requestAnimationFrame(frame);
-        } else {
-            element._animFrame = null;
-            if (clearAtEnd) element.innerHTML = "--<small>%</small>";
-        }
-    };
-
-    element._animFrame = requestAnimationFrame(frame);
+    element._animFrame = null;
+    element.innerHTML = `${Number(target)}<small>%</small>`;
 }
 
 function showColorSummary(values) {
