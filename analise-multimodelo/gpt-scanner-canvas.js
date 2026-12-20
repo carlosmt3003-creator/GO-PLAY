@@ -12,7 +12,8 @@
     const RED = "#FF263D";
     const GREEN = "#20E85A";
     const INTRO_DURATION = 1.25;
-    const SCAN_DURATION = 3.95;
+    const SCAN_DURATION = 3.0;
+    const FADE_DURATION = .95;
     let particles = [];
     let rows = 1;
     let width = 1;
@@ -70,6 +71,8 @@
         const buildProgress = clamp(elapsed / INTRO_DURATION, 0, 1);
         const scanElapsed = Math.max(0, elapsed - INTRO_DURATION);
         const scanProgress = clamp(scanElapsed / SCAN_DURATION, 0, 1);
+        const fadeProgress = clamp((scanElapsed - SCAN_DURATION) / FADE_DURATION, 0, 1);
+        const fade = 1 - fadeProgress;
         const scanX = building ? -width * .2 : width * (-.14 + scanProgress * 1.28);
         const scanY = building ? height * .5 : height * (.5 + Math.sin(scanElapsed * .85) * .4);
 
@@ -77,11 +80,11 @@
         ctx.fillStyle = "rgba(5, 7, 9, .36)";
         ctx.fillRect(0, 0, width, height);
 
-        if (!building) {
+        if (!building && scanProgress < 1) {
             const beam = ctx.createLinearGradient(scanX - 58, 0, scanX + 58, 0);
-            beam.addColorStop(0, "rgba(22,119,255,0)");
-            beam.addColorStop(.5, "rgba(34,232,90,.16)");
-            beam.addColorStop(1, "rgba(255,38,61,0)");
+            beam.addColorStop(0, "rgba(111,66,255,0)");
+            beam.addColorStop(.5, "rgba(184,139,255,.38)");
+            beam.addColorStop(1, "rgba(111,66,255,0)");
             ctx.fillStyle = beam;
             ctx.fillRect(scanX - 58, 0, 116, height);
         }
@@ -100,11 +103,11 @@
                 : Math.cos(scanElapsed * 1.05 + particle.baseX * .03 + particle.phase) * 3;
             const x = particle.baseX + waveX;
             const y = particle.baseY + waveY;
-            const focusX = building ? 0 : Math.exp(-((x - scanX) ** 2) / (width * width * .006));
-            const focusY = building ? 0 : Math.exp(-((y - scanY) ** 2) / (height * height * .01)) * .72;
+            const focusX = building || scanProgress >= 1 ? 0 : Math.exp(-((x - scanX) ** 2) / (width * width * .006));
+            const focusY = building || scanProgress >= 1 ? 0 : Math.exp(-((y - scanY) ** 2) / (height * height * .01)) * .72;
             const focus = Math.min(1, focusX + focusY);
             const pulse = reducedMotion ? .2 : .15 + Math.sin(scanElapsed * 3.6 + particle.phase) * .045;
-            const alpha = reveal * Math.min(1, pulse + focus * .76);
+            const alpha = reveal * fade * Math.min(1, pulse + focus * .76);
             const radius = particle.radius + focus * 1.2;
 
             ctx.globalAlpha = alpha * .2;

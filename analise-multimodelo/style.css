@@ -97,3 +97,56 @@
 @media (prefers-reduced-motion: reduce) {
     #gptParticleCanvas { opacity: .82; }
 }
+
+/* Resultado final dentro da mesma caixa do scanner GPT. */
+.history-grid.has-result #gptParticleCanvas {
+    opacity: 0;
+}
+
+.gpt-scan-result {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 7px;
+    background: radial-gradient(circle at 50% 48%, rgba(91,75,255,.2), transparent 58%), #050709;
+    animation: gpt-result-enter .42s ease both;
+}
+
+.gpt-scan-result__kicker {
+    color: #a795ff;
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: .2em;
+}
+
+.gpt-scan-result__winner {
+    color: #f6f2ff;
+    font-size: clamp(25px, 8vw, 38px);
+    font-weight: 900;
+    line-height: 1;
+    text-shadow: 0 0 18px rgba(157,117,255,.42);
+}
+
+.gpt-scan-result__winner b {
+    color: #c5b7ff;
+    font-size: .86em;
+}
+
+.gpt-scan-result__secondary {
+    color: rgba(225,220,255,.42);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+@keyframes gpt-result-enter {
+    from { opacity: 0; transform: scale(.96); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gpt-scan-result { animation: none; }
+}

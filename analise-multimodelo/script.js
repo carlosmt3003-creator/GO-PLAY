@@ -151,7 +151,8 @@
 
     function buildScanner() {
         const canvas = document.getElementById("gptParticleCanvas");
-        elements.grid.replaceChildren(canvas);
+        const result = document.getElementById("gptScanResult");
+        elements.grid.replaceChildren(canvas, result);
     }
 
     function buildProgress(selected) {
@@ -279,6 +280,28 @@
         elements.status.textContent = `Frequências observadas em ${distribution.total} ${base}; não são previsão.`;
     }
 
+    function renderScannerResult(distribution, mode) {
+        const box = document.getElementById("gptScanResult");
+        const winner = document.getElementById("gptScanResultWinner");
+        const secondary = document.getElementById("gptScanResultSecondary");
+        if (!box || !winner || !secondary) return;
+
+        if (!distribution) {
+            winner.innerHTML = "SEM DADOS <b>—</b>";
+            secondary.textContent = "Histórico real indisponível";
+        } else {
+            const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
+            const winnerLabel = primaryWins ? distribution.primaryLabel : distribution.secondaryLabel;
+            const winnerPercent = primaryWins ? distribution.primaryPercent : distribution.secondaryPercent;
+            const secondaryLabel = primaryWins ? distribution.secondaryLabel : distribution.primaryLabel;
+            const secondaryPercent = primaryWins ? distribution.secondaryPercent : distribution.primaryPercent;
+            winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
+            secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
+        }
+        box.hidden = false;
+        elements.grid.classList.add("has-result");
+    }
+
     function markSelectedCards(ids, active) {
         document.querySelectorAll(".model-option[data-model]").forEach(card => {
             const id = card.dataset.model;
@@ -367,6 +390,7 @@
         });
         markSelectedCards([], false);
         elements.status.textContent = "Etapas concluídas.";
+        renderScannerResult(analysisResults, analysisMode);
         renderResult(analysisResults, analysisMode);
         setHostRunning(false);
         startModelCooldowns();
@@ -392,6 +416,9 @@
         elements.result.hidden = true;
         elements.outcomeGrid.hidden = true;
         elements.empty.hidden = true;
+        const scanResult = document.getElementById("gptScanResult");
+        if (scanResult) scanResult.hidden = true;
+        elements.grid.classList.remove("has-result");
         elements.status.textContent = "Preparando o scanner...";
         buildScanner();
         buildProgress(selectedStages);

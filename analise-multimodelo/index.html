@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2026.12.20.29">
-    <script src="script.js?v=2026.12.20.29" defer></script>
+    <link rel="stylesheet" href="style.css?v=2026.12.20.32">
+    <script src="script.js?v=2026.12.20.32" defer></script>
 </head>
 <body>
     <main class="analysis-frame" id="analysisFrame">
@@ -86,6 +86,11 @@
                     </div>
                     <div class="history-grid" id="historyGrid" role="img" aria-label="Scanner do ChatGPT com partículas circulares azuis, vermelhas e verdes">
                         <canvas id="gptParticleCanvas" aria-hidden="true"></canvas>
+                        <div class="gpt-scan-result" id="gptScanResult" hidden aria-live="polite">
+                            <span class="gpt-scan-result__kicker">RESULTADO CHATGPT</span>
+                            <strong class="gpt-scan-result__winner" id="gptScanResultWinner">BANCA <b>—%</b></strong>
+                            <span class="gpt-scan-result__secondary" id="gptScanResultSecondary">PLAYER —%</span>
+                        </div>
                     </div>
                 </section>
 
@@ -128,6 +133,6 @@
         </div>
     </main>
     <script src="../shortcut-protection.js?v=2026122017"></script>
-    <script src="gpt-scanner-canvas.js?v=2026122031"></script>
+    <script src="gpt-scanner-canvas.js?v=2026122032"></script>
 </body>
 </html>
