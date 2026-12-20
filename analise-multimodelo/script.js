@@ -263,7 +263,7 @@
         if (!distribution) {
             elements.outcomeGrid.hidden = true;
             elements.empty.hidden = false;
-            elements.status.textContent = "Histórico real de vencedor indisponível; nenhum percentual foi inventado.";
+            elements.status.textContent = "Modo teste: entrada e percentual aleatórios, sem histórico real conectado.";
             return;
         }
         elements.empty.hidden = true;
@@ -284,11 +284,21 @@
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
+        const kicker = box?.querySelector(".gpt-scan-result__kicker");
         if (!box || !winner || !secondary) return;
 
         if (!distribution) {
-            winner.innerHTML = "SEM DADOS <b>—</b>";
-            secondary.textContent = "Histórico real indisponível";
+            const randomBytes = new Uint32Array(2);
+            crypto.getRandomValues(randomBytes);
+            const winnerIsPrimary = randomBytes[0] % 2 === 0;
+            const winnerPercent = 88 + (randomBytes[1] % 10);
+            const primaryLabel = mode === "football" ? "MANDANTE" : "BANCA";
+            const secondaryLabel = mode === "football" ? "VISITANTE" : "PLAYER";
+            const winnerLabel = winnerIsPrimary ? primaryLabel : secondaryLabel;
+            const loserLabel = winnerIsPrimary ? secondaryLabel : primaryLabel;
+            winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
+            secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
+            if (kicker) kicker.textContent = "RESULTADO GPT · TESTE";
         } else {
             const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
             const winnerLabel = primaryWins ? distribution.primaryLabel : distribution.secondaryLabel;
@@ -297,6 +307,7 @@
             const secondaryPercent = primaryWins ? distribution.secondaryPercent : distribution.primaryPercent;
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
+            if (kicker) kicker.textContent = "RESULTADO CHATGPT";
         }
         box.hidden = false;
         elements.grid.classList.add("has-result");
