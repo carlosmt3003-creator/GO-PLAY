@@ -75,6 +75,20 @@
         catch (_) { return "mega"; }
     }
 
+    function syncHostModelIcon(modelId) {
+        const icon = hostContext.widget?.querySelector(".certeira-icon-img");
+        if (!icon) return;
+        const model = models.find(item => item.id === modelId);
+        const fallback = models.find(item => item.id === "gemini");
+        const source = model?.icon || fallback.icon;
+        try {
+            icon.src = new URL(source, window.location.href).href;
+        } catch (_) {
+            icon.src = source;
+        }
+        icon.alt = model?.name || fallback.name;
+    }
+
     function keyFor(mode, modelId) {
         return `goplay_mm_${mode}_${modelId}_cooldown`;
     }
@@ -392,6 +406,7 @@
         if (!running && checked && checked.value !== MODELO_LIBERADO) {
             checked.checked = false;
         }
+        syncHostModelIcon(checked?.value);
         const canRun = checked?.value === MODELO_LIBERADO && !isModelLocked(MODELO_LIBERADO, mode);
         elements.generate.disabled = running || !canRun;
         if (running) {
