@@ -95,6 +95,7 @@
             if (element) element.innerHTML = "--<small>%</small>";
         });
         document.getElementById("colorSummary")?.classList.add("hidden");
+        window.dispatchEvent(new CustomEvent("goplay:game-mode-changed", { detail: { mode } }));
     }
 
     function changeMode(nextMode) {

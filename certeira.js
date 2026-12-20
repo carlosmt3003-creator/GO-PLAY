@@ -19,7 +19,22 @@
     let analysisDuration = 40 * 1000;
     const RESULT_TIME = 30 * 1000;       // tempo que o resultado fica na tela
     const ALERT_TIME = 3600;             // duração do alarme e das letras vermelhas
-    const COOLDOWN_KEY = "goplay_certeira_cooldown";
+    const LEGACY_COOLDOWN_KEY = "goplay_certeira_cooldown";
+    const COOLDOWN_KEYS = {
+        mega: "goplay_certeira_cooldown_mega",
+        football: "goplay_certeira_cooldown_football"
+    };
+    const getGameMode = () => document.documentElement.dataset.gameMode === "football" ? "football" : "mega";
+    const getCooldownKey = () => COOLDOWN_KEYS[getGameMode()];
+
+    function migrateLegacyCooldown() {
+        const legacyEnd = Number(localStorage.getItem(LEGACY_COOLDOWN_KEY)) || 0;
+        const megaEnd = Number(localStorage.getItem(COOLDOWN_KEYS.mega)) || 0;
+        if (legacyEnd > Date.now() && legacyEnd > megaEnd) {
+            localStorage.setItem(COOLDOWN_KEYS.mega, String(legacyEnd));
+        }
+        localStorage.removeItem(LEGACY_COOLDOWN_KEY);
+    }
     const OLD_POSITION_KEY = "goplay_certeira_position";   // só para limpar
     const MODO_TESTE = false;            // true = sem bloqueio (só para testar)
 
@@ -53,6 +68,8 @@
     let resultVisible = false;
     let stageTimeout = null;
     let cooldownInterval = null;
+    let activeCooldownKey = getCooldownKey();
+    let analysisCooldownKey = null;
     let progressInterval = null;
     let analysisStartedAt = 0;
     let audioCtx = null;
@@ -381,7 +398,7 @@
                 result.textContent = "Pronto para uma nova análise.";
                 setButtonLabel("ANÁLISE CERTEIRA!");
             } else {
-                startCooldown();
+                startCooldown(analysisCooldownKey || activeCooldownKey);
             }
         }, RESULT_TIME);
     }
@@ -415,6 +432,8 @@
         if (!selectedStages.length) return;
         analysisDuration = selectedStages.length * STEP_DURATION;
 
+        activeCooldownKey = getCooldownKey();
+        analysisCooldownKey = activeCooldownKey;
         running = true;
         prepareAudio();
         widget.classList.add("is-running");
@@ -423,7 +442,7 @@
         // Se a página for atualizada agora, o botão continua bloqueado.
         if (!MODO_TESTE) {
             localStorage.setItem(
-                COOLDOWN_KEY,
+                analysisCooldownKey,
                 String(Date.now() + analysisDuration + RESULT_TIME + COOLDOWN)
             );
         }
@@ -454,7 +473,7 @@
     /* BLOQUEIO DE 30 MINUTOS */
 
     function getEndTime() {
-        const saved = Number(localStorage.getItem(COOLDOWN_KEY)) || 0;
+        const saved = Number(localStorage.getItem(getCooldownKey())) || 0;
 
         // Limite máximo possível, para ignorar valores adulterados
         const max = Date.now() + 4 * STEP_DURATION + RESULT_TIME + COOLDOWN;
@@ -482,8 +501,8 @@
     }
 
     // Grava um novo prazo de 30 minutos a partir de agora
-    function startCooldown() {
-        localStorage.setItem(COOLDOWN_KEY, String(Date.now() + COOLDOWN));
+    function startCooldown(key = activeCooldownKey || getCooldownKey()) {
+        localStorage.setItem(key, String(Date.now() + COOLDOWN));
         runCooldownTimer();
     }
 
@@ -506,7 +525,7 @@
 
     function unlock() {
         clearInterval(cooldownInterval);
-        localStorage.removeItem(COOLDOWN_KEY);
+        localStorage.removeItem(getCooldownKey());
 
         generateButton.disabled = false;
         generateButton.textContent = "✦ GERAR ANÁLISE";
@@ -547,11 +566,21 @@
         if (event.key === "Escape" && widget.open) widget.open = false;
     });
 
+    window.addEventListener("goplay:game-mode-changed", () => {
+        if (running) return;
+        activeCooldownKey = getCooldownKey();
+        if (isLocked()) runCooldownTimer();
+        else unlock();
+    });
+
     /* INICIALIZAÇÃO */
 
     // Em modo teste, apaga qualquer bloqueio salvo ao carregar a página.
     if (MODO_TESTE) {
-        localStorage.removeItem(COOLDOWN_KEY);
+        Object.values(COOLDOWN_KEYS).forEach(key => localStorage.removeItem(key));
+        localStorage.removeItem(LEGACY_COOLDOWN_KEY);
+    } else {
+        migrateLegacyCooldown();
     }
 
     // O botão agora é fixo: apaga a posição antiga que ficou salva.
