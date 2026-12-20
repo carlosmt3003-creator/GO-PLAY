@@ -7236,3 +7236,40 @@ input:focus-visible {
         transform: none;
     }
 }
+
+
+/* Minutos Quentes: status exclusivo do horário em andamento e frequência histórica. */
+.horarios-panel .hr-tag {
+    border-radius: 999px;
+}
+.horarios-panel .hr-tag-now {
+    border: 1px solid #e4a522;
+    background: linear-gradient(180deg, #4b3510, #2b1d0a);
+    color: #ffe28a;
+    box-shadow: 0 0 10px #ffad2730;
+}
+.horarios-panel .hr-tag-upcoming {
+    border: 1px solid #56534d;
+    background: #22211f;
+    color: #d1d0ca;
+}
+.horarios-panel .hr-tag-frequency {
+    border: 1px solid #a84922;
+    background: linear-gradient(180deg, #5a2a1b, #39170e);
+    color: #ffc174;
+    box-shadow: 0 0 10px #e9652425;
+}
+.horarios-panel .hr-card:not(.hot) .hr-tag-frequency {
+    border-color: #65513d;
+    background: #211c16;
+    color: #c9b48e;
+    box-shadow: none;
+}
+@media (max-width: 600px) {
+    .horarios-panel .hr-tag {
+        border-radius: 999px;
+        padding: 5px 7px;
+        font-size: 9px;
+        letter-spacing: .45px;
+    }
+}
