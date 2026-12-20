@@ -1,3 +1,3 @@
-Áudio local do scanner: `audio_extraido_2.mp3` (fornecido pelo usuário).
+`scanner_interface.mp3`: efeito de scanner original gerado para esta interface, com aproximadamente 5 segundos; toca uma vez ao iniciar a animação.
 
-O código também aceita `audio_extraido-1.mp3` para início e `audio_extraido_3.mp3` para conclusão. Esses dois arquivos ainda não foram enviados; não foram criados ou substituídos por sons diferentes.
+`audio_extraido_2.mp3`: arquivo fornecido pelo usuário e mantido na atualização anterior, mas não é acionado pela nova sequência sonora. Os antigos sons separados de início e conclusão não são necessários.

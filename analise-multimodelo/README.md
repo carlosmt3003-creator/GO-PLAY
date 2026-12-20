@@ -2,18 +2,22 @@
 
 Esta pasta contém o módulo isolado em `index.html`, `style.css` e `script.js`. O painel autenticado o abre em um `iframe` a partir de `painel.html`; o `index.html` principal do GoPlay não deve ser substituído, pois é a entrada/login do site.
 
-## Fonte de histórico
+## Fonte de resultados
 
-O painel não expõe atualmente uma lista numérica de resultados reais. O módulo aceita um array em `window.GOPLAY_ANALISE_HISTORICO`, definido na janela principal, em ordem cronológica do mais antigo para o mais recente. Os itens podem ser números ou objetos com `numero`, `number`, `valor` ou `value`. Sem esse array, a interface mostra “Histórico real ainda não está conectado” e não inventa resultados nem estatísticas.
+O painel principal ainda não fornece histórico real categórico de vencedores. Quando o provedor oficial for integrado, `window.GOPLAY_ANALISE_HISTORICO` deve retornar os resultados confirmados do jogo ativo: `banca`/`player` para Mega Sic e `mandante`/`visitante` para Football Blitz. Cada item pode ser uma dessas strings ou um objeto com `resultado`, `outcome`, `winner`, `lado`, `side` ou `equipe`.
 
-Exemplo de contrato para integração futura, usando somente dados reais do provedor do jogo:
+Exemplo ilustrativo do contrato (substituir pelos resultados confirmados do provedor, nunca por dados de demonstração):
 
 ```js
-window.GOPLAY_ANALISE_HISTORICO = resultadosConfirmados.map(item => item.numero);
+window.GOPLAY_ANALISE_HISTORICO = resultadosConfirmados;
+// Mega Sic: [{ resultado: "banca" }, { resultado: "player" }]
+// Football Blitz: [{ resultado: "mandante" }, { resultado: "visitante" }]
 ```
 
-Não usar dados de demonstração nem resultados sorteados. Se APIs de IA forem conectadas posteriormente, enviar apenas as estatísticas já calculadas e não pedir previsões.
+O painel removeu o resumo de estatísticas numéricas. A grade de 30 pontos é decorativa, com seis pontos verdes, e não representa resultados. Os percentuais só são exibidos quando existe histórico categórico real; são frequências observadas, arredondadas de forma complementar para somar 100%, sem forçar uma faixa nem apresentá-las como previsão. Sem a fonte, a tela informa que os dados não estão conectados.
+
+Os quatro modelos continuam sendo etapas visuais locais, sem chamadas reais a provedores de IA. O intervalo de 30 minutos é independente por modelo e por jogo; selecionar “Todas as IAs” usa e bloqueia as quatro. Um modelo bloqueado não impede o uso dos demais.
 
 ## Áudio local
 
-`audio/audio_extraido_2.mp3` foi recebido e é usado em loop durante a varredura. Os arquivos `audio_extraido-1.mp3` (início) e `audio_extraido_3.mp3` (conclusão) ainda não foram fornecidos; o código os trata como opcionais e não interrompe a análise se estiverem ausentes. Coloque-os nesta pasta quando estiverem disponíveis.
+`audio/scanner_interface.mp3` é o efeito local principal, com aproximadamente cinco segundos, tocado uma vez por análise. `audio/audio_extraido_2.mp3` (enviado pelo usuário) permanece no pacote, mas não é tocado pela nova sequência. Os arquivos de início e conclusão não são necessários para essa versão.
