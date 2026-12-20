@@ -48,7 +48,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="style.css?v=20">
+    <link rel="stylesheet" href="style.css?v=21">
     <link rel="stylesheet" href="game-selector.css?v=1">
     <link rel="stylesheet" href="football-blitz.css?v=2026122003">
     <link rel="stylesheet" href="limites.css?v=4">
@@ -879,158 +879,23 @@
         </footer>
 
     </main>
-<!-- ANÁLISE CERTEIRA -->
-<details class="certeira-widget">
-
-  <summary class="certeira-float-button">
-    <img class="certeira-icon certeira-icon-img" src="img/gemini.png" alt="Gemini AI" width="30" height="30">
-    <span class="certeira-label">Análise Certeira!</span>
-</summary>
+<!-- ANÁLISE MULTIMODELO -->
+<details class="certeira-widget" aria-label="Análise Multimodelo">
+    <summary class="certeira-float-button">
+        <img class="certeira-icon certeira-icon-img" src="img/gemini.png" alt="" width="30" height="30">
+        <span class="certeira-label">Análise Multimodelo</span>
+    </summary>
     <div class="certeira-panel">
-
-        <div class="certeira-header">
-            <div>
-                <strong>Análise Certeira!</strong>
-                <span>ANÁLISE MULTIMODELO</span>
-            </div>
-
-            <span class="certeira-status">ONLINE</span>
-<button type="button" class="certeira-close" aria-label="Fechar painel"
-        onclick="this.closest('details').open = false">✕</button>
-        </div>
-
-        <div class="certeira-content">
-
-          <p class="certeira-intro">
-    Selecione uma análise integrada com os quatro modelos ou escolha uma IA específica.
-          </p>
-            <div class="certeira-ai-list">
-
-                <label class="certeira-ai-option certeira-ai-all-option">
-                    <input type="radio" name="certeiraIA" value="all" checked>
-                    <span class="certeira-ai-logos" role="img" aria-label="DeepSeek V4.1 Flash, GPT-6.3 Astra, Claude Opus 5.5 e Gemini 4 Carbon">
-                        <img src="img/deepseek.png" alt="">
-                        <img src="img/gpt.png" alt="">
-                        <img src="img/claude.png" alt="">
-                        <img src="img/gemini.png" alt="">
-                    </span>
-                    <span class="certeira-ai-info">
-                        <strong>Todas as IAs</strong>
-                        <small>Análise integrada com quatro modelos.</small>
-                    </span>
-                </label>
-
-                <label class="certeira-ai-option">
-                    <input type="radio" name="certeiraIA" value="deepseek">
-                    <img src="img/deepseek.png" alt="DeepSeek">
-                    <span class="certeira-ai-info">
-                        <strong>DeepSeek</strong>
-                        <small>V4.1 Flash</small>
-                    </span>
-                </label>
-
-                <label class="certeira-ai-option">
-                    <input type="radio" name="certeiraIA" value="gpt">
-                    <img src="img/gpt.png" alt="GPT">
-                    <span class="certeira-ai-info">
-                        <strong>GPT</strong>
-                        <small>GPT-6.3 Astra</small>
-                    </span>
-                </label>
-
-                <label class="certeira-ai-option">
-                    <input type="radio" name="certeiraIA" value="claude">
-                    <img src="img/claude.png" alt="Claude Opus 5.5">
-                    <span class="certeira-ai-info">
-                        <strong>Claude</strong>
-                        <small>Opus 5.5</small>
-                    </span>
-                </label>
-
-                <label class="certeira-ai-option">
-                    <input type="radio" name="certeiraIA" value="gemini">
-                    <img src="img/gemini.png" alt="Gemini">
-                    <span class="certeira-ai-info">
-                        <strong>Gemini</strong>
-                        <small>Gemini 4 Carbon</small>
-                    </span>
-                </label>
-
-            </div>
-
-            <div class="certeira-divider"></div>
-
-            <button
-                type="button"
-                class="certeira-generate"
-                id="certeiraGenerate"
-            >
-                ✦ GERAR ANÁLISE
-            </button>
-
-            <div
-                class="certeira-result"
-                id="certeiraResult"
-                aria-live="polite"
-            >
-                Aguardando solicitação de análise.
-            </div>
-
-                        <div
-                class="certeira-demo-result"
-                id="certeiraDemoResult"
-                hidden
-                aria-live="polite"
-            >
-                <div class="certeira-signal-label">
-                    <span class="certeira-signal-dot"></span>
-                    RESULTADO DA ANÁLISE
-                </div>
-
-                <div class="certeira-result-card player" id="certeiraPlayer">
-                    <div class="certeira-dice" aria-hidden="true">
-                        <div class="certeira-die" data-v="5"></div>
-                        <div class="certeira-die" data-v="3"></div>
-                    </div>
-
-                    <div class="certeira-result-copy">
-                        <span class="certeira-result-kicker">ENTRADA CERTEIRA!</span>
-                        <strong>PLAYER</strong>
-                    </div>
-
-                    <span class="certeira-result-arrow" aria-hidden="true">↗</span>
-                </div>
-
-                <div class="certeira-result-card banker" id="certeiraBanker" hidden>
-                    <div class="certeira-dice" aria-hidden="true">
-                        <div class="certeira-die" data-v="4"></div>
-                        <div class="certeira-die" data-v="6"></div>
-                    </div>
-
-                    <div class="certeira-result-copy">
-                        <span class="certeira-result-kicker">ENTRADA INDICADA</span>
-                        <strong>BANKER</strong>
-                    </div>
-
-                    <span class="certeira-result-arrow" aria-hidden="true">↗</span>
-                </div>
-
-                <div class="certeira-result-entry">
-                    <span class="certeira-entry-check" aria-hidden="true">✓</span>
-                    <span>Entrada sem gale!</span>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="certeira-footer">
-            GO PLAY · JOGUE COM RESPONSABILIDADE.
-        </div>
-
+        <iframe
+            class="certeira-module-frame"
+            src="analise-multimodelo/index.html?v=2026122009"
+            title="Análise Multimodelo GO PLAY"
+            loading="eager"
+            allow="autoplay"
+        ></iframe>
     </div>
-
 </details>
-<!-- FIM ANÁLISE CERTEIRA -->
+<!-- FIM ANÁLISE MULTIMODELO -->
 <!-- AVISO DE LIMITE DIÁRIO -->
 <div class="limit-modal" id="limitModal" hidden>
     <div class="limit-card" role="dialog" aria-modal="true" aria-labelledby="limitTitle" aria-describedby="limitText" data-kind="blocked">
@@ -1072,7 +937,6 @@
 <script src="login-diario.js?v=3"></script>
 <script src="script.js?v=2026122007"></script>
 <script src="football-blitz.js?v=2026121938"></script>
-<script src="certeira.js?v=2026121936"></script>
 
 <script type="module">
 import { ativarNotificacoes } from "./firebase.js";

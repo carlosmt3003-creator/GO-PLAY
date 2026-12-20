@@ -7595,3 +7595,41 @@ input:focus-visible {
         transition-duration: .01ms !important;
     }
 }
+
+
+/* Integração isolada da Análise Multimodelo no painel autenticado. */
+.certeira-widget .certeira-panel {
+    width: min(480px, calc(100vw - 24px));
+    height: min(820px, calc(100dvh - 28px));
+    max-height: calc(100dvh - 28px);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(34, 229, 92, .22);
+    border-radius: 28px;
+    background: #050a08;
+    box-shadow: 0 0 0 1px rgba(91, 75, 255, .2), 0 28px 70px rgba(0, 0, 0, .7);
+}
+
+.certeira-widget .certeira-module-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    border: 0;
+    border-radius: 27px;
+    background: #050a08;
+}
+
+@media (max-width: 520px) {
+    .certeira-widget .certeira-panel {
+        width: calc(100vw - 20px);
+        height: calc(100dvh - 28px);
+        max-height: calc(100dvh - 28px);
+        border-radius: 28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .certeira-widget .certeira-panel { animation: none; }
+}

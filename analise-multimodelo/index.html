@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#050a08">
+    <meta name="robots" content="noindex, nofollow">
+    <title>GO PLAY · Análise Multimodelo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2026.12.20.9">
+    <script src="script.js?v=2026.12.20.9" defer></script>
+</head>
+<body>
+    <main class="analysis-frame" id="analysisFrame">
+        <div class="analysis-card">
+            <div class="analysis-card__inner">
+                <header class="analysis-header">
+                    <div class="analysis-brand">
+                        <h1>Análise do histórico</h1>
+                        <p>ANÁLISE MULTIMODELO</p>
+                    </div>
+                    <div class="header-actions">
+                        <span class="online-badge"><span aria-hidden="true"></span>ONLINE</span>
+                        <button class="icon-button" id="muteButton" type="button" aria-label="Silenciar sons" aria-pressed="false" title="Silenciar sons">♫</button>
+                        <button class="icon-button close-button" id="closeModule" type="button" aria-label="Fechar painel" title="Fechar">×</button>
+                    </div>
+                </header>
+
+                <p class="analysis-intro">Escolha todas as IAs ou uma opção. Os números exibidos são estatísticas calculadas localmente sobre o histórico disponível.</p>
+
+                <section class="model-picker" aria-labelledby="modelHeading">
+                    <div class="section-heading">
+                        <h2 id="modelHeading">Modelos para a etapa visual</h2>
+                        <span>SELEÇÃO</span>
+                    </div>
+
+                    <label class="model-option model-option--all">
+                        <input type="radio" name="analysisModel" value="all" checked>
+                        <span class="model-option__radio" aria-hidden="true"></span>
+                        <span class="model-logos" aria-hidden="true">
+                            <img src="../img/deepseek.png" alt="">
+                            <img src="../img/gpt.png" alt="">
+                            <img src="../img/claude.png" alt="">
+                            <img src="../img/gemini.png" alt="">
+                        </span>
+                        <span class="model-copy">
+                            <strong>Todas as IAs</strong>
+                            <small>DeepSeek · GPT · Claude · Gemini</small>
+                        </span>
+                    </label>
+
+                    <div class="model-grid">
+                        <label class="model-option" data-model="deepseek">
+                            <input type="radio" name="analysisModel" value="deepseek">
+                            <span class="model-option__radio" aria-hidden="true"></span>
+                            <img class="model-icon" src="../img/deepseek.png" alt="">
+                            <span class="model-copy"><strong>DeepSeek</strong><small>Frequência observada</small></span>
+                        </label>
+                        <label class="model-option" data-model="gpt">
+                            <input type="radio" name="analysisModel" value="gpt">
+                            <span class="model-option__radio" aria-hidden="true"></span>
+                            <img class="model-icon" src="../img/gpt.png" alt="">
+                            <span class="model-copy"><strong>GPT</strong><small>Paridade observada</small></span>
+                        </label>
+                        <label class="model-option" data-model="claude">
+                            <input type="radio" name="analysisModel" value="claude">
+                            <span class="model-option__radio" aria-hidden="true"></span>
+                            <img class="model-icon" src="../img/claude.png" alt="">
+                            <span class="model-copy"><strong>Claude</strong><small>Sequência histórica</small></span>
+                        </label>
+                        <label class="model-option" data-model="gemini">
+                            <input type="radio" name="analysisModel" value="gemini">
+                            <span class="model-option__radio" aria-hidden="true"></span>
+                            <img class="model-icon" src="../img/gemini.png" alt="">
+                            <span class="model-copy"><strong>Gemini</strong><small>Consolidação local</small></span>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="scanner-panel" id="scannerPanel" aria-labelledby="scannerHeading" hidden>
+                    <div class="section-heading">
+                        <h2 id="scannerHeading">Histórico recente</h2>
+                        <span id="scannerCount">ATÉ 30 REGISTROS</span>
+                    </div>
+                    <div class="history-grid" id="historyGrid" role="grid" aria-label="Grade dos últimos resultados numéricos"></div>
+                </section>
+
+                <section class="progress-panel" id="progressPanel" aria-labelledby="progressHeading" hidden>
+                    <div class="section-heading">
+                        <h2 id="progressHeading">Etapas da análise</h2>
+                        <span>LEITURA LOCAL</span>
+                    </div>
+                    <ul class="ai-progress-list" id="aiProgressList"></ul>
+                    <p class="local-note">A seleção de IA organiza apenas as etapas visuais. Não há chamadas a modelos externos; os cálculos são feitos no dispositivo.</p>
+                </section>
+
+                <button class="generate-button" id="generateButton" type="button">
+                    <span aria-hidden="true">✦</span> GERAR ANÁLISE
+                </button>
+
+                <p class="analysis-status" id="analysisStatus" role="status" aria-live="polite">Aguardando solicitação de análise.</p>
+
+                <section class="result-panel" id="resultPanel" aria-labelledby="resultHeading" hidden>
+                    <div class="section-heading">
+                        <h2 id="resultHeading">Estatísticas do histórico</h2>
+                        <span id="resultSourceLabel">FONTE LOCAL</span>
+                    </div>
+
+                    <div class="result-overview" id="resultOverview" hidden>
+                        <div class="count-ring" aria-label="Quantidade de registros históricos">
+                            <svg viewBox="0 0 112 112" aria-hidden="true">
+                                <circle class="count-ring__track" cx="56" cy="56" r="45"></circle>
+                                <circle class="count-ring__value" id="countRingValue" cx="56" cy="56" r="45"></circle>
+                            </svg>
+                            <div class="count-ring__center"><strong id="recordCount">0</strong><span>REGISTROS</span></div>
+                        </div>
+                        <p id="sampleSummary">0 de 30 registros recentes</p>
+                    </div>
+
+                    <div class="stats-grid" id="statsGrid" hidden>
+                        <article class="stat-card"><span>Pares</span><strong id="evenCount">—</strong></article>
+                        <article class="stat-card"><span>Ímpares</span><strong id="oddCount">—</strong></article>
+                        <article class="stat-card"><span>Sequência atual</span><strong id="currentStreak">—</strong></article>
+                        <article class="stat-card stat-card--wide"><span>Número(s) mais frequente(s)</span><strong id="mostFrequent">—</strong></article>
+                    </div>
+
+                    <p class="empty-history" id="emptyHistory" hidden>Histórico real ainda não está conectado. Nenhuma estatística foi inventada.</p>
+                    <p class="responsibility-note">Estatística do histórico. Não é previsão nem garantia de resultado. O jogo é aleatório. +18. Jogue com responsabilidade.</p>
+                </section>
+
+                <footer class="analysis-footer">GO PLAY · JOGUE COM RESPONSABILIDADE.</footer>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
