@@ -34,6 +34,27 @@
         } else {
             document.documentElement.dataset.gameMode = "mega";
         }
+
+        (() => {
+            const maintenanceUrl = "escolha-jogo.html#football-maintenance";
+            const isFootballTarget = target => Boolean(
+                target?.closest?.('[data-game-mode="football"], a[href*="game=football"], a[href*="football"]')
+            );
+            const blockFootballNavigation = event => {
+                if (!isFootballTarget(event.target)) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                window.location.replace(maintenanceUrl);
+            };
+
+            document.addEventListener("click", blockFootballNavigation, true);
+            document.addEventListener("auxclick", blockFootballNavigation, true);
+            document.addEventListener("keydown", event => {
+                if ((event.key === "Enter" || event.key === " ") && isFootballTarget(event.target)) {
+                    blockFootballNavigation(event);
+                }
+            }, true);
+        })();
     </script>
 
     <meta name="application-name" content="GO PLAY">
