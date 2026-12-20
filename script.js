@@ -744,6 +744,9 @@ async function generateColorDemo() {
     colorRunning = true;
     startCooldown("colors");
     updateAnalysisAccess();
+    window.dispatchEvent(new CustomEvent("goplay:analysis-start", {
+        detail: { mode: currentGameMode(), kind: "colors" }
+    }));
 
     // Cancela qualquer reset pendente de uma análise anterior.
     // Sem isso, um timeout antigo podia disparar em cima do resultado
@@ -861,6 +864,20 @@ async function generateColorDemo() {
 
     } catch (error) {
         console.error("Erro nas cores:", error);
+        if (playerPercent) playerPercent.innerHTML = "--<small>%</small>";
+        if (tiePercent) tiePercent.innerHTML = "--<small>%</small>";
+        if (bankerPercent) bankerPercent.innerHTML = "--<small>%</small>";
+        colorSummary?.classList.add("hidden");
+        document.querySelectorAll(".color-card").forEach(card => {
+            card.classList.remove("highest-percent", "updated");
+            card.style.setProperty("--percent", "0%");
+        });
+        document.querySelectorAll(".color-panel .ca-card-fill").forEach(fill => {
+            fill.style.setProperty("--percent", "0%");
+        });
+        const notifyAnalysisReset = () => window.dispatchEvent(new CustomEvent("goplay:analysis-reset"));
+        if (isFootballBlitzMode()) window.setTimeout(notifyAnalysisReset, 750);
+        else notifyAnalysisReset();
 
     } finally {
         if (
@@ -1046,6 +1063,9 @@ async function generateDoublesDemo() {
     doublesRunning = true;
     startCooldown("doubles");
     updateAnalysisAccess();
+    window.dispatchEvent(new CustomEvent("goplay:analysis-start", {
+        detail: { mode: currentGameMode(), kind: "doubles" }
+    }));
 
     // Cancela qualquer reset pendente de uma análise anterior.
     // Mesmo cuidado do fluxo de cores para evitar resets em cima
@@ -1131,6 +1151,7 @@ async function generateDoublesDemo() {
 
     } catch (error) {
         console.error("Erro na animação:", error);
+        window.dispatchEvent(new CustomEvent("goplay:analysis-reset"));
     } finally {
         if (typeof scannerSound !== "undefined" && typeof scannerSound.stop === "function") {
             try { scannerSound.stop(); } catch {}

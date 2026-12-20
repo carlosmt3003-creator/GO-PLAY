@@ -1,6 +1,7 @@
 /* Estilos exclusivos do Football Blitz. */
 .game-selector__option { cursor: pointer; }
 .game-selector__option:focus-visible { outline: 2px solid #79e8a9; outline-offset: 2px; }
+.game-selector__option:disabled { cursor: wait; opacity: .58; filter: saturate(.72); }
 
 html[data-game-mode="football"] .game-selector__option[data-game-mode="football"].game-selector__option--active {
     border-color: #a96b16;

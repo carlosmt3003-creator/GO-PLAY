@@ -11,10 +11,48 @@
     const footballWarning = "Percentuais e resultados da Análise Certeira são ilustrativos; não são odds nem previsões reais.";
 
     window.GOPlayFootball = window.GOPlayFootball || { leader: null, percent: null };
+    let analysisSwitchLocked = false;
+    let switchReleaseTimer = null;
+
+    function refreshModeButtons() {
+        const blocked = analysisSwitchLocked || switchReleaseTimer !== null;
+        modeButtons.forEach(button => {
+            button.disabled = blocked;
+            if (blocked) {
+                button.setAttribute("aria-disabled", "true");
+                button.title = "Aguarde os percentuais voltarem ao normal e mais 5 segundos.";
+            } else {
+                button.removeAttribute("aria-disabled");
+                button.removeAttribute("title");
+            }
+        });
+    }
+
+    function lockModeSwitch() {
+        analysisSwitchLocked = true;
+        if (switchReleaseTimer !== null) {
+            window.clearTimeout(switchReleaseTimer);
+            switchReleaseTimer = null;
+        }
+        refreshModeButtons();
+    }
+
+    function releaseModeSwitchAfterReset() {
+        analysisSwitchLocked = false;
+        if (switchReleaseTimer !== null) window.clearTimeout(switchReleaseTimer);
+        switchReleaseTimer = window.setTimeout(() => {
+            switchReleaseTimer = null;
+            refreshModeButtons();
+        }, 5000);
+        refreshModeButtons();
+    }
 
     function isBusy() {
         return Boolean(
+            analysisSwitchLocked ||
+            switchReleaseTimer !== null ||
             document.querySelector(".color-panel.is-scanning") ||
+            document.querySelector(".doubles-panel.is-scanning") ||
             document.querySelector(".certeira-widget.is-running")
         );
     }
@@ -96,6 +134,7 @@
         });
         document.getElementById("colorSummary")?.classList.add("hidden");
         window.dispatchEvent(new CustomEvent("goplay:game-mode-changed", { detail: { mode } }));
+        refreshModeButtons();
     }
 
     function changeMode(nextMode) {
@@ -128,7 +167,10 @@
         button.addEventListener("click", () => changeMode(button.dataset.gameMode));
     });
 
+    window.addEventListener("goplay:analysis-start", lockModeSwitch);
+
     window.addEventListener("goplay:analysis-complete", event => {
+        lockModeSwitch();
         if (event.detail?.mode !== "football") return;
         const mandante = Number(event.detail.player) || 0;
         const visitante = Number(event.detail.banker) || 0;
@@ -137,6 +179,7 @@
     });
 
     window.addEventListener("goplay:analysis-reset", () => {
+        releaseModeSwitchAfterReset();
         if (root.dataset.gameMode !== "football") return;
         window.GOPlayFootball.leader = null;
         window.GOPlayFootball.percent = null;
