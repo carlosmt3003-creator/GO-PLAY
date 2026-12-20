@@ -1328,11 +1328,6 @@ console.log("MEGA SIC - Interface inicializada.");
         return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
     }
 
-    function formatarContagem(msRestantes) {
-        const total = Math.max(0, Math.ceil(msRestantes / 1000));
-        return pad(Math.floor(total / 60)) + ":" + pad(total % 60);
-    }
-
     function inicioDaHora(ms) {
         const d = new Date(ms);
         d.setMinutes(0, 0, 0);
@@ -1531,7 +1526,6 @@ console.log("MEGA SIC - Interface inicializada.");
             const emAndamento = inicio === horarioAgora;
             tags = `
                 <span class="hr-tag ${emAndamento ? "hr-tag-now" : "hr-tag-upcoming"}">${emAndamento ? "AGORA" : "EM BREVE"}</span>
-                <span class="hr-tag hr-tag-neutral hr-count" data-inicio="${inicio}">--:--</span>
                 ${frequenciaTag()}
             `;
         } else {
@@ -1646,19 +1640,6 @@ console.log("MEGA SIC - Interface inicializada.");
             htmlEncerrados || '<div class="hr-empty">Nenhum horário encerrado ainda.</div>';
     }
 
-    function atualizarContagens(agora) {
-        elProximos.querySelectorAll(".hr-count").forEach(el => {
-            const inicio = Number(el.dataset.inicio);
-            const fim = inicio + SLOT_MS;
-
-            if (agora < inicio) {
-                el.textContent = "começa em " + formatarContagem(inicio - agora);
-            } else {
-                el.textContent = "termina em " + formatarContagem(fim - agora);
-            }
-        });
-    }
-
     /* ---------- BLOQUEIO DOS HORÁRIOS ----------
        O bloqueio atua em #horariosPanel (seção inteira),
        escondendo abas, painéis "Agora" e "Histórico", horários
@@ -1695,7 +1676,6 @@ console.log("MEGA SIC - Interface inicializada.");
         aplicarBloqueio();
         if (elRelogio) elRelogio.textContent = formatarHoraCompleta(agora);
         renderizar(agora);
-        atualizarContagens(agora);
     }
 
     tick();
