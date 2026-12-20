@@ -192,3 +192,16 @@
     .gpt-scan-result__winner { font-size: 25px; }
     .gpt-scan-result__secondary { font-size: 10px; }
 }
+
+/* Cor do resultado: vermelho para Banca e azul para Player/Jogador. */
+.gpt-scan-result.is-banca {
+    background:
+        radial-gradient(circle at 50% 48%, rgba(255, 76, 96, .28), transparent 58%),
+        linear-gradient(135deg, rgba(255, 38, 61, .82), rgba(126, 12, 29, .92) 52%, #050709);
+}
+
+.gpt-scan-result.is-player {
+    background:
+        radial-gradient(circle at 50% 48%, rgba(74, 151, 255, .28), transparent 58%),
+        linear-gradient(135deg, rgba(22, 119, 255, .82), rgba(8, 49, 126, .92) 52%, #050709);
+}

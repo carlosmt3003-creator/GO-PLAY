@@ -333,6 +333,7 @@
         const secondary = document.getElementById("gptScanResultSecondary");
         const kicker = box?.querySelector(".gpt-scan-result__kicker");
         if (!box || !winner || !secondary) return;
+        box.classList.remove("is-banca", "is-player");
 
         if (!distribution) {
             const randomBytes = new Uint32Array(2);
@@ -345,6 +346,7 @@
             const loserLabel = winnerIsPrimary ? secondaryLabel : primaryLabel;
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
+            box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
             if (kicker) kicker.textContent = "RESULTADO GPT · TESTE";
         } else {
             const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
@@ -354,6 +356,7 @@
             const secondaryPercent = primaryWins ? distribution.secondaryPercent : distribution.primaryPercent;
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
+            box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
             if (kicker) kicker.textContent = "RESULTADO CHATGPT";
         }
         box.hidden = false;
