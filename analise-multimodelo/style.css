@@ -183,7 +183,7 @@
     justify-self: start;
     max-width: none;
     opacity: .46;
-    filter: blur(.8px);
+    filter: none;
     white-space: nowrap;
 }
 
