@@ -1,8 +1,8 @@
 "use strict";
 
 (() => {
-    // Alterar para false para reabrir a Análise Certeira após a manutenção.
-    const EM_MANUTENCAO = true;
+    // Nesta etapa, somente o ChatGPT está liberado para análise.
+    const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_SCANNER = 5200;
@@ -39,7 +39,7 @@
 
     const models = [
         { id: "deepseek", name: "DeepSeek", icon: "../img/deepseek.png" },
-        { id: "gpt", name: "GPT", icon: "../img/gpt.png" },
+        { id: "gpt", name: "ChatGPT", icon: "../img/gpt.png" },
         { id: "claude", name: "Claude", icon: "../img/claude.png" },
         { id: "gemini", name: "Gemini", icon: "../img/gemini.png" }
     ];
@@ -148,19 +148,8 @@
     }
 
     function buildScanner() {
-        elements.grid.replaceChildren();
-        // Pontos puramente visuais, sem representar placares ou frequências.
-        const palette = Array.from({ length: MAX_SENSORES }, (_, index) => {
-            if (index % 5 === 2) return "green"; // seis pontos verdes de trinta.
-            return index % 2 === 0 ? "blue" : "red";
-        });
-        palette.forEach((color, index) => {
-            const dot = document.createElement("span");
-            dot.className = `scanner-dot scanner-dot--${color}`;
-            dot.dataset.index = String(index);
-            dot.setAttribute("aria-hidden", "true");
-            elements.grid.append(dot);
-        });
+        const canvas = document.getElementById("gptParticleCanvas");
+        elements.grid.replaceChildren(canvas);
     }
 
     function buildProgress(selected) {
@@ -207,15 +196,7 @@
     }
 
     function startScannerTimeline() {
-        const dots = [...elements.grid.querySelectorAll(".scanner-dot")];
         elements.grid.classList.add("is-running");
-        const interval = dots.length ? DURACAO_SCANNER / dots.length : 0;
-        dots.forEach((dot, index) => {
-            scanTimeouts.push(window.setTimeout(() => {
-                dots[index - 1]?.classList.remove("is-scanning");
-                dot.classList.add("is-scanning");
-            }, Math.round(index * interval)));
-        });
         timelineTimeouts.push(window.setTimeout(() => {
             elements.status.textContent = "Conferindo as etapas selecionadas...";
         }, 1900));
@@ -269,7 +250,8 @@
         };
     }
 
-    window.GoPlayMultimodelo = { getOutcomeHistory, calculateDistribution };
+    window.GoPlayCerteira = { getOutcomeHistory, calculateDistribution };
+    window.GoPlayMultimodelo = window.GoPlayCerteira;
 
     function renderResult(distribution, mode) {
         elements.result.hidden = false;
@@ -305,43 +287,35 @@
     function updateSelectionControls() {
         const mode = getGameMode();
         elements.host.dataset.gameMode = mode;
-        if (EM_MANUTENCAO) {
-            document.querySelectorAll("input[name='analysisModel']").forEach(input => {
-                input.disabled = true;
-            });
-            elements.generate.disabled = true;
-            elements.generate.textContent = "EM MANUTENÇÃO";
-            elements.status.textContent = "A Análise Certeira está temporariamente em manutenção. Tente novamente mais tarde.";
-            return;
-        }
         const checked = $("input[name='analysisModel']:checked");
-        const checkedValue = checked?.value;
         document.querySelectorAll(".model-option[data-model]").forEach(card => {
             const id = card.dataset.model;
             const input = $("input", card);
             const copy = $(".model-copy small", card);
-            const locked = id === "all" ? !allModelsAvailable(mode) : isModelLocked(id, mode);
+            const locked = id !== MODELO_LIBERADO || isModelLocked(id, mode);
             const remaining = id === "all"
                 ? Math.max(0, ...models.map(model => getModelEnd(mode, model.id) - Date.now()), getLegacyEnd(mode) - Date.now())
                 : Math.max(getLegacyEnd(mode), getModelEnd(mode, id)) - Date.now();
             if (input) input.disabled = running || locked;
             card.classList.toggle("is-locked", locked);
-            if (copy) copy.textContent = locked ? `Bloqueada · ${formatTime(remaining)}` : (id === "all" ? "4 modelos · todos disponíveis" : "Disponível");
+            if (copy) copy.textContent = locked
+                ? (id === MODELO_LIBERADO ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
+                : "Disponível";
         });
 
-        if (!running && checked && checked.disabled) {
-            const fallback = allModelsAvailable(mode) ? "all" : models.find(model => !isModelLocked(model.id, mode))?.id;
-            const fallbackInput = fallback ? $(`input[name='analysisModel'][value='${fallback}']`) : null;
-            if (fallbackInput) fallbackInput.checked = true;
+        if (!running && checked && checked.value !== MODELO_LIBERADO) {
+            checked.checked = false;
         }
-        const canRun = allModelsAvailable(mode) || anyModelAvailable(mode);
+        const canRun = checked?.value === MODELO_LIBERADO && !isModelLocked(MODELO_LIBERADO, mode);
         elements.generate.disabled = running || !canRun;
         if (running) {
             elements.generate.textContent = "ANÁLISE EM ANDAMENTO...";
         } else if (!canRun) {
-            const remaining = Math.max(...models.map(model => Math.max(0, Math.max(getLegacyEnd(mode), getModelEnd(mode, model.id)) - Date.now())));
-            elements.generate.textContent = `TODAS BLOQUEADAS · ${formatTime(remaining)}`;
-            elements.status.textContent = `As IAs selecionadas estão em intervalo de 30 minutos. Próxima liberação em ${formatTime(remaining)}.`;
+            const remaining = Math.max(0, Math.max(getLegacyEnd(mode), getModelEnd(mode, MODELO_LIBERADO)) - Date.now());
+            elements.generate.textContent = "ANALISAR CHATGPT";
+            elements.status.textContent = checked?.value === MODELO_LIBERADO
+                ? `O ChatGPT está em intervalo de ${formatTime(remaining)}.`
+                : "Selecione o ChatGPT para iniciar a Análise Certeira.";
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
@@ -392,10 +366,6 @@
     }
 
     function startAnalysis() {
-        if (EM_MANUTENCAO) {
-            elements.status.textContent = "A Análise Certeira está temporariamente em manutenção. Tente novamente mais tarde.";
-            return;
-        }
         if (running) return;
         const mode = getGameMode();
         const selectedValue = $("input[name='analysisModel']:checked")?.value || "all";
@@ -433,6 +403,7 @@
 
     function closePanel() {
         if (running) stopScanner();
+        elements.grid.classList.remove("is-running");
         try { if (hostContext.widget) hostContext.widget.open = false; }
         catch (_) { /* O botão de fechar permanece funcional no módulo isolado. */ }
     }
@@ -453,6 +424,9 @@
         } catch (_) { /* Eventos externos são opcionais. */ }
     }
 
+    document.querySelectorAll("input[name='analysisModel']").forEach(input => {
+        input.addEventListener("change", updateSelectionControls);
+    });
     elements.generate.addEventListener("click", startAnalysis);
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);

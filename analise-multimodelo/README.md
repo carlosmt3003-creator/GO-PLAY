@@ -1,4 +1,4 @@
-# Análise Multimodelo — integração GoPlay
+# Análise Certeira — integração GoPlay
 
 Esta pasta contém o módulo isolado em `index.html`, `style.css` e `script.js`. O painel autenticado o abre em um `iframe` a partir de `painel.html`; o `index.html` principal do GoPlay não deve ser substituído, pois é a entrada/login do site.
 
@@ -14,9 +14,9 @@ window.GOPLAY_ANALISE_HISTORICO = resultadosConfirmados;
 // Football Blitz: [{ resultado: "mandante" }, { resultado: "visitante" }]
 ```
 
-O painel removeu o resumo de estatísticas numéricas. A grade de 30 pontos é decorativa, com seis pontos verdes, e não representa resultados. Os percentuais só são exibidos quando existe histórico categórico real; são frequências observadas, arredondadas de forma complementar para somar 100%, sem forçar uma faixa nem apresentá-las como previsão. Sem a fonte, a tela informa que os dados não estão conectados.
+O painel removeu o resumo de estatísticas numéricas. O scanner do ChatGPT usa uma animação Canvas decorativa, com partículas circulares em distribuição aproximada de 48% azul, 47% vermelha e 5% verde, e não representa resultados. Os percentuais só são exibidos quando existe histórico categórico real; são frequências observadas, arredondadas de forma complementar para somar 100%, sem forçar uma faixa nem apresentá-las como previsão. Sem a fonte, a tela informa que os dados não estão conectados.
 
-Os quatro modelos continuam sendo etapas visuais locais, sem chamadas reais a provedores de IA. O intervalo de 30 minutos é independente por modelo e por jogo; selecionar “Todas as IAs” usa e bloqueia as quatro. Um modelo bloqueado não impede o uso dos demais.
+Nesta etapa, somente o ChatGPT está liberado para a Análise Certeira; DeepSeek, Claude, Gemini e “Todas as IAs” permanecem indisponíveis. A análise e a animação são executadas localmente, sem chamadas reais a provedores de IA.
 
 ## Áudio local
 

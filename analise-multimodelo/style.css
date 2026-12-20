@@ -64,3 +64,36 @@
 @keyframes loaded-glow{0%{box-shadow:0 0 0 rgba(34,229,92,0)}45%{box-shadow:0 0 22px rgba(34,229,92,.36)}100%{box-shadow:0 0 0 rgba(34,229,92,0)}}
 @media(max-width:359px){.history-grid{gap:7px}.outcome-card{min-height:90px}.outcome-value{font-size:27px}}
 @media(prefers-reduced-motion:reduce){.scanner-dot,.outcome-card{transition:none}.history-grid.is-running:after,.model-option.is-loading:after{animation:none}.scanner-dot.is-scanning:after{animation:none;opacity:.35}}
+
+/* Scanner exclusivo do ChatGPT: partículas circulares renderizadas em Canvas. */
+.history-grid {
+    display: block;
+    min-height: 174px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #050709;
+}
+
+#gptParticleCanvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    background: #050709;
+}
+
+.history-grid.is-running::after,
+.history-grid .scanner-dot {
+    display: none !important;
+}
+
+@media (min-width: 560px) {
+    .history-grid { min-height: 210px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #gptParticleCanvas { opacity: .82; }
+}
