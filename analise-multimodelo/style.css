@@ -182,8 +182,8 @@
     align-self: center;
     justify-self: start;
     max-width: none;
-    opacity: .3;
-    filter: blur(1.2px);
+    opacity: .46;
+    filter: blur(.8px);
     white-space: nowrap;
 }
 
