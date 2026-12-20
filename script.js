@@ -41,6 +41,7 @@ const urlForm = $("#urlForm");
 const urlInput = $("#urlInput");
 const siteFrame = $("#siteFrame");
 const iframePlaceholder = $("#iframePlaceholder");
+const iframeRegistrationFallback = $("#iframeRegistrationFallback");
 
 let colorRunning = false;
 let colorButtonStatus = "ANALISANDO";
@@ -1189,6 +1190,7 @@ function loadDefaultIframe() {
 
         navigationReady = false;
         updateAnalysisAccess();
+        if (iframeRegistrationFallback) iframeRegistrationFallback.hidden = false;
 
         showAccessMessage(
             "CARREGANDO PÁGINA",
@@ -1198,6 +1200,7 @@ function loadDefaultIframe() {
         siteFrame.onload = () => {
             navigationReady = true;
             updateAnalysisAccess();
+            if (iframeRegistrationFallback) iframeRegistrationFallback.hidden = true;
 
             if (iframePlaceholder) {
                 iframePlaceholder.style.display = "none";
@@ -1218,6 +1221,7 @@ function loadDefaultIframe() {
         siteFrame.onerror = () => {
             navigationReady = false;
             updateAnalysisAccess();
+            if (iframeRegistrationFallback) iframeRegistrationFallback.hidden = false;
 
             showAccessMessage(
                 "ERRO DE CARREGAMENTO",

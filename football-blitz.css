@@ -121,16 +121,17 @@ html[data-game-mode="football"] .certeira-result-card.banker {
 }
 
 .goplay-register-fallback {
-    margin: 12px 0 0;
-    padding: 12px 14px;
-    border: 1px solid rgba(83, 205, 137, .2);
-    border-radius: 10px;
-    background: rgba(11, 28, 18, .78);
-    color: #c8d7cc;
-    font-size: 12px;
-    line-height: 1.55;
-    text-align: center;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 7px 0 9px;
+    padding: 0;
+    color: #aab9ae;
+    font-size: 11px;
+    line-height: 1.45;
+    text-align: left;
 }
+.goplay-register-fallback[hidden] { display: none !important; }
 .goplay-register-fallback a {
     color: #78e5a4;
     font-weight: 800;
