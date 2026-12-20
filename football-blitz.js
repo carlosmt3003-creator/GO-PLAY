@@ -8,7 +8,7 @@
     const iframe = document.getElementById("siteFrame");
     const analysisWarning = document.querySelector(".color-panel .warning p");
     const megaWarning = analysisWarning?.textContent.trim() || "";
-    const footballWarning = "Percentuais e resultados da Análise Certeira são ilustrativos; não são odds nem previsões reais.";
+    const footballWarning = "Essa é uma ferramenta de análise baseada em resultados históricos do jogo, e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!";
 
     window.GOPlayFootball = window.GOPlayFootball || { leader: null, percent: null };
     let analysisSwitchLocked = false;
