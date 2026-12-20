@@ -1205,9 +1205,52 @@ const IFRAME_PLATFORMS = {
     "888": { label: "888", url: DEFAULT_IFRAME_URL, fallback: "Acesse o 888jogo" },
     betaro: { label: "BETARO", url: BETARO_IFRAME_URL, fallback: "Acesse a Betaro" }
 };
+const IFRAME_PREFERENCE_KEY = "goplay_iframe_platform_preferences";
 const platformButtons = Array.from(document.querySelectorAll(".iframe-platform-option[data-platform]"));
 const iframeFallbackLink = $("iframeFallbackLink");
-let activeIframePlatform = "888";
+const iframePlatformStatus = $("iframePlatformStatus");
+
+function getPlatformPreferenceUser() {
+    try {
+        const session = JSON.parse(localStorage.getItem("goplay_session") || "null");
+        return String(session?.username || "guest").trim().toLowerCase() || "guest";
+    } catch {
+        return "guest";
+    }
+}
+
+function getSavedIframePlatform() {
+    try {
+        const preferences = JSON.parse(localStorage.getItem(IFRAME_PREFERENCE_KEY) || "{}");
+        const saved = preferences[getPlatformPreferenceUser()];
+        return IFRAME_PLATFORMS[saved] ? saved : "888";
+    } catch {
+        return "888";
+    }
+}
+
+function saveIframePlatformPreference(platformKey) {
+    try {
+        const preferences = JSON.parse(localStorage.getItem(IFRAME_PREFERENCE_KEY) || "{}");
+        preferences[getPlatformPreferenceUser()] = platformKey;
+        localStorage.setItem(IFRAME_PREFERENCE_KEY, JSON.stringify(preferences));
+    } catch (error) {
+        console.warn("Não foi possível salvar a plataforma padrão:", error);
+    }
+}
+
+let activeIframePlatform = getSavedIframePlatform();
+
+function syncIframePlatformPicker() {
+    platformButtons.forEach(button => {
+        const active = button.dataset.platform === activeIframePlatform;
+        button.classList.toggle("iframe-platform-option--active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+    if (iframePlatformStatus) {
+        iframePlatformStatus.textContent = `Padrão salvo: ${IFRAME_PLATFORMS[activeIframePlatform].label}`;
+    }
+}
 
 function loadDefaultIframe(platformKey = activeIframePlatform) {
     try {
@@ -1281,14 +1324,15 @@ platformButtons.forEach(button => {
         const platformKey = button.dataset.platform;
         if (!IFRAME_PLATFORMS[platformKey]) return;
 
-        platformButtons.forEach(option => {
-            option.classList.toggle("iframe-platform-option--active", option === button);
-        });
+        activeIframePlatform = platformKey;
+        saveIframePlatformPreference(platformKey);
+        syncIframePlatformPicker();
         loadDefaultIframe(platformKey);
     });
 });
 
 // Abre automaticamente ao iniciar o sistema, inclusive no primeiro login.
+syncIframePlatformPicker();
 loadDefaultIframe();
 
 // Os dois modos usam a mesma página embutida. Mantém o iframe no lugar quando

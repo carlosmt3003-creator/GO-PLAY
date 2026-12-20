@@ -1519,12 +1519,23 @@ input {
     background: #09130e;
 }
 
-.iframe-platform-picker__label {
+.iframe-platform-picker__copy {
     margin-right: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.iframe-platform-picker__label {
     color: #84978b;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: .1em;
+}
+
+.iframe-platform-picker__copy small {
+    color: #5f7768;
+    font-size: 9px;
 }
 
 .iframe-platform-option {
