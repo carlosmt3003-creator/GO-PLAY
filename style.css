@@ -7571,3 +7571,22 @@ input:focus-visible {
         border-radius: 20px !important;
     }
 }
+
+/* Mega Sic: subida e retorno das porcentagens com movimento lento e contínuo. */
+.color-panel .ca-card-fill {
+    transition: height 2.6s cubic-bezier(.4, 0, .2, 1);
+}
+
+.color-panel .ca-multiplier-fill {
+    transition:
+        width 2.6s cubic-bezier(.4, 0, .2, 1),
+        background .8s ease,
+        box-shadow .8s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .color-panel .ca-card-fill,
+    .color-panel .ca-multiplier-fill {
+        transition-duration: .01ms !important;
+    }
+}

@@ -382,9 +382,6 @@ function resetAnalysisAfterDelay(level = null) {
                 clearTimeout(liquidResetTimerId);
                 liquidResetTimerId = null;
             }
-            if (playerPercent) playerPercent.innerHTML = "--<small>%</small>";
-            if (tiePercent) tiePercent.innerHTML = "--<small>%</small>";
-            if (bankerPercent) bankerPercent.innerHTML = "--<small>%</small>";
             colorSummary?.classList.add("hidden");
             window.dispatchEvent(new CustomEvent("goplay:analysis-reset"));
         };
@@ -398,6 +395,9 @@ function resetAnalysisAfterDelay(level = null) {
         document.querySelectorAll(".color-panel .ca-card-fill").forEach(fill => {
             fill.style.setProperty("--percent", "0%");
         });
+        animateNumber(playerPercent, 0, true);
+        animateNumber(tiePercent, 0, true);
+        animateNumber(bankerPercent, 0, true);
         if (isFootballBlitzMode()) {
             liquidResetTimerId = window.setTimeout(finishColorReset, 750);
         } else {
@@ -624,13 +624,48 @@ function generateDemoPercentages() {
     return valores;
 }
 
-function animateNumber(element, target) {
+const COLOR_MOTION_DURATION_MS = 2600;
+
+function setPercentPlaceholder(element) {
     if (!element) return;
     if (element._animFrame) {
         cancelAnimationFrame(element._animFrame);
         element._animFrame = null;
     }
-    element.innerHTML = `${Number(target)}<small>%</small>`;
+    element.innerHTML = "--<small>%</small>";
+}
+
+function animateNumber(element, target, clearAtEnd = false) {
+    if (!element) return;
+    if (element._animFrame) cancelAnimationFrame(element._animFrame);
+
+    const previous = Number.parseInt(element.textContent, 10);
+    const startValue = Number.isFinite(previous) ? previous : 0;
+    const endValue = Number(target);
+    const reducedMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+        element.innerHTML = clearAtEnd ? "--<small>%</small>" : `${endValue}<small>%</small>`;
+        element._animFrame = null;
+        return;
+    }
+    const startedAt = performance.now();
+
+    const frame = now => {
+        const progress = Math.min(1, (now - startedAt) / COLOR_MOTION_DURATION_MS);
+        const eased = progress * progress * (3 - 2 * progress);
+        const value = Math.round(startValue + (endValue - startValue) * eased);
+        element.innerHTML = `${value}<small>%</small>`;
+
+        if (progress < 1) {
+            element._animFrame = requestAnimationFrame(frame);
+        } else {
+            element._animFrame = null;
+            if (clearAtEnd) element.innerHTML = "--<small>%</small>";
+        }
+    };
+
+    element._animFrame = requestAnimationFrame(frame);
 }
 
 function showColorSummary(values) {
@@ -764,9 +799,9 @@ async function generateColorDemo() {
     try {
         colorSummary.classList.add("hidden");
 
-        playerPercent.innerHTML = "--<small>%</small>";
-        tiePercent.innerHTML = "--<small>%</small>";
-        bankerPercent.innerHTML = "--<small>%</small>";
+        setPercentPlaceholder(playerPercent);
+        setPercentPlaceholder(tiePercent);
+        setPercentPlaceholder(bankerPercent);
 
         document.querySelectorAll(".color-card").forEach((card) => {
             card.classList.remove("highest-percent", "updated");
@@ -865,9 +900,9 @@ async function generateColorDemo() {
 
     } catch (error) {
         console.error("Erro nas cores:", error);
-        if (playerPercent) playerPercent.innerHTML = "--<small>%</small>";
-        if (tiePercent) tiePercent.innerHTML = "--<small>%</small>";
-        if (bankerPercent) bankerPercent.innerHTML = "--<small>%</small>";
+        setPercentPlaceholder(playerPercent);
+        setPercentPlaceholder(tiePercent);
+        setPercentPlaceholder(bankerPercent);
         colorSummary?.classList.add("hidden");
         document.querySelectorAll(".color-card").forEach(card => {
             card.classList.remove("highest-percent", "updated");
