@@ -1199,11 +1199,21 @@ doublesButton?.addEventListener("click", generateDoublesDemo);
 ========================================== */
 
 const DEFAULT_IFRAME_URL = "https://888jogo.net/home/embedded";
+const BETARO_IFRAME_URL = "https://betarobet.com/?ref=7900643";
 const REGISTRATION_URL = "https://yyyb122817-dcg8d7a7bhgjhdc4.a01.azurefd.net/?dl=dhtpj3";
+const IFRAME_PLATFORMS = {
+    "888": { label: "888", url: DEFAULT_IFRAME_URL, fallback: "Acesse o 888jogo" },
+    betaro: { label: "BETARO", url: BETARO_IFRAME_URL, fallback: "Acesse a Betaro" }
+};
+const platformButtons = Array.from(document.querySelectorAll(".iframe-platform-option[data-platform]"));
+const iframeFallbackLink = $("iframeFallbackLink");
+let activeIframePlatform = "888";
 
-function loadDefaultIframe() {
+function loadDefaultIframe(platformKey = activeIframePlatform) {
     try {
-        const parsed = new URL(DEFAULT_IFRAME_URL);
+        const platform = IFRAME_PLATFORMS[platformKey] || IFRAME_PLATFORMS["888"];
+        activeIframePlatform = IFRAME_PLATFORMS[platformKey] ? platformKey : "888";
+        const parsed = new URL(platform.url);
 
         if (!["https:", "http:"].includes(parsed.protocol)) {
             throw new Error("Endereço inválido.");
@@ -1214,9 +1224,13 @@ function loadDefaultIframe() {
         navigationReady = false;
         updateAnalysisAccess();
         if (iframeRegistrationFallback) iframeRegistrationFallback.hidden = false;
+        if (iframeFallbackLink) {
+            iframeFallbackLink.href = parsed.href;
+            iframeFallbackLink.textContent = platform.fallback;
+        }
 
         showAccessMessage(
-            "CARREGANDO PÁGINA",
+            `CARREGANDO ${platform.label}`,
             "Aguarde enquanto a página é aberta."
         );
 
@@ -1237,7 +1251,8 @@ function loadDefaultIframe() {
 
             saveState({
                 lastUrl: parsed.href,
-                lastUrlOpened: true
+                lastUrlOpened: true,
+                iframePlatform: activeIframePlatform
             });
         };
 
@@ -1261,6 +1276,18 @@ function loadDefaultIframe() {
     }
 }
 
+platformButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        const platformKey = button.dataset.platform;
+        if (!IFRAME_PLATFORMS[platformKey]) return;
+
+        platformButtons.forEach(option => {
+            option.classList.toggle("iframe-platform-option--active", option === button);
+        });
+        loadDefaultIframe(platformKey);
+    });
+});
+
 // Abre automaticamente ao iniciar o sistema, inclusive no primeiro login.
 loadDefaultIframe();
 
@@ -1270,7 +1297,8 @@ window.addEventListener("goplay:game-mode-changed", () => {
     if (!siteFrame) return;
     let currentUrl = "";
     try { currentUrl = new URL(siteFrame.src).href; } catch {}
-    if (currentUrl !== new URL(DEFAULT_IFRAME_URL).href) loadDefaultIframe();
+    const activeUrl = IFRAME_PLATFORMS[activeIframePlatform].url;
+    if (currentUrl !== new URL(activeUrl).href) loadDefaultIframe(activeIframePlatform);
 });
 
 /* ==========================================

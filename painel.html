@@ -73,7 +73,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="style.css?v=2026122016">
+    <link rel="stylesheet" href="style.css?v=2026122017">
     <link rel="stylesheet" href="game-selector.css?v=1">
     <link rel="stylesheet" href="football-blitz.css?v=2026122003">
     <link rel="stylesheet" href="limites.css?v=4">
@@ -745,9 +745,19 @@
         id="iframeStage"
     >
 
+        <div class="iframe-platform-picker" role="group" aria-label="Escolha da plataforma">
+            <span class="iframe-platform-picker__label">ESCOLHA A PLATAFORMA</span>
+            <button type="button" class="iframe-platform-option iframe-platform-option--active" data-platform="888">
+                888
+            </button>
+            <button type="button" class="iframe-platform-option" data-platform="betaro">
+                BETARO
+            </button>
+        </div>
+
         <p class="goplay-register-fallback" id="iframeRegistrationFallback" role="note">
             Não abriu ou é seu primeiro acesso?
-            <a href="https://888jogo.net/home/embedded" target="_blank" rel="noopener noreferrer">Acesse o 888jogo</a>.
+            <a id="iframeFallbackLink" href="https://888jogo.net/home/embedded" target="_blank" rel="noopener noreferrer">Acesse o 888jogo</a>.
         </p>
 
         <div class="iframe-container">
@@ -960,7 +970,7 @@
 <script src="scanner-sound.js"></script>
 <script src="limites.js?v=5"></script>
 <script src="login-diario.js?v=3"></script>
-<script src="script.js?v=2026122016"></script>
+<script src="script.js?v=2026122017"></script>
 <script src="football-blitz.js?v=2026121938"></script>
 
 <script type="module">
