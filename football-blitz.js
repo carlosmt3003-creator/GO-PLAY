@@ -17,7 +17,7 @@
     function refreshModeButtons() {
         const blocked = analysisSwitchLocked || switchReleaseTimer !== null;
         modeButtons.forEach(button => {
-            const maintenance = button.dataset.gameMode === "football" && root.dataset.gameMode !== "football";
+            const maintenance = button.dataset.gameMode === "football";
             button.disabled = blocked || maintenance;
             if (blocked || maintenance) {
                 button.setAttribute("aria-disabled", "true");
