@@ -1,211 +1,107 @@
+"use strict";
 (() => {
-    "use strict";
+  const grid = document.getElementById("historyGrid");
+  const canvas = document.getElementById("gptParticleCanvas");
+  if (!grid || !canvas) return;
+  const ctx = canvas.getContext("2d");
+  const COLORS = ["#3288ff", "#ff536d", "#31e57b"];
+  const T_APPEAR = 1300, T_SCAN_END = 3800, T_END = 5800;
+  let dots = [], w = 0, h = 0, raf = 0, t0 = 0, running = false;
 
-    const grid = document.getElementById("historyGrid");
-    const canvas = document.getElementById("gptParticleCanvas");
-    if (!grid || !canvas) return;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = v => v * v * (3 - 2 * v);
 
-    const ctx = canvas.getContext("2d", { alpha: true });
-    if (!ctx) return;
+  function resize() {
+    const r = grid.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = r.width; h = r.height;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    build();
+    draw(running ? performance.now() - t0 : 0);
+  }
 
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    const BLUE = "#1677FF";
-    const RED = "#FF263D";
-    const GREEN = "#20E85A";
-    const PURPLE = "#9B72FF";
-
-    // A entrada permanece igual: linhas ordenadas antes do scanner.
-    const INTRO_DURATION = 1.3;
-    const SCAN_DURATION = 2.5;
-    const FADE_DURATION = 2.0;
-    const SCAN_START = INTRO_DURATION;
-    const SCAN_END = SCAN_START + SCAN_DURATION;
-    const FADE_END = SCAN_END + FADE_DURATION;
-
-    let particles = [];
-    let rows = 1;
-    let width = 1;
-    let height = 1;
-    let frame = 0;
-    let startedAt = 0;
-    let running = false;
-
-    function clamp(value, min, max) {
-        return Math.max(min, Math.min(max, value));
+  function build() {
+    const cols = w < 340 ? 10 : 14, rows = Math.max(4, Math.round(h / 34));
+    const gx = w / cols, gy = h / rows;
+    dots = [];
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const x = gx * (i + .5);
+      dots.push({
+        x, y: gy * (j + .5),
+        r: Math.min(gx, gy) * (.22 + Math.random() * .1),
+        c: COLORS[Math.floor(Math.random() * 3)],
+        appear: Math.random() * 800,
+        vanish: Math.random() * 1300,
+        phase: Math.random() * 6.28,
+        pass: T_APPEAR + ((x + 10) / (w + 20)) * (T_SCAN_END - T_APPEAR)
+      });
     }
+  }
 
-    function easeOut(value) {
-        const t = clamp(value, 0, 1);
-        return 1 - ((1 - t) ** 3);
+  function draw(t) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#050709";
+    ctx.fillRect(0, 0, w, h);
+    const scanP = clamp((t - T_APPEAR) / (T_SCAN_END - T_APPEAR));
+    const beamX = -10 + scanP * (w + 20);
+    const scanning = t >= T_APPEAR && t <= T_SCAN_END;
+
+    for (const d of dots) {
+      const inA = ease(clamp((t - d.appear) / 500));
+      const outA = 1 - ease(clamp((t - (T_SCAN_END + d.vanish)) / 700));
+      const alpha = inA * outA;
+      if (alpha <= 0) continue;
+
+      const since = t - d.pass;
+      const lit = since > 0 ? ease(clamp(since / 250)) : 0;
+      const flash = since > 0 ? Math.exp(-since / 220) : 0;
+      const floatY = Math.sin(t / 450 + d.phase) * 3 * lit;
+      const r = d.r * (.8 + lit * .35 + flash * .3) * (.6 + .4 * inA) * (.7 + .3 * outA);
+
+      ctx.globalAlpha = alpha * (.3 + .7 * lit);
+      ctx.shadowColor = d.c;
+      ctx.shadowBlur = 2 + lit * 14 + flash * 14;
+      ctx.fillStyle = d.c;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y + floatY, r, 0, 6.2832);
+      ctx.fill();
     }
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
 
-    function colorFor(index) {
-        const slot = index % 100;
-        if (slot < 48) return BLUE;
-        if (slot < 95) return RED;
-        return GREEN;
+    if (scanning) {
+      ctx.shadowColor = "#9d75ff";
+      ctx.shadowBlur = 8;
+      ctx.strokeStyle = "rgba(205,185,255,.95)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(beamX, 0);
+      ctx.lineTo(beamX, h);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
     }
+  }
 
-    // Jitter determinístico: muda a sequência entre partículas sem perder a repetibilidade.
-    function noise(index, salt = 0) {
-        const value = Math.sin((index + 1) * 12.9898 + salt * 78.233) * 43758.5453;
-        return value - Math.floor(value);
-    }
+  function loop() {
+    const t = performance.now() - t0;
+    draw(t);
+    if (running && t < T_END + 400) raf = requestAnimationFrame(loop);
+  }
 
-    function resize() {
-        const rect = grid.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = Math.max(1, rect.width);
-        height = Math.max(1, rect.height);
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function start() {
+    cancelAnimationFrame(raf);
+    resize();
+    running = true; t0 = performance.now();
+    raf = requestAnimationFrame(loop);
+  }
+  function stop() { running = false; cancelAnimationFrame(raf); }
 
-        const columns = Math.max(30, Math.min(58, Math.round(width / 7)));
-        rows = Math.max(18, Math.min(32, Math.round(height / 6)));
-        const gapX = width / (columns + 1);
-        const gapY = height / (rows + 1);
+  new MutationObserver(() => {
+    const on = grid.classList.contains("is-running");
+    if (on && !running) start();
+    if (!on && running) stop();
+  }).observe(grid, { attributes: true, attributeFilter: ["class"] });
 
-        particles = Array.from({ length: columns * rows }, (_, index) => {
-            const row = Math.floor(index / columns);
-            const column = index % columns;
-            const entryJitter = noise(index, 1) * .075;
-            const exitJitter = noise(index, 2);
-            return {
-                baseX: gapX * (column + 1),
-                baseY: gapY * (row + 1),
-                row,
-                phase: noise(index, 3) * Math.PI * 2,
-                radius: .75 + noise(index, 4) * .77,
-                color: colorFor(index),
-                entryAt: row / rows * .92 + entryJitter,
-                fadeAt: SCAN_END + exitJitter * 1.35,
-                fadeDuration: .48 + noise(index, 5) * .25
-            };
-        });
-    }
-
-    function drawScannerBeam(scanX) {
-        // Halo contínuo de aproximadamente 90px, roxo e sem alterar o fundo.
-        const halo = ctx.createLinearGradient(scanX - 45, 0, scanX + 45, 0);
-        halo.addColorStop(0, "rgba(111,66,255,0)");
-        halo.addColorStop(.42, "rgba(145,100,255,.14)");
-        halo.addColorStop(.5, "rgba(196,161,255,.42)");
-        halo.addColorStop(.58, "rgba(145,100,255,.14)");
-        halo.addColorStop(1, "rgba(111,66,255,0)");
-        ctx.fillStyle = halo;
-        ctx.fillRect(scanX - 45, 0, 90, height);
-
-        // Núcleo fino e brilhante da linha, com 2px de largura.
-        ctx.save();
-        ctx.shadowColor = "rgba(173,126,255,.95)";
-        ctx.shadowBlur = 13;
-        ctx.fillStyle = PURPLE;
-        ctx.fillRect(scanX - 1, 0, 2, height);
-        ctx.shadowBlur = 4;
-        ctx.fillStyle = "rgba(238,225,255,.98)";
-        ctx.fillRect(scanX, 0, 1, height);
-        ctx.restore();
-    }
-
-    function draw(timestamp) {
-        if (!running) return;
-        if (!startedAt) startedAt = timestamp;
-
-        const elapsed = reducedMotion
-            ? FADE_END + .05
-            : (timestamp - startedAt) / 1000;
-        const building = elapsed < INTRO_DURATION;
-        const buildProgress = clamp(elapsed / INTRO_DURATION, 0, 1);
-        const scanProgress = clamp((elapsed - SCAN_START) / SCAN_DURATION, 0, 1);
-        const fading = elapsed >= SCAN_END;
-        const scanX = -45 + scanProgress * (width + 90);
-
-        ctx.clearRect(0, 0, width, height);
-        ctx.fillStyle = "rgba(5, 7, 9, .36)";
-        ctx.fillRect(0, 0, width, height);
-
-        if (!building && !fading) drawScannerBeam(scanX);
-
-        for (const particle of particles) {
-            const lineProgress = buildProgress * rows - particle.row;
-            const reveal = reducedMotion ? 1 : easeOut(clamp(lineProgress, 0, 1));
-            if (reveal <= 0) continue;
-
-            const waveX = building || reducedMotion
-                ? 0
-                : Math.sin(elapsed * 5.2 + particle.baseY * .04 + particle.phase) * 2.2;
-            const waveY = building || reducedMotion
-                ? 0
-                : Math.cos(elapsed * 4.4 + particle.baseX * .03 + particle.phase) * 1.8;
-            const x = particle.baseX + waveX;
-            const y = particle.baseY + waveY;
-            const passed = !building && x <= scanX;
-            const distance = Math.abs(x - scanX);
-            const proximity = !building && !fading
-                ? Math.exp(-((distance ** 2) / (2 * 24 ** 2)))
-                : 0;
-            const pulse = reducedMotion
-                ? 0
-                : (Math.sin(elapsed * 8 + particle.phase) + 1) * .5;
-            const passedGlow = passed && !fading ? .22 + pulse * .1 : 0;
-            const focus = Math.max(proximity, passedGlow);
-
-            let fade = 1;
-            if (elapsed >= particle.fadeAt) {
-                fade = 1 - easeOut((elapsed - particle.fadeAt) / particle.fadeDuration);
-            }
-            if (elapsed >= FADE_END) fade = 0;
-            if (fade <= 0) continue;
-
-            const alpha = reveal * fade * (.22 + focus * .78);
-            const radius = particle.radius * (1 + focus * .28) * (1 - (1 - fade) * .16);
-            const glowRadius = radius * (3.1 + focus * 2.2);
-
-            ctx.save();
-            ctx.globalAlpha = alpha * (.18 + focus * .28);
-            ctx.fillStyle = particle.color;
-            ctx.shadowColor = particle.color;
-            ctx.shadowBlur = 4 + focus * 17;
-            ctx.beginPath();
-            ctx.arc(x, y, glowRadius, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.globalAlpha = alpha;
-            ctx.shadowBlur = focus > .05 ? 5 + focus * 13 : 0;
-            ctx.beginPath();
-            ctx.arc(x, y, radius, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        }
-
-        ctx.globalAlpha = 1;
-        frame = requestAnimationFrame(draw);
-    }
-
-    function start() {
-        if (running) return;
-        running = true;
-        startedAt = 0;
-        resize();
-        frame = requestAnimationFrame(draw);
-    }
-
-    function stop() {
-        running = false;
-        if (frame) cancelAnimationFrame(frame);
-        frame = 0;
-        ctx.clearRect(0, 0, width, height);
-        ctx.globalAlpha = 1;
-    }
-
-    new MutationObserver(() => {
-        if (grid.classList.contains("is-running")) start();
-        else stop();
-    }).observe(grid, { attributes: true, attributeFilter: ["class"] });
-
-    new ResizeObserver(resize).observe(grid);
-    window.addEventListener("resize", resize, { passive: true });
+  new ResizeObserver(() => { if (grid.offsetParent) resize(); }).observe(grid);
+  window.addEventListener("resize", resize);
 })();
