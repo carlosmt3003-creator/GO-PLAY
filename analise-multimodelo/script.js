@@ -318,6 +318,7 @@
     window.GoPlayMultimodelo = window.GoPlayCerteira;
 
     function renderResult(distribution, mode) {
+        if (!elements.result) return;
         elements.result.hidden = false;
         elements.primaryLabel.textContent = mode === "football" ? "MANDANTE" : "BANCA";
         elements.secondaryLabel.textContent = mode === "football" ? "VISITANTE" : "PLAYER";
@@ -490,9 +491,9 @@
         clearTimers();
         elements.scanner.hidden = false;
         elements.progress.hidden = false;
-        elements.result.hidden = true;
-        elements.outcomeGrid.hidden = true;
-        elements.empty.hidden = true;
+        if (elements.result) elements.result.hidden = true;
+        if (elements.outcomeGrid) elements.outcomeGrid.hidden = true;
+        if (elements.empty) elements.empty.hidden = true;
         const scanResult = document.getElementById("gptScanResult");
         if (scanResult) scanResult.hidden = true;
         elements.grid.classList.remove("has-result");
