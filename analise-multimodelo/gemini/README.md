@@ -1,5 +1,5 @@
 # Scanner Gemini
 
-Pasta reservada para desenvolver a animação do scanner Gemini. O arquivo `gemini-scanner-canvas.js` é o ponto de partida para a futura implementação.
+O arquivo `gemini-scanner-canvas.js` contém a ideia de animação enviada para o scanner Gemini. O código foi mantido como enviado.
 
-Por enquanto, os arquivos daqui não são carregados pelo `index.html` e a opção Gemini continua desativada. Quando a animação estiver pronta, ela poderá ser conectada ao scanner comum (`#historyGrid` e `#gptParticleCanvas`) junto com a habilitação explícita da opção no módulo.
+Os IDs usados pelo código (`#historyGrid` e `#gptParticleCanvas`) existem no módulo, então não foi necessário alterá-los. O script ainda não é carregado pelo `index.html` e a opção Gemini continua desativada; ativar o scanner será uma etapa separada.
