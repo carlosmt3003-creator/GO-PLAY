@@ -526,8 +526,8 @@
     }
 
     function closePanel() {
-        if (running) stopScanner();
-        elements.grid.classList.remove("is-running");
+        // Fechar o painel apenas o oculta; a análise e o áudio seguem no iframe.
+        if (!running) elements.grid.classList.remove("is-running");
         try {
             if (hostContext.widget) {
                 hostContext.widget.open = false;
@@ -540,13 +540,6 @@
     function installHostGuards() {
         const widget = hostContext.widget;
         if (!widget) return;
-        const summary = widget.querySelector(".certeira-float-button");
-        summary?.addEventListener("click", event => {
-            if (running) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-            }
-        }, true);
         try {
             hostContext.window?.addEventListener("goplay:game-mode-changed", updateForGameMode);
             hostContext.window?.addEventListener("storage", updateForGameMode);
