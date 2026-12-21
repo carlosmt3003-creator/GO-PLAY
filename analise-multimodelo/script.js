@@ -5,7 +5,7 @@
     const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
-    const DURACAO_CLAUDE_FALLBACK = 10500;
+    const DURACAO_AUDIO_FALLBACK = 10500;
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
     const BLOQUEIO_IA = 30 * 60 * 1000;
@@ -244,6 +244,7 @@
             ? selectedStages[0]
             : models.find(model => model.id === "gpt");
         const claudeVisualTest = activeModel.id === "claude";
+        const usesClaudeAudio = ["claude", "gemini"].includes(activeModel.id);
         if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
         elements.grid.dataset.model = activeModel.id;
         elements.grid.classList.add("is-running");
@@ -259,7 +260,7 @@
         }
         timelineTimeouts.push(window.setTimeout(
             finishAnalysis,
-            claudeVisualTest ? DURACAO_CLAUDE_FALLBACK : DURACAO_EFETIVA
+            usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA
         ));
     }
 
@@ -492,7 +493,7 @@
         buildScanner();
         updateSelectionControls();
         setHostRunning(true);
-        if (selectedValue === "claude") {
+        if (["claude", "gemini"].includes(selectedValue)) {
             unlockAudio();
             playClaudeScannerAudio();
         } else {
