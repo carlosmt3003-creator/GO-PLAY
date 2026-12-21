@@ -30,8 +30,9 @@
   const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
   const easeOut = value => 1 - Math.pow(1 - clamp(value), 3);
   const smooth = value => value * value * (3 - 2 * value);
-  const particleColor = order => {
-    const distribution = order % 100;
+  const particleColor = (order, total) => {
+    // Usa a quantidade real de partículas para garantir a proporção também em telas menores.
+    const distribution = ((order * 53) % total) / total;
     if (distribution < 48) return COLORS.blue;
     if (distribution < 95) return COLORS.red;
     return COLORS.green;
@@ -68,7 +69,7 @@
         const bornAt = (order / Math.max(1, cols * rows - 1)) * (T_FILL - 250);
         particles.push({
           x, y, radius, bornAt,
-          color: particleColor(order),
+          color: particleColor(order, cols * rows),
           phase: Math.random() * Math.PI * 2,
           drift: Math.random() * Math.PI * 2,
           cleanDelay: Math.random() * 90,
