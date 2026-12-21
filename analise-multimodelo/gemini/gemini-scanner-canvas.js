@@ -97,21 +97,23 @@
     thread.addColorStop(0, `rgba(${TWINS[0]}, 0.45)`);
     thread.addColorStop(0.5, `rgba(${TWINS[0]}, 0.04)`);
     thread.addColorStop(1, `rgba(${TWINS[1]}, 0.45)`);
+    ctx.globalAlpha = clamp(time / 350);
     ctx.strokeStyle = thread;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
     TWINS.forEach((rgb, i) => {
       for (let j = 22; j >= 0; j--) { // cauda de cometa
-        const p = twinAt(i, time - j * 22);
+        const p = twinAt(i, time - j * 22 * direction);
         const k = 1 - j / 23;
-        glow(p.x, p.y, radius * 2.4 * p.scale * k, rgb, 0.5 * k);
+        glow(p.x, p.y, radius * 2.4 * p.scale * k, rgb, 0.5 * k * clamp(time / 350));
       }
       const head = twinAt(i, time);
-      glow(head.x, head.y, radius * 1.3 * head.scale, "255, 255, 255", 0.95);
+      glow(head.x, head.y, radius * 1.3 * head.scale, "255, 255, 255", 0.95 * clamp(time / 350));
     });
   }
 
@@ -163,15 +165,35 @@
     });
   }
 
+  const FULL = INTRO + 900;   // ida: grade completa + pequena pausa
+  const REPEAT = false;       // true = repete o ciclo enquanto o scanner estiver ativo
+
+  // Depois da ida, o tempo anda para trás: gêmeos invertem e as bolinhas voltam
+  function timeline(t) {
+    if (REPEAT) t %= FULL * 2;
+    return t < FULL ? t : Math.max(0, FULL * 2 - t);
+  }
+
+  let direction = 1; // 1 = ida, -1 = volta (a cauda acompanha)
+
   function loop(now) {
     if (!running) return;
-    draw(now - startedAt);
+    const t = Math.max(0, now - startedAt);
+    if (!REPEAT && t >= FULL * 2) { // fim: limpa a tela e para
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
+    direction = (REPEAT ? t % (FULL * 2) : t) < FULL ? 1 : -1;
+    draw(timeline(t));
     raf = requestAnimationFrame(loop);
   }
 
   function start() {
     cancelAnimationFrame(raf);
     running = true;
+    direction = 1;
     startedAt = performance.now();
     resize();
     if (REDUCED) return draw(INTRO);
@@ -198,7 +220,7 @@
   new ResizeObserver(() => {
     if (!isActive()) return;
     resize();
-    draw(REDUCED ? INTRO : performance.now() - startedAt);
+    draw(REDUCED ? INTRO : timeline(performance.now() - startedAt));
   }).observe(grid);
 
   sync();
