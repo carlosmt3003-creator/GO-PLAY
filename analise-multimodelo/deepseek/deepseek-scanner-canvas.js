@@ -9,9 +9,9 @@
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const COLORS = {
-    blue: "#1677ff",
-    red: "#ff263d",
-    green: "#20e85a"
+    blue: "#2563eb",
+    red: "#ef3340",
+    green: "#4ade80"
   };
   const T_FILL = 3000;
   const T_PAUSE = 500;
