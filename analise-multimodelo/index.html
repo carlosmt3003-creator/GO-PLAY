@@ -28,7 +28,7 @@
                     </div>
                 </header>
 
-                <p class="analysis-intro">No teste visual, o scanner limpa a caixa e revela o resultado local de Banca ou Player. Claude não está conectado.</p>
+              
 
                 <section class="model-picker" aria-labelledby="modelHeading">
                     <div class="section-heading">
@@ -68,7 +68,7 @@
                             <input type="radio" name="analysisModel" value="claude">
                             <span class="model-option__radio" aria-hidden="true"></span>
                             <img class="model-icon" src="../img/claude.png" alt="">
-                            <span class="model-copy"><strong>Claude</strong><small>Teste visual · IA desconectada</small></span>
+                            <span class="model-copy"><strong>Claude</strong><small>Disponível</small></span>
                         </label>
                         <label class="model-option" data-model="gemini">
                             <input type="radio" name="analysisModel" value="gemini" disabled>
@@ -81,8 +81,8 @@
 
                 <section class="scanner-panel" id="scannerPanel" aria-labelledby="scannerHeading" hidden>
                     <div class="section-heading">
-                        <h2 id="scannerHeading">Scanner de análise</h2>
-                        <span id="scannerCount">PARTÍCULAS CHATGPT</span>
+                        <h2 id="scannerHeading">Análises com IA </h2>
+                        <span id="scannerCount"> CHATGPT</span>
                     </div>
                     <div class="history-grid" id="historyGrid" role="img" aria-label="Scanner do ChatGPT com partículas circulares azuis, vermelhas e verdes">
                         <canvas id="gptParticleCanvas" aria-hidden="true"></canvas>
@@ -94,14 +94,7 @@
                     </div>
                 </section>
 
-                <section class="progress-panel" id="progressPanel" aria-labelledby="progressHeading" hidden>
-                    <div class="section-heading">
-                        <h2 id="progressHeading">Etapas da análise</h2>
-                        <span>LEITURA LOCAL</span>
-                    </div>
-                    <ul class="ai-progress-list" id="aiProgressList"></ul>
-                    <p class="local-note">A seleção de IA organiza apenas as etapas visuais. Não há chamadas a modelos externos; os cálculos são feitos no dispositivo.</p>
-                </section>
+                
 
                 <button class="generate-button" id="generateButton" type="button" disabled>
                     ANALISAR CHATGPT
