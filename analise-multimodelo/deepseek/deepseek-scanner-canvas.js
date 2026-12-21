@@ -127,11 +127,20 @@
     ctx.globalAlpha = 1;
   }
 
+  function finishAnimation() {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    grid.dispatchEvent(new CustomEvent("goplay:deepseek-animation-ended"));
+  }
+
   function loop(now) {
     if (!running) return;
     const elapsed = Math.max(0, now - startedAt);
     draw(elapsed);
     if (elapsed < END) raf = requestAnimationFrame(loop);
+    else finishAnimation();
   }
 
   function start() {
@@ -139,7 +148,11 @@
     running = true;
     startedAt = performance.now();
     resize();
-    if (REDUCED) return draw(0);
+    if (REDUCED) {
+      draw(0);
+      finishAnimation();
+      return;
+    }
     draw(0);
     raf = requestAnimationFrame(loop);
   }
