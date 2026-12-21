@@ -1,8 +1,7 @@
 "use strict";
 
 (() => {
-    
-    const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude"]);
+    const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude", "gemini"]);
     const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
@@ -363,7 +362,9 @@
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
             if (kicker) {
                 const modelId = elements.grid.dataset.model;
-                const modelName = modelId === "deepseek" ? "DEEPSEEK" : modelId === "claude" ? "CLAUDE" : "GPT";
+                const modelName = modelId === "deepseek" ? "DEEPSEEK"
+                    : modelId === "claude" ? "CLAUDE"
+                    : modelId === "gemini" ? "GEMINI" : "GPT";
                 kicker.textContent = `RESULTADO ${modelName} · TESTE`;
             }
         } else {
@@ -379,7 +380,8 @@
                 const modelId = elements.grid.dataset.model;
                 kicker.textContent = modelId === "claude"
                     ? "FREQUÊNCIAS LOCAIS · PRÉVIA CLAUDE"
-                    : modelId === "deepseek" ? "RESULTADO DEEPSEEK" : "RESULTADO CHATGPT";
+                    : modelId === "deepseek" ? "RESULTADO DEEPSEEK"
+                    : modelId === "gemini" ? "RESULTADO GEMINI" : "RESULTADO CHATGPT";
             }
         }
         box.hidden = false;
@@ -418,7 +420,8 @@
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
-            const label = checked?.value === "deepseek" ? "ANALISAR DEEPSEEK" : "ANALISAR CHATGPT";
+            const label = checked?.value === "deepseek" ? "ANALISAR DEEPSEEK"
+                : checked?.value === "gemini" ? "ANALISAR GEMINI" : "ANALISAR CHATGPT";
             elements.generate.innerHTML = `<span aria-hidden='true'>✦</span> ${label}`;
         }
     }
