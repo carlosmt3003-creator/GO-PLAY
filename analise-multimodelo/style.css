@@ -527,3 +527,54 @@
     from { opacity: 0; transform: translate(-50%, 7px) scale(.92); }
     to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
+
+/* Cores do resultado: banca em vermelho e player em azul, sem alterar os dados. */
+.gpt-scan-result.is-banca .gpt-scan-result__winner {
+    color: #ffe0e4;
+    text-shadow: 0 0 9px rgba(255, 65, 88, .55), 0 0 19px rgba(255, 35, 63, .3);
+}
+
+.gpt-scan-result.is-banca .gpt-scan-result__winner b {
+    color: #ff536d;
+    text-shadow: 0 0 8px rgba(255, 69, 94, .9), 0 0 19px rgba(255, 31, 58, .58);
+}
+
+.gpt-scan-result.is-player {
+    border-color: rgba(91, 166, 255, .68);
+    background:
+        radial-gradient(circle at 50% 48%, rgba(74, 151, 255, .28), transparent 58%),
+        linear-gradient(135deg, rgba(22, 119, 255, .82), rgba(8, 49, 126, .92) 52%, #050709);
+    box-shadow: 0 0 22px rgba(42, 129, 255, .23), inset 0 0 34px rgba(18, 73, 151, .32);
+    animation: gpt-premium-enter .55s cubic-bezier(.2, .75, .25, 1) both,
+        gpt-player-edge 4.2s ease-in-out .55s infinite;
+}
+
+.gpt-scan-result.is-player::before {
+    border-color: rgba(116, 184, 255, .34);
+    box-shadow: inset 0 0 26px rgba(50, 137, 255, .16);
+    animation: gpt-player-inner-edge 3.8s ease-in-out infinite;
+}
+
+.gpt-scan-result.is-player::after {
+    background: linear-gradient(90deg, transparent, rgba(62, 148, 255, .08), rgba(190, 224, 255, .24), rgba(42, 130, 255, .11), transparent);
+}
+
+.gpt-scan-result.is-player .gpt-scan-result__winner {
+    color: #e2f0ff;
+    text-shadow: 0 0 9px rgba(92, 169, 255, .58), 0 0 19px rgba(43, 133, 255, .32);
+}
+
+.gpt-scan-result.is-player .gpt-scan-result__winner b {
+    color: #69adff;
+    text-shadow: 0 0 8px rgba(76, 157, 255, .95), 0 0 19px rgba(36, 119, 255, .62);
+}
+
+@keyframes gpt-player-edge {
+    0%, 100% { box-shadow: 0 0 18px rgba(42, 129, 255, .2), inset 0 0 30px rgba(18, 73, 151, .3); }
+    50% { box-shadow: 0 0 27px rgba(64, 153, 255, .34), inset 0 0 38px rgba(27, 94, 184, .42); }
+}
+
+@keyframes gpt-player-inner-edge {
+    0%, 100% { opacity: .45; }
+    50% { opacity: .95; }
+}
