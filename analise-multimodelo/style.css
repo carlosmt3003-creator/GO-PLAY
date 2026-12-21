@@ -580,11 +580,13 @@
 }
 
 .gpt-scan-result.is-player .gpt-scan-result__entry {
-    color: #ffffff;
-    background: linear-gradient(100deg, #ffffff 4%, #b9dcff 35%, #ffffff 52%, #70b5ff 72%, #f8fcff 96%);
+    color: #a9d3ff;
+    background: none;
+    background-clip: initial;
+    -webkit-background-clip: initial;
+    -webkit-text-fill-color: #a9d3ff;
     filter: drop-shadow(0 0 10px rgba(86, 164, 255, .54));
     animation: gpt-entry-impact .62s cubic-bezier(.18, .85, .25, 1) both,
-        gpt-entry-shine 5s linear .4s infinite,
         gpt-player-entry-pulse 3.6s ease-in-out .6s infinite;
 }
 
