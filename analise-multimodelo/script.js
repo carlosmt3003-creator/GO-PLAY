@@ -2,17 +2,13 @@
 
 (() => {
     const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude", "gemini", "all"]);
-    const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_AUDIO_FALLBACK = 10500;
+    const TEMPO_RETORNO_CAIXA = 15000;
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
-    const BLOQUEIO_IA = 30 * 60 * 1000;
-    const CHAVES_LEGADAS = {
-        mega: "goplay_certeira_cooldown_mega",
-        football: "goplay_certeira_cooldown_football"
-    };
+    const BLOQUEIO_IA = 2 * 60 * 1000;
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -44,7 +40,7 @@
         { id: "gemini", name: "Gemini", icon: "../img/gemini.png" }
     ];
     const hostContext = getHostContext();
-    const cooldownMemory = { mega: {}, football: {} };
+    const cooldownMemory = {};
     let selectedStages = [];
     let analysisMode = getGameMode();
     let running = false;
@@ -52,6 +48,7 @@
     let muted = false;
     let audioUnlocked = false;
     let cooldownInterval = null;
+    let resetTimeout = null;
     let scanTimeouts = [];
     let timelineTimeouts = [];
     let analysisResults = null;
@@ -91,8 +88,8 @@
         icon.alt = model?.name || fallback.name;
     }
 
-    function keyFor(mode, modelId) {
-        return `goplay_mm_${mode}_${modelId}_cooldown`;
+    function keyFor(_mode, modelId) {
+        return `goplay_mm_v2_${modelId}_cooldown`;
     }
 
     function readTime(key) {
@@ -101,24 +98,18 @@
     }
 
     function writeTime(key, value, mode, modelId) {
-        cooldownMemory[mode][modelId] = value;
+        cooldownMemory[modelId] = value;
         try { localStorage.setItem(key, String(value)); }
         catch (_) { /* A memória mantém o bloqueio durante esta sessão. */ }
     }
 
     function getModelEnd(mode, modelId) {
-        return Math.max(readTime(keyFor(mode, modelId)), cooldownMemory[mode][modelId] || 0);
-    }
-
-    function getLegacyEnd(mode) {
-        return readTime(CHAVES_LEGADAS[mode]);
+        return Math.max(readTime(keyFor(mode, modelId)), cooldownMemory[modelId] || 0);
     }
 
     function isModelLocked(modelId, mode = getGameMode()) {
-        // Os modelos visuais liberados ficam livres durante os testes.
-        if (MODELOS_LIBERADOS.has(modelId)) return false;
-        // Honra o bloqueio global da versão anterior até ele expirar.
-        return Date.now() < Math.max(getLegacyEnd(mode), getModelEnd(mode, modelId));
+        if (modelId === "all") return !allModelsAvailable(mode);
+        return Date.now() < getModelEnd(mode, modelId);
     }
 
     function anyModelAvailable(mode = getGameMode()) {
@@ -238,6 +229,8 @@
         scanTimeouts.forEach(clearTimeout);
         timelineTimeouts = [];
         scanTimeouts = [];
+        clearTimeout(resetTimeout);
+        resetTimeout = null;
     }
 
     function startScannerTimeline() {
@@ -403,8 +396,8 @@
             const copy = $(".model-copy small", card);
             const locked = !MODELOS_LIBERADOS.has(id) || isModelLocked(id, mode);
             const remaining = id === "all"
-                ? Math.max(0, ...models.map(model => getModelEnd(mode, model.id) - Date.now()), getLegacyEnd(mode) - Date.now())
-                : Math.max(getLegacyEnd(mode), getModelEnd(mode, id)) - Date.now();
+                ? Math.max(0, ...models.map(model => getModelEnd(mode, model.id) - Date.now()))
+                : getModelEnd(mode, id) - Date.now();
             if (input) input.disabled = running || locked;
             card.classList.toggle("is-locked", locked);
             if (copy) {
@@ -433,20 +426,41 @@
     }
 
     function startModelCooldowns() {
-        if (selectedStages.some(model => MODELOS_LIBERADOS.has(model.id))) {
-            clearInterval(cooldownInterval);
-            updateSelectionControls();
-            return;
-        }
         const mode = analysisMode;
         const unlockAt = Date.now() + BLOQUEIO_IA;
         selectedStages.forEach(model => writeTime(keyFor(mode, model.id), unlockAt, mode, model.id));
         updateSelectionControls();
-        clearInterval(cooldownInterval);
+        ensureCooldownRefresh();
+    }
+
+    function ensureCooldownRefresh() {
+        if (cooldownInterval !== null) return;
         cooldownInterval = window.setInterval(() => {
             updateSelectionControls();
-            if (["mega", "football"].every(mode => allModelsAvailable(mode))) clearInterval(cooldownInterval);
+            if (models.every(model => !isModelLocked(model.id))) {
+                clearInterval(cooldownInterval);
+                cooldownInterval = null;
+            }
         }, 1000);
+    }
+
+    function resetAnalysisBox() {
+        elements.scanner.hidden = true;
+        if (elements.result) elements.result.hidden = true;
+        if (elements.outcomeGrid) elements.outcomeGrid.hidden = true;
+        if (elements.empty) elements.empty.hidden = true;
+        const scanResult = document.getElementById("gptScanResult");
+        scanResult?.classList.remove("is-banca", "is-player", "is-unavailable");
+        if (scanResult) scanResult.hidden = true;
+        elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing", "has-result");
+        elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
+        elements.grid.dataset.model = "gpt";
+        if (elements.scannerCount) elements.scannerCount.textContent = "CHATGPT";
+        selectedStages = [];
+        analysisResults = null;
+        claudePreviewCompleted = false;
+        resetTimeout = null;
+        updateSelectionControls();
     }
 
     function setHostRunning(value) {
@@ -469,6 +483,7 @@
         }
         setHostRunning(false);
         startModelCooldowns();
+        resetTimeout = window.setTimeout(resetAnalysisBox, TEMPO_RETORNO_CAIXA);
     }
 
     function startAnalysis() {
@@ -561,4 +576,5 @@
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
     installHostGuards();
     updateSelectionControls();
+    if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();
 })();
