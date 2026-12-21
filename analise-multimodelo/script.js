@@ -1,8 +1,8 @@
 "use strict";
 
 (() => {
-    // ChatGPT e DeepSeek possuem scanners visuais próprios nesta etapa.
-    const MODELOS_LIBERADOS = new Set(["gpt", "deepseek"]);
+    // Claude fica liberado somente para teste visual; não há conexão com a IA.
+    const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude"]);
     const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
@@ -24,6 +24,7 @@
         status: $("#analysisStatus"),
         scanner: $("#scannerPanel"),
         grid: $("#historyGrid"),
+        scannerCount: $("#scannerCount"),
         progress: $("#progressPanel"),
         progressList: $("#aiProgressList"),
         result: $("#resultPanel"),
@@ -234,11 +235,11 @@
             title.append(icon, name);
             const state = document.createElement("small");
             state.className = "ai-progress-state";
-            state.textContent = "Carregando";
+            state.textContent = model.id === "claude" ? "Teste visual" : "Carregando";
             const track = document.createElement("span");
             track.className = "ai-progress-track";
             track.setAttribute("role", "progressbar");
-            track.setAttribute("aria-label", `${model.name}: carregamento visual`);
+            track.setAttribute("aria-label", `${model.name}: ${model.id === "claude" ? "teste visual" : "carregamento visual"}`);
             track.setAttribute("aria-valuemin", "0");
             track.setAttribute("aria-valuemax", "100");
             track.setAttribute("aria-valuenow", "0");
@@ -248,7 +249,9 @@
             track.append(fill);
             const detail = document.createElement("small");
             detail.className = "ai-progress-detail";
-            detail.textContent = "Preparando etapa visual";
+            detail.textContent = model.id === "claude"
+                ? "IA não conectada; nenhum resultado real será gerado."
+                : "Preparando etapa visual";
             item.append(title, state, track, detail);
             elements.progressList.append(item);
         });
@@ -262,13 +265,21 @@
     }
 
     function startScannerTimeline() {
+        const claudeVisualTest = selectedStages.some(model => model.id === "claude");
+        if (elements.scannerCount && claudeVisualTest) {
+            elements.scannerCount.textContent = "PARTÍCULAS CLAUDE · TESTE VISUAL";
+        }
         elements.grid.dataset.model = selectedStages.length === 1 ? selectedStages[0].id : "gpt";
         elements.grid.classList.add("is-running");
         timelineTimeouts.push(window.setTimeout(() => {
-            elements.status.textContent = "Conferindo as etapas selecionadas...";
+            elements.status.textContent = claudeVisualTest
+                ? "Teste visual em andamento; nenhuma chamada foi feita ao Claude."
+                : "Conferindo as etapas selecionadas...";
         }, 1900));
         timelineTimeouts.push(window.setTimeout(() => {
-            elements.status.textContent = "Finalizando o carregamento visual...";
+            elements.status.textContent = claudeVisualTest
+                ? "Finalizando a prévia visual do Claude..."
+                : "Finalizando o carregamento visual...";
         }, DURACAO_SCANNER));
         timelineTimeouts.push(window.setTimeout(finishAnalysis, DURACAO_EFETIVA));
     }
@@ -401,9 +412,12 @@
                 : Math.max(getLegacyEnd(mode), getModelEnd(mode, id)) - Date.now();
             if (input) input.disabled = running || locked;
             card.classList.toggle("is-locked", locked);
-            if (copy) copy.textContent = locked
-                ? (MODELOS_LIBERADOS.has(id) ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
-                : "Disponível";
+            if (copy) {
+                if (id === "claude") copy.textContent = "Teste visual · IA desconectada";
+                else copy.textContent = locked
+                    ? (MODELOS_LIBERADOS.has(id) ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
+                    : "Disponível";
+            }
         });
 
         if (!running && checked && !MODELOS_LIBERADOS.has(checked.value)) {
@@ -413,7 +427,9 @@
         const canRun = Boolean(checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
         elements.generate.disabled = running || !canRun;
         if (running) {
-            elements.generate.textContent = "ANÁLISE EM ANDAMENTO...";
+            elements.generate.textContent = selectedStages.some(model => model.id === "claude")
+                ? "TESTE VISUAL EM ANDAMENTO..."
+                : "ANÁLISE EM ANDAMENTO...";
         } else if (!canRun) {
             const modelId = checked?.value;
             const remaining = Math.max(0, Math.max(getLegacyEnd(mode), getModelEnd(mode, modelId || MODELO_LIBERADO)) - Date.now());
@@ -421,6 +437,9 @@
             elements.status.textContent = MODELOS_LIBERADOS.has(modelId)
                 ? `O ${modelId === "deepseek" ? "DeepSeek" : "ChatGPT"} está em intervalo de ${formatTime(remaining)}.`
                 : "Selecione o ChatGPT ou DeepSeek para iniciar a Análise Certeira.";
+        } else if (checked?.value === "claude") {
+            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> TESTAR CLAUDE";
+            elements.status.textContent = "Teste somente visual. Claude ainda não está conectado; nenhum resultado real será gerado.";
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
@@ -452,6 +471,7 @@
 
     function finishAnalysis() {
         if (!running) return;
+        const claudeVisualTest = selectedStages.some(model => model.id === "claude");
         running = false;
         stopScanner();
         clearTimers();
@@ -461,7 +481,11 @@
             item.classList.remove("is-running");
             item.classList.add("is-complete");
             const state = $(".ai-progress-state", item);
-            if (state) state.textContent = "100% · Concluída";
+            if (state) state.textContent = item.dataset.model === "claude" ? "Prévia concluída" : "100% · Concluída";
+            const detail = $(".ai-progress-detail", item);
+            if (detail && item.dataset.model === "claude") {
+                detail.textContent = "Animação concluída; nenhuma análise ou resultado real.";
+            }
             const track = $("[role='progressbar']", item);
             track?.setAttribute("aria-valuenow", "100");
         });
@@ -470,9 +494,13 @@
             card.classList.add("is-loaded");
         });
         markSelectedCards([], false);
-        elements.status.textContent = "Etapas concluídas.";
-        renderScannerResult(analysisResults, analysisMode);
-        renderResult(analysisResults, analysisMode);
+        elements.status.textContent = claudeVisualTest
+            ? "Prévia visual concluída. Claude não está conectado e nenhum resultado foi gerado."
+            : "Etapas concluídas.";
+        if (!claudeVisualTest) {
+            renderScannerResult(analysisResults, analysisMode);
+            renderResult(analysisResults, analysisMode);
+        }
         setHostRunning(false);
         startModelCooldowns();
     }
@@ -489,7 +517,7 @@
 
         analysisMode = mode;
         selectedStages = chosen;
-        analysisResults = calculateDistribution(mode);
+        analysisResults = selectedValue === "claude" ? null : calculateDistribution(mode);
         running = true;
         clearTimers();
         elements.scanner.hidden = false;
@@ -500,14 +528,18 @@
         const scanResult = document.getElementById("gptScanResult");
         if (scanResult) scanResult.hidden = true;
         elements.grid.classList.remove("has-result");
-        elements.status.textContent = "Preparando o scanner...";
+        elements.status.textContent = selectedValue === "claude"
+            ? "Iniciando somente o teste visual do Claude; nenhuma análise real será feita."
+            : "Preparando o scanner...";
         buildScanner();
         buildProgress(selectedStages);
         markSelectedCards(selectedStages.map(model => model.id), true);
         updateSelectionControls();
         setHostRunning(true);
-        unlockAudio();
-        playScanner();
+        if (selectedValue !== "claude") {
+            unlockAudio();
+            playScanner();
+        }
         startScannerTimeline();
     }
 
