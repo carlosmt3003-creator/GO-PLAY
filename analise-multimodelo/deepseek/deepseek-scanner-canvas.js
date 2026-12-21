@@ -8,7 +8,11 @@
   if (!ctx) return;
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const COLORS = ["#4d6bfe", "#38d6ff", "#8b7bff"];
+  const COLORS = {
+    blue: "#1677ff",
+    red: "#ff263d",
+    green: "#20e85a"
+  };
   const T_FILL = 3000;
   const T_PAUSE = 500;
   const T_CLEAN = 1700;
@@ -26,6 +30,12 @@
   const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
   const easeOut = value => 1 - Math.pow(1 - clamp(value), 3);
   const smooth = value => value * value * (3 - 2 * value);
+  const particleColor = order => {
+    const distribution = order % 100;
+    if (distribution < 48) return COLORS.blue;
+    if (distribution < 95) return COLORS.red;
+    return COLORS.green;
+  };
 
   function resize() {
     const rect = grid.getBoundingClientRect();
@@ -58,7 +68,7 @@
         const bornAt = (order / Math.max(1, cols * rows - 1)) * (T_FILL - 250);
         particles.push({
           x, y, radius, bornAt,
-          color: COLORS[(order + col) % COLORS.length],
+          color: particleColor(order),
           phase: Math.random() * Math.PI * 2,
           drift: Math.random() * Math.PI * 2,
           cleanDelay: Math.random() * 90,
