@@ -5,7 +5,7 @@
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_AUDIO_FALLBACK = 10500;
-    const TEMPO_RETORNO_CAIXA = 22000;
+    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
     const BLOQUEIO_IA = 2 * 60 * 1000;
@@ -473,13 +473,16 @@
         elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing");
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
         renderScannerResult(analysisResults, analysisMode);
+        const galeBadge = document.getElementById("gptScanResultGale");
+        const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase() : "";
+        const resultDuration = DURACAO_RETORNO_GALE[galeLevel] ?? DURACAO_RETORNO_GALE["SEM GALE"];
         if (!claudeVisualTest) {
             renderResult(analysisResults, analysisMode);
         }
         setHostRunning(false);
         resultActive = true;
         startModelCooldowns();
-        resetTimeout = window.setTimeout(resetAnalysisBox, TEMPO_RETORNO_CAIXA);
+        resetTimeout = window.setTimeout(resetAnalysisBox, resultDuration);
     }
 
     function startAnalysis() {
