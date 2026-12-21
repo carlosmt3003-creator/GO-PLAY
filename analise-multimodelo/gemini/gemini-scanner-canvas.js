@@ -167,6 +167,10 @@
 
   let direction = 1; // 1 = ida, -1 = volta (a cauda acompanha)
 
+  function notifyAnimationEnded() {
+    grid.dispatchEvent(new CustomEvent("goplay:gemini-animation-ended"));
+  }
+
   function loop(now) {
     if (!running) return;
     const t = Math.max(0, now - startedAt);
@@ -174,6 +178,7 @@
       ctx.globalCompositeOperation = "source-over";
       ctx.fillStyle = BG;
       ctx.fillRect(0, 0, width, height);
+      notifyAnimationEnded();
       return;
     }
     direction = (REPEAT ? t % (FULL * 2) : t) < FULL ? 1 : -1;
@@ -187,7 +192,11 @@
     direction = 1;
     startedAt = performance.now();
     resize();
-    if (REDUCED) return draw(INTRO);
+    if (REDUCED) {
+      draw(INTRO);
+      notifyAnimationEnded();
+      return;
+    }
     draw(0);
     raf = requestAnimationFrame(loop);
   }

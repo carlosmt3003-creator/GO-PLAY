@@ -539,6 +539,10 @@
     document.querySelectorAll("input[name='analysisModel']").forEach(input => {
         input.addEventListener("change", updateSelectionControls);
     });
+    elements.grid.addEventListener("goplay:gemini-animation-ended", () => {
+        if (!running || !selectedStages.some(model => model.id === "gemini")) return;
+        finishAnalysis();
+    });
     elements.generate.addEventListener("click", startAnalysis);
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
