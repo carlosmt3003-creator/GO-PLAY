@@ -241,11 +241,12 @@
     }
 
     function startScannerTimeline() {
-        const claudeVisualTest = selectedStages.some(model => model.id === "claude");
-        if (elements.scannerCount && claudeVisualTest) {
-            elements.scannerCount.textContent = "PARTÍCULAS CLAUDE · TESTE VISUAL";
-        }
-        elements.grid.dataset.model = selectedStages.length === 1 ? selectedStages[0].id : "gpt";
+        const activeModel = selectedStages.length === 1
+            ? selectedStages[0]
+            : models.find(model => model.id === "gpt");
+        const claudeVisualTest = activeModel.id === "claude";
+        if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
+        elements.grid.dataset.model = activeModel.id;
         elements.grid.classList.add("is-running");
         if (claudeVisualTest) {
             timelineTimeouts.push(window.setTimeout(
@@ -400,8 +401,7 @@
             if (input) input.disabled = running || locked;
             card.classList.toggle("is-locked", locked);
             if (copy) {
-                if (id === "claude") copy.textContent = "Teste visual · IA desconectada";
-                else copy.textContent = locked
+                copy.textContent = locked
                     ? (MODELOS_LIBERADOS.has(id) ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
                     : "Disponível";
             }
