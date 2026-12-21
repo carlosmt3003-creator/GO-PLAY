@@ -210,3 +210,16 @@
         radial-gradient(circle at 50% 48%, rgba(74, 151, 255, .28), transparent 58%),
         linear-gradient(135deg, rgba(22, 119, 255, .82), rgba(8, 49, 126, .92) 52%, #050709);
 }
+
+.gpt-scan-result.is-unavailable {
+    display: flex;
+    gap: 9px;
+    padding: 12px;
+}
+
+.gpt-scan-result.is-unavailable .gpt-scan-result__winner {
+    max-width: 100%;
+    font-size: clamp(15px, 4vw, 20px);
+    text-align: center;
+    white-space: normal;
+}

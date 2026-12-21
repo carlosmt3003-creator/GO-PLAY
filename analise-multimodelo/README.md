@@ -16,8 +16,8 @@ window.GOPLAY_ANALISE_HISTORICO = resultadosConfirmados;
 
 O painel removeu o resumo de estatísticas numéricas. O scanner do ChatGPT usa uma animação Canvas decorativa, com partículas circulares em distribuição aproximada de 48% azul, 47% vermelha e 5% verde, e não representa resultados. Os percentuais só são exibidos quando existe histórico categórico real; são frequências observadas, arredondadas de forma complementar para somar 100%, sem forçar uma faixa nem apresentá-las como previsão. Sem a fonte, a tela informa que os dados não estão conectados.
 
-Nesta etapa, somente o ChatGPT está liberado para a Análise Certeira; DeepSeek, Claude, Gemini e “Todas as IAs” permanecem indisponíveis. O cooldown do ChatGPT está desativado temporariamente para testes. A análise e a animação são executadas localmente, sem chamadas reais a provedores de IA.
+ChatGPT e DeepSeek estão liberados. Claude está liberado apenas para teste visual: seu áudio e scanner locais são executados, e qualquer percentual exibido é calculado a partir do histórico categórico real disponível no dispositivo. Não há conexão nem chamadas ao Claude. Sem histórico conectado, o módulo informa que os percentuais estão indisponíveis em vez de inventá-los. Gemini e “Todas as IAs” permanecem indisponíveis.
 
 ## Áudio local
 
-`audio/scanner_interface.mp3` é o efeito local principal, com aproximadamente cinco segundos, tocado uma vez por análise. `audio/audio_extraido_2.mp3` (enviado pelo usuário) permanece no pacote, mas não é tocado pela nova sequência. Os arquivos de início e conclusão não são necessários para essa versão.
+`audio/scanner_interface.mp3` é o efeito local principal de ChatGPT/DeepSeek. `audio/audios_juntos.mp3` é o áudio fornecido pelo usuário para o teste visual Claude; toca até terminar, quando a prévia é concluída. `audio/audio_extraido_2.mp3` permanece no pacote sem ser usado por esta sequência.

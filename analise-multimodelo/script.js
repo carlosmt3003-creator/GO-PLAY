@@ -7,6 +7,7 @@
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_SCANNER = 5200;
+    const DURACAO_CLAUDE_FALLBACK = 10500;
     const BLOQUEIO_IA = 30 * 60 * 1000;
     const CHAVES_LEGADAS = {
         mega: "goplay_certeira_cooldown_mega",
@@ -50,6 +51,7 @@
     let selectedStages = [];
     let analysisMode = getGameMode();
     let running = false;
+    let claudePreviewCompleted = false;
     let muted = false;
     let audioUnlocked = false;
     let cooldownInterval = null;
@@ -57,6 +59,7 @@
     let timelineTimeouts = [];
     let analysisResults = null;
     const scannerAudio = createAudio("../scanner-sound.mp3");
+    const claudeScannerAudio = createAudio("audios_juntos.mp3?v=2026122024");
     let reverseAudioContext = null;
     let reverseAudioBuffer = null;
     let reverseAudioSource = null;
@@ -194,11 +197,24 @@
         } catch (_) { /* Falhas de áudio não interrompem a análise visual. */ }
     }
 
+    function playClaudeScannerAudio() {
+        if (muted || !audioUnlocked) return;
+        claudeScannerAudio.onended = finishAnalysis;
+        try {
+            claudeScannerAudio.currentTime = 0;
+            const promise = claudeScannerAudio.play();
+            if (promise?.catch) promise.catch(() => {});
+        } catch (_) { /* O áudio não interrompe a prévia visual. */ }
+    }
+
     function stopScanner() {
         audioCycle += 1;
         scannerAudio.onended = null;
         try { scannerAudio.pause(); scannerAudio.currentTime = 0; }
         catch (_) { /* O efeito local pode ainda não ter carregado. */ }
+        claudeScannerAudio.onended = null;
+        try { claudeScannerAudio.pause(); claudeScannerAudio.currentTime = 0; }
+        catch (_) { /* O áudio local pode ainda não ter carregado. */ }
         try { reverseAudioSource?.stop(); }
         catch (_) { /* A fonte invertida pode já ter terminado. */ }
         reverseAudioSource = null;
@@ -250,7 +266,7 @@
             const detail = document.createElement("small");
             detail.className = "ai-progress-detail";
             detail.textContent = model.id === "claude"
-                ? "IA não conectada; nenhum resultado real será gerado."
+                ? "Claude não conectado; somente frequências do histórico local serão exibidas."
                 : "Preparando etapa visual";
             item.append(title, state, track, detail);
             elements.progressList.append(item);
@@ -281,7 +297,10 @@
                 ? "Finalizando a prévia visual do Claude..."
                 : "Finalizando o carregamento visual...";
         }, DURACAO_SCANNER));
-        timelineTimeouts.push(window.setTimeout(finishAnalysis, DURACAO_EFETIVA));
+        timelineTimeouts.push(window.setTimeout(
+            finishAnalysis,
+            claudeVisualTest ? DURACAO_CLAUDE_FALLBACK : DURACAO_EFETIVA
+        ));
     }
 
     function normalizeOutcome(value, mode) {
@@ -355,15 +374,24 @@
         elements.status.textContent = `Frequências observadas em ${distribution.total} ${base}; não são previsão.`;
     }
 
-    function renderScannerResult(distribution, mode) {
+    function renderScannerResult(distribution, mode, allowDemo = true) {
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
         const kicker = box?.querySelector(".gpt-scan-result__kicker");
         if (!box || !winner || !secondary) return;
-        box.classList.remove("is-banca", "is-player");
+        box.classList.remove("is-banca", "is-player", "is-unavailable");
 
         if (!distribution) {
+            if (!allowDemo) {
+                box.classList.add("is-unavailable");
+                winner.textContent = "SEM HISTÓRICO REAL";
+                secondary.textContent = "Percentuais indisponíveis";
+                if (kicker) kicker.textContent = "PRÉVIA CLAUDE · DADOS NÃO CONECTADOS";
+                box.hidden = false;
+                elements.grid.classList.add("has-result");
+                return;
+            }
             const randomBytes = new Uint32Array(2);
             crypto.getRandomValues(randomBytes);
             const winnerIsPrimary = randomBytes[0] % 2 === 0;
@@ -375,7 +403,10 @@
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
-            if (kicker) kicker.textContent = `RESULTADO ${elements.grid.dataset.model === "deepseek" ? "DEEPSEEK" : "GPT"} · TESTE`;
+            if (kicker) {
+                const modelName = elements.grid.dataset.model === "deepseek" ? "DEEPSEEK" : "GPT";
+                kicker.textContent = `RESULTADO ${modelName} · TESTE`;
+            }
         } else {
             const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
             const winnerLabel = primaryWins ? distribution.primaryLabel : distribution.secondaryLabel;
@@ -385,7 +416,12 @@
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
-            if (kicker) kicker.textContent = elements.grid.dataset.model === "deepseek" ? "RESULTADO DEEPSEEK" : "RESULTADO CHATGPT";
+            if (kicker) {
+                const modelId = elements.grid.dataset.model;
+                kicker.textContent = modelId === "claude"
+                    ? "FREQUÊNCIAS LOCAIS · PRÉVIA CLAUDE"
+                    : modelId === "deepseek" ? "RESULTADO DEEPSEEK" : "RESULTADO CHATGPT";
+            }
         }
         box.hidden = false;
         elements.grid.classList.add("has-result");
@@ -439,7 +475,11 @@
                 : "Selecione o ChatGPT ou DeepSeek para iniciar a Análise Certeira.";
         } else if (checked?.value === "claude") {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> TESTAR CLAUDE";
-            elements.status.textContent = "Teste somente visual. Claude ainda não está conectado; nenhum resultado real será gerado.";
+            elements.status.textContent = claudePreviewCompleted
+                ? analysisResults
+                    ? `Frequências observadas em ${analysisResults.total} resultados categóricos; não são previsão. Claude não foi consultado.`
+                    : "Prévia concluída. Sem histórico real conectado; percentuais indisponíveis. Claude não foi consultado."
+                : "Teste visual. Percentuais usam somente o histórico local disponível; Claude não está conectado.";
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
@@ -473,6 +513,7 @@
         if (!running) return;
         const claudeVisualTest = selectedStages.some(model => model.id === "claude");
         running = false;
+        claudePreviewCompleted = claudeVisualTest;
         stopScanner();
         clearTimers();
         elements.grid.classList.remove("is-running");
@@ -484,7 +525,9 @@
             if (state) state.textContent = item.dataset.model === "claude" ? "Prévia concluída" : "100% · Concluída";
             const detail = $(".ai-progress-detail", item);
             if (detail && item.dataset.model === "claude") {
-                detail.textContent = "Animação concluída; nenhuma análise ou resultado real.";
+                detail.textContent = analysisResults
+                    ? "Frequências observadas no histórico local; Claude não foi consultado."
+                    : "Sem histórico real conectado; percentuais indisponíveis. Claude não foi consultado.";
             }
             const track = $("[role='progressbar']", item);
             track?.setAttribute("aria-valuenow", "100");
@@ -495,10 +538,12 @@
         });
         markSelectedCards([], false);
         elements.status.textContent = claudeVisualTest
-            ? "Prévia visual concluída. Claude não está conectado e nenhum resultado foi gerado."
+            ? analysisResults
+                ? `Frequências observadas em ${analysisResults.total} resultados categóricos; não são previsão. Claude não foi consultado.`
+                : "Prévia concluída. Sem histórico real conectado; percentuais indisponíveis. Claude não foi consultado."
             : "Etapas concluídas.";
+        renderScannerResult(analysisResults, analysisMode, !claudeVisualTest);
         if (!claudeVisualTest) {
-            renderScannerResult(analysisResults, analysisMode);
             renderResult(analysisResults, analysisMode);
         }
         setHostRunning(false);
@@ -517,7 +562,8 @@
 
         analysisMode = mode;
         selectedStages = chosen;
-        analysisResults = selectedValue === "claude" ? null : calculateDistribution(mode);
+        claudePreviewCompleted = false;
+        analysisResults = calculateDistribution(mode);
         running = true;
         clearTimers();
         elements.scanner.hidden = false;
@@ -529,14 +575,17 @@
         if (scanResult) scanResult.hidden = true;
         elements.grid.classList.remove("has-result");
         elements.status.textContent = selectedValue === "claude"
-            ? "Iniciando somente o teste visual do Claude; nenhuma análise real será feita."
+            ? "Teste visual do scanner. Áudio local em execução; Claude não será consultado."
             : "Preparando o scanner...";
         buildScanner();
         buildProgress(selectedStages);
         markSelectedCards(selectedStages.map(model => model.id), true);
         updateSelectionControls();
         setHostRunning(true);
-        if (selectedValue !== "claude") {
+        if (selectedValue === "claude") {
+            unlockAudio();
+            playClaudeScannerAudio();
+        } else {
             unlockAudio();
             playScanner();
         }
