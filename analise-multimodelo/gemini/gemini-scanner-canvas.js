@@ -14,7 +14,7 @@
   const TOTAL = COLUMNS * ROWS;
   const STAGGER = 110;
   const FALL = 900;
-  const INTRO = STAGGER * (TOTAL - 1) + FALL;
+  const INTRO = 2200; // carga + explosão + voo (ms)
 
   let width = 1, height = 1, radius = 4;
   let particles = [], sprites = {};
@@ -69,19 +69,8 @@
     }));
   }
 
-  const TWINS = ["66, 133, 244", "178, 120, 240"];
-  const ORBIT = 2400; // tempo de uma volta dos gêmeos (ms)
-
-  // Órbita elíptica: os dois ficam sempre em lados opostos
-  function twinAt(i, time) {
-    const a = (time / ORBIT) * Math.PI * 2 + i * Math.PI;
-    const depth = (Math.sin(a) + 1) / 2; // 0 = atrás, 1 = na frente
-    return {
-      x: width / 2 + Math.cos(a) * width * 0.38,
-      y: height / 2 + Math.sin(a) * height * 0.32,
-      scale: 0.7 + depth * 0.6
-    };
-  }
+  const CHARGE = 1100;  // estrela brilhando e girando antes de explodir (ms)
+  const FLIGHT = 900;   // voo das partículas até a grade (ms)
 
   function glow(x, y, r, rgb, alpha) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -91,30 +80,23 @@
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  function drawTwins(time) {
-    const a = twinAt(0, time), b = twinAt(1, time);
-    const thread = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-    thread.addColorStop(0, `rgba(${TWINS[0]}, 0.45)`);
-    thread.addColorStop(0.5, `rgba(${TWINS[0]}, 0.04)`);
-    thread.addColorStop(1, `rgba(${TWINS[1]}, 0.45)`);
-    ctx.globalAlpha = clamp(time / 350);
-    ctx.strokeStyle = thread;
-    ctx.lineWidth = 1;
+  // Estrela de quatro pontas finas
+  function drawStar(r, angle, alpha) {
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "#EAF6FF";
     ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    TWINS.forEach((rgb, i) => {
-      for (let j = 22; j >= 0; j--) { // cauda de cometa
-        const p = twinAt(i, time - j * 22 * direction);
-        const k = 1 - j / 23;
-        glow(p.x, p.y, radius * 2.4 * p.scale * k, rgb, 0.5 * k * clamp(time / 350));
-      }
-      const head = twinAt(i, time);
-      glow(head.x, head.y, radius * 1.3 * head.scale, "255, 255, 255", 0.95 * clamp(time / 350));
-    });
+    ctx.moveTo(0, -r);
+    for (let i = 1; i <= 4; i++) {
+      const tip = (i * Math.PI) / 2 - Math.PI / 2;
+      const mid = tip - Math.PI / 4;
+      ctx.quadraticCurveTo(Math.cos(mid) * r * 0.12, Math.sin(mid) * r * 0.12,
+        Math.cos(tip) * r, Math.sin(tip) * r);
+    }
+    ctx.fill();
+    ctx.restore();
   }
 
   function draw(elapsed) {
@@ -124,43 +106,52 @@
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
 
-    if (!REDUCED) drawTwins(elapsed);
+    const cx = width / 2, cy = height / 2;
+    const big = Math.min(width, height) * 0.32;
+    const after = elapsed - CHARGE;
+
+    if (!REDUCED && after < 350) {
+      const c = clamp(elapsed / CHARGE);
+      const burst = clamp(after / 350);
+      const fade = clamp(elapsed / 250) * (1 - burst);
+      glow(cx, cy, big * (0.8 + c * 0.8), "130, 180, 255", 0.55 * fade);
+      drawStar(big * (0.25 + 0.75 * c + burst), c * c * Math.PI * 2, fade);
+    }
+
+    // Clarão e anel da explosão
+    const boom = after / 700;
+    if (!REDUCED && boom > 0 && boom < 1) {
+      glow(cx, cy, big * (1 + boom * 2), "190, 215, 255", 0.7 * (1 - boom));
+      ctx.strokeStyle = `rgba(190, 215, 255, ${1 - boom})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, boom * Math.hypot(width, height) * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     const size = radius * 6;
-    const near = radius * 9;
     particles.forEach((p, i) => {
-      const age = REDUCED ? FALL * 2 : elapsed - p.bornAt;
-      if (age < 0) return;
+      const age = REDUCED ? FLIGHT * 2 : after - (i % ROWS) * 40;
+      if (age <= 0) return;
+      const t = clamp(age / FLIGHT);
+      const k = 1 - Math.pow(1 - t, 4);
+      const swirl = (1 - k) * 1.8;
+      const dx = p.x - cx, dy = p.y - cy;
+      const at = f => ({
+        x: cx + (dx * Math.cos(swirl) - dy * Math.sin(swirl)) * f,
+        y: cy + (dx * Math.sin(swirl) + dy * Math.cos(swirl)) * f
+      });
 
-      // Sai do gêmeo (um de cada vez) e faz uma curva até o encaixe
-      const t = clamp(age / FALL);
-      const k = 1 - Math.pow(1 - t, 3);
-      const from = twinAt(i % 2, p.bornAt);
-      const cx = width / 2, cy = height / 2;
-      const x = (1 - k) * (1 - k) * from.x + 2 * (1 - k) * k * cx + k * k * p.x;
-      const y = (1 - k) * (1 - k) * from.y + 2 * (1 - k) * k * cy + k * k * p.y;
-
-      // Acende quando um gêmeo passa perto
-      let boost = 0;
-      if (!REDUCED && t === 1) {
-        for (let n = 0; n < 2; n++) {
-          const tw = twinAt(n, elapsed);
-          boost = Math.max(boost, clamp(1 - Math.hypot(tw.x - p.x, tw.y - p.y) / near));
+      if (t < 1) { // faíscas atrás de cada bolinha
+        for (let j = 1; j <= 5; j++) {
+          const q = at(Math.max(0, k - j * 0.05 * (1 - t)));
+          glow(q.x, q.y, radius * 1.4, "190, 215, 255", 0.3 * (1 - t) * (1 - j / 6));
         }
       }
-
-      const s = size * (1 + boost * 0.4);
-      ctx.globalAlpha = t < 1 || REDUCED ? 0.95 : 0.5 + boost * 0.5;
-      ctx.drawImage(sprites[p.color], x - s / 2, y - s / 2, s, s);
-
-      const lock = (age - FALL) / 500;
-      if (!REDUCED && lock > 0 && lock < 1) {
-        ctx.globalAlpha = 1 - lock;
-        ctx.strokeStyle = COLORS[p.color];
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, radius * (1 + lock * 2), 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      const q = at(k);
+      ctx.globalAlpha = t < 1 || REDUCED ? 1
+        : 0.75 + 0.2 * Math.sin(elapsed / 180 + i);
+      ctx.drawImage(sprites[p.color], q.x - size / 2, q.y - size / 2, size, size);
       ctx.globalAlpha = 1;
     });
   }
