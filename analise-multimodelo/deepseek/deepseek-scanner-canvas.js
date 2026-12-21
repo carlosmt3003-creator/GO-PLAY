@@ -31,9 +31,8 @@
   const easeOut = value => 1 - Math.pow(1 - clamp(value), 3);
   const smooth = value => value * value * (3 - 2 * value);
   const particleColor = (order, total) => {
-    // Usa a quantidade real de partículas para garantir a proporção também em telas menores.
     const distribution = ((order * 53) % total) / total;
-    if (distribution < 0.48) return COLORS.blue;
+    if (distribution < 0.50) return COLORS.blue;
     if (distribution < 0.95) return COLORS.red;
     return COLORS.green;
   };
