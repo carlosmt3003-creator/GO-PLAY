@@ -12,7 +12,7 @@
   const COLUMNS = 5;
   const ROWS = 4;
   const TOTAL = COLUMNS * ROWS;
-  const STAGGER = 70;
+  const STAGGER = 110;
   const FALL = 900;
   const INTRO = STAGGER * (TOTAL - 1) + FALL;
 
@@ -69,31 +69,49 @@
     }));
   }
 
-  const AURORA = ["66, 133, 244", "155, 114, 242", "217, 101, 160"];
-  const CROSS = 1600; // tempo da primeira travessia da onda (ms)
-  const CYCLE = 3200; // intervalo das ondas seguintes (ms)
+  const TWINS = ["66, 133, 244", "178, 120, 240"];
+  const ORBIT = 2400; // tempo de uma volta dos gêmeos (ms)
 
-  // Posição horizontal da frente da aurora
-  function front(elapsed) {
-    const t = elapsed < CROSS ? elapsed / CROSS : ((elapsed - CROSS) % CYCLE) / CROSS;
-    return -width * 0.3 + t * width * 1.6;
+  // Órbita elíptica: os dois ficam sempre em lados opostos
+  function twinAt(i, time) {
+    const a = (time / ORBIT) * Math.PI * 2 + i * Math.PI;
+    const depth = (Math.sin(a) + 1) / 2; // 0 = atrás, 1 = na frente
+    return {
+      x: width / 2 + Math.cos(a) * width * 0.38,
+      y: height / 2 + Math.sin(a) * height * 0.32,
+      scale: 0.7 + depth * 0.6
+    };
   }
 
-  // Faixas onduladas com degradê, somando luz onde se cruzam
-  function drawAurora(x, time) {
-    AURORA.forEach((rgb, i) => {
-      const band = width * 0.24;
-      const center = y => x - i * width * 0.09
-        + Math.sin((y / height) * 5 + time / 420 + i * 2) * width * 0.06;
-      for (let y = 0; y < height; y += 3) {
-        const c = center(y);
-        const g = ctx.createLinearGradient(c - band, 0, c + band * 0.5, 0);
-        g.addColorStop(0, `rgba(${rgb}, 0)`);
-        g.addColorStop(0.65, `rgba(${rgb}, 0.3)`);
-        g.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = g;
-        ctx.fillRect(c - band, y, band * 1.5, 3);
+  function glow(x, y, r, rgb, alpha) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  function drawTwins(time) {
+    const a = twinAt(0, time), b = twinAt(1, time);
+    const thread = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+    thread.addColorStop(0, `rgba(${TWINS[0]}, 0.45)`);
+    thread.addColorStop(0.5, `rgba(${TWINS[0]}, 0.04)`);
+    thread.addColorStop(1, `rgba(${TWINS[1]}, 0.45)`);
+    ctx.strokeStyle = thread;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+
+    TWINS.forEach((rgb, i) => {
+      for (let j = 22; j >= 0; j--) { // cauda de cometa
+        const p = twinAt(i, time - j * 22);
+        const k = 1 - j / 23;
+        glow(p.x, p.y, radius * 2.4 * p.scale * k, rgb, 0.5 * k);
       }
+      const head = twinAt(i, time);
+      glow(head.x, head.y, radius * 1.3 * head.scale, "255, 255, 255", 0.95);
     });
   }
 
@@ -104,38 +122,45 @@
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
 
-    const x = front(elapsed);
-    if (!REDUCED) drawAurora(x, elapsed);
+    if (!REDUCED) drawTwins(elapsed);
 
     const size = radius * 6;
-    for (const p of particles) {
-      // momento em que a onda passa por este ponto, com leve atraso por linha
-      const bornAt = CROSS * (p.x + width * 0.3) / (width * 1.6) + (p.y / height) * 180;
-      const age = REDUCED ? 5000 : elapsed - bornAt;
-      if (age < 0) continue;
+    const near = radius * 9;
+    particles.forEach((p, i) => {
+      const age = REDUCED ? FALL * 2 : elapsed - p.bornAt;
+      if (age < 0) return;
 
-      const t = clamp(age / 700);
-      // gota: cai, passa um pouco e balança até parar
-      const bounce = 1 - Math.exp(-5 * t) * Math.cos(t * 11);
-      const y = p.y - radius * 4 * (1 - bounce);
-      const wobble = REDUCED ? 0 : Math.sin(t * 18) * (1 - t) * 0.45;
-      const near = REDUCED ? 0 : Math.exp(-Math.pow((x - p.x) / (width * 0.14), 2));
-      const w = size * (1 - wobble) * (1 + near * 0.25);
-      const h = size * (1 + wobble) * (1 + near * 0.25);
+      // Sai do gêmeo (um de cada vez) e faz uma curva até o encaixe
+      const t = clamp(age / FALL);
+      const k = 1 - Math.pow(1 - t, 3);
+      const from = twinAt(i % 2, p.bornAt);
+      const cx = width / 2, cy = height / 2;
+      const x = (1 - k) * (1 - k) * from.x + 2 * (1 - k) * k * cx + k * k * p.x;
+      const y = (1 - k) * (1 - k) * from.y + 2 * (1 - k) * k * cy + k * k * p.y;
 
-      ctx.globalAlpha = REDUCED ? 0.95 : clamp(t * 3) * (0.6 + near * 0.4);
-      ctx.drawImage(sprites[p.color], p.x - w / 2, y - h / 2, w, h);
+      // Acende quando um gêmeo passa perto
+      let boost = 0;
+      if (!REDUCED && t === 1) {
+        for (let n = 0; n < 2; n++) {
+          const tw = twinAt(n, elapsed);
+          boost = Math.max(boost, clamp(1 - Math.hypot(tw.x - p.x, tw.y - p.y) / near));
+        }
+      }
 
-      const ripple = (age - 180) / 600;
-      if (!REDUCED && ripple > 0 && ripple < 1) {
-        ctx.globalAlpha = 0.7 * (1 - ripple);
+      const s = size * (1 + boost * 0.4);
+      ctx.globalAlpha = t < 1 || REDUCED ? 0.95 : 0.5 + boost * 0.5;
+      ctx.drawImage(sprites[p.color], x - s / 2, y - s / 2, s, s);
+
+      const lock = (age - FALL) / 500;
+      if (!REDUCED && lock > 0 && lock < 1) {
+        ctx.globalAlpha = 1 - lock;
         ctx.strokeStyle = COLORS[p.color];
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y, radius * (1 + ripple * 2.5), radius * (0.6 + ripple * 1.4), 0, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, radius * (1 + lock * 2), 0, Math.PI * 2);
         ctx.stroke();
       }
-    }
-    ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1;
+    });
   }
 
   function loop(now) {
