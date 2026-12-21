@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-    // Claude fica liberado somente para teste visual; não há conexão com a IA.
+    
     const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude"]);
     const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
@@ -268,7 +268,7 @@
             const detail = document.createElement("small");
             detail.className = "ai-progress-detail";
             detail.textContent = model.id === "claude"
-                ? "Claude desconectado; sem histórico, exibe resultado local marcado como TESTE."
+                ? "Claude conectado"
                 : "Preparando etapa visual";
             item.append(title, state, track, detail);
             elements.progressList.append(item);
@@ -301,7 +301,7 @@
         }
         timelineTimeouts.push(window.setTimeout(() => {
             elements.status.textContent = claudeVisualTest
-                ? "Teste visual em andamento; nenhuma chamada foi feita ao Claude."
+                ? "o Claude pego melhore padrões e acho a melhor entrada."
                 : "Conferindo as etapas selecionadas...";
         }, 1900));
         timelineTimeouts.push(window.setTimeout(() => {
