@@ -14,7 +14,11 @@
     green: "#00E676"
   };
   const PARTICLE_COUNT = 20;
-  const DURATION = 900;
+  const COLUMNS = 5;
+  const ROWS = 4;
+  const STAGGER_MS = 90;
+  const FALL_DURATION = 560;
+  const PULSE_DURATION = 1450;
 
   let width = 0;
   let height = 0;
@@ -35,18 +39,23 @@
   };
 
   function buildParticles() {
-    const margin = width * 0.055;
-    const span = Math.max(0, width - margin * 2);
-    const spacing = PARTICLE_COUNT > 1 ? span / (PARTICLE_COUNT - 1) : 0;
-    const radius = Math.max(2, Math.min(8, spacing * 0.24, height * 0.12));
-    const y = height / 2;
+    const cellWidth = width / COLUMNS;
+    const cellHeight = height / ROWS;
+    const radius = Math.max(2, Math.min(8, cellWidth * 0.16, cellHeight * 0.14));
 
-    particles = Array.from({ length: PARTICLE_COUNT }, (_, order) => ({
-      x: margin + spacing * order,
-      y,
-      radius,
-      color: particleColor(order, PARTICLE_COUNT)
-    }));
+    particles = Array.from({ length: PARTICLE_COUNT }, (_, order) => {
+      const column = Math.floor(order / ROWS);
+      const row = order % ROWS;
+      return {
+        x: cellWidth * (column + 0.5),
+        targetY: cellHeight * (row + 0.5),
+        radius,
+        color: particleColor(order, PARTICLE_COUNT),
+        bornAt: order * STAGGER_MS,
+        fallDuration: FALL_DURATION + row * 32,
+        phase: order * 0.71
+      };
+    });
   }
 
   function resize() {
@@ -58,41 +67,41 @@
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     buildParticles();
-    draw(running ? performance.now() - startedAt : DURATION);
+    draw(running ? performance.now() - startedAt : 0);
   }
 
   function draw(elapsed) {
     ctx.fillStyle = "#050709";
     ctx.fillRect(0, 0, width, height);
 
-    const progress = REDUCED ? 1 : easeOut(elapsed / DURATION);
-    const offsetX = width * (1 - progress);
-
     for (const particle of particles) {
-      const x = particle.x + offsetX;
-      if (x < -particle.radius || x > width + particle.radius) continue;
+      if (elapsed < particle.bornAt) continue;
+
+      const fallElapsed = elapsed - particle.bornAt;
+      const fallProgress = easeOut(fallElapsed / particle.fallDuration);
+      const y = -particle.radius + (particle.targetY + particle.radius) * fallProgress;
+      const landed = fallElapsed >= particle.fallDuration;
+      const pulseProgress = landed && !REDUCED
+        ? Math.sin(((fallElapsed - particle.fallDuration) / PULSE_DURATION) * Math.PI * 2 + particle.phase)
+        : 1;
+      const opacity = landed ? 0.08 + (pulseProgress + 1) * 0.46 : 0.68 + fallProgress * 0.32;
 
       ctx.save();
+      ctx.globalAlpha = clamp(opacity);
       ctx.fillStyle = particle.color;
       ctx.shadowColor = particle.color;
-      ctx.shadowBlur = 3;
+      ctx.shadowBlur = 1.5 + clamp(opacity) * 3.5;
       ctx.beginPath();
-      ctx.arc(x, particle.y, particle.radius, 0, Math.PI * 2);
+      ctx.arc(particle.x, y, particle.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
   }
 
   function loop() {
-    const elapsed = performance.now() - startedAt;
-    draw(elapsed);
-    if (running && elapsed < DURATION) {
-      raf = requestAnimationFrame(loop);
-    } else {
-      running = false;
-      raf = 0;
-      draw(DURATION);
-    }
+    if (!running) return;
+    draw(performance.now() - startedAt);
+    raf = requestAnimationFrame(loop);
   }
 
   function start() {
@@ -102,7 +111,7 @@
     resize();
     if (REDUCED) {
       running = false;
-      draw(DURATION);
+      draw(STAGGER_MS * (PARTICLE_COUNT - 1) + FALL_DURATION + (ROWS - 1) * 32);
       return;
     }
     raf = requestAnimationFrame(loop);
