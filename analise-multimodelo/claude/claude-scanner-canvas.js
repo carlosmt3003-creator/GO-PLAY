@@ -12,18 +12,15 @@
   const COLUMNS = 5;
   const ROWS = 4;
   const TOTAL = COLUMNS * ROWS;
-  const STAGGER = 55;
-  const FALL = 520;
+  const STAGGER = 70;
+  const FALL = 900;
   const INTRO = STAGGER * (TOTAL - 1) + FALL;
-  const SWEEP = 2200; // tempo de uma passada do scanner (ms)
 
   let width = 1, height = 1, radius = 4;
   let particles = [], sprites = {};
   let raf = 0, startedAt = 0, running = false;
 
   const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
-  const easeOutBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
-  const easeInOut = t => -(Math.cos(Math.PI * t) - 1) / 2;
 
   const colorFor = order => {
     const d = ((order * 53) % TOTAL) / TOTAL;
@@ -72,71 +69,114 @@
     }));
   }
 
-  // Posição do feixe: vai e volta, desacelerando nas bordas
-  function beamAt(elapsed) {
-    // A passada vertical final é desenhada pelo CSS principal do módulo.
-    if (grid.classList.contains("is-final-scanning")) return null;
-    const t = (elapsed - INTRO) / SWEEP;
-    if (t < 0) return null;
-    const pass = Math.floor(t);
-    const p = easeInOut(t - pass);
-    const dir = pass % 2 === 0 ? 1 : -1;
-    return { x: (dir === 1 ? p : 1 - p) * width, dir };
+  // Ligações entre vizinhos da grade (vertical e horizontal)
+  const LINKS = [];
+  for (let i = 0; i < TOTAL; i++) {
+    if (i % ROWS < ROWS - 1) LINKS.push([i, i + 1]);
+    if (i + ROWS < TOTAL) LINKS.push([i, i + ROWS]);
   }
 
-  function drawBeam({ x, dir }) {
-    const trail = width * 0.22;
-    const tail = x - dir * trail;
-    const grad = ctx.createLinearGradient(tail, 0, x, 0);
-    grad.addColorStop(0, `rgba(${SCAN}, 0)`);
-    grad.addColorStop(1, `rgba(${SCAN}, 0.16)`);
-    ctx.fillStyle = grad;
-    ctx.fillRect(Math.min(tail, x), 0, trail, height);
+  // Trajetória em espiral: do núcleo até o encaixe
+  function position(p, t) {
+    const k = 1 - Math.pow(1 - clamp(t), 3);
+    const cx = width / 2, cy = height / 2;
+    const dx = p.x - cx, dy = p.y - cy;
+    const turn = (1 - k) * Math.PI * 1.6;
+    const cos = Math.cos(turn), sin = Math.sin(turn);
+    return { x: cx + (dx * cos - dy * sin) * k, y: cy + (dx * sin + dy * cos) * k };
+  }
 
-    const line = ctx.createLinearGradient(0, 0, 0, height);
-    line.addColorStop(0, `rgba(${SCAN}, 0)`);
-    line.addColorStop(0.5, `rgba(${SCAN}, 0.9)`);
-    line.addColorStop(1, `rgba(${SCAN}, 0)`);
-    ctx.fillStyle = line;
-    ctx.fillRect(x - 0.75, 0, 1.5, height);
+  function glowDot(x, y, r, alpha) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${SCAN}, ${alpha})`);
+    g.addColorStop(1, `rgba(${SCAN}, 0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Núcleo com dois arcos girando em sentidos opostos
+  function drawCore(elapsed, alpha) {
+    const cx = width / 2, cy = height / 2;
+    const base = Math.min(width, height) * 0.14;
+    glowDot(cx, cy, base * 2.2, 0.45 * alpha);
+    ctx.lineWidth = 1.5;
+    [1, -1].forEach((dir, i) => {
+      const a = (elapsed / 260) * dir;
+      ctx.strokeStyle = `rgba(${SCAN}, ${0.8 * alpha})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, base * (1 + i * 0.45), a, a + Math.PI * 1.2);
+      ctx.stroke();
+    });
   }
 
   function draw(elapsed) {
+    ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = "lighter";
 
-    // Encaixes vazios: mostram a grade antes dos pontos chegarem
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+    const ready = clamp((elapsed - INTRO) / 500);
+    if (!REDUCED && ready < 1) drawCore(elapsed, 1 - ready);
+
+    // Rede e pulsos de dados
     ctx.lineWidth = 1;
-    for (const p of particles) {
+    LINKS.forEach(([a, b], i) => {
+      const from = particles[a], to = particles[b];
+      ctx.strokeStyle = `rgba(${SCAN}, ${0.12 * ready})`;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, radius + 1.5, 0, Math.PI * 2);
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+      if (REDUCED || !ready) return;
+      const t = (elapsed / 900 + i * 0.37) % 3; // só parte das linhas pulsa por vez
+      if (t < 1) glowDot(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t,
+        radius * 1.4, 0.8 * Math.sin(t * Math.PI));
+    });
+
+    // Onda que sai do centro e acende os pontos
+    const reach = Math.hypot(width, height) / 2;
+    const wave = !REDUCED && ready ? (((elapsed - INTRO) / 1800) % 1) * reach * 1.5 : -999;
+    if (wave > 0) {
+      ctx.strokeStyle = `rgba(${SCAN}, ${0.35 * clamp(1 - wave / reach)})`;
+      ctx.beginPath();
+      ctx.arc(width / 2, height / 2, wave, 0, Math.PI * 2);
       ctx.stroke();
     }
-
-    const beam = REDUCED ? null : beamAt(elapsed);
-    if (beam) drawBeam(beam);
 
     const size = radius * 6;
     for (const p of particles) {
       const age = elapsed - p.bornAt;
       if (age < 0) continue;
-      const t = clamp(age / FALL);
-      const y = -radius + (p.y + radius) * easeOutBack(t);
+      const t = REDUCED ? 1 : clamp(age / FALL);
+      const sprite = sprites[p.color];
 
-      // Cada ponto acende quando o feixe passa e apaga suavemente
-      let glow = 0;
-      if (beam) {
-        const behind = (beam.x - p.x) * beam.dir;
-        if (behind >= 0) glow = Math.exp(-behind / (width * 0.18));
+      if (t < 1) { // rastro
+        for (let j = 6; j >= 1; j--) {
+          const q = position(p, t - j * 0.035);
+          const s = size * (1 - j * 0.11);
+          ctx.globalAlpha = 0.35 * (1 - j / 7);
+          ctx.drawImage(sprite, q.x - s / 2, q.y - s / 2, s, s);
+        }
       }
-      const scale = 1 + glow * 0.18;
-      const s = size * scale;
-      ctx.globalAlpha = t < 1 || REDUCED ? 0.9 : 0.42 + glow * 0.58;
-      ctx.drawImage(sprites[p.color], p.x - s / 2, y - s / 2, s, s);
+
+      const dist = Math.hypot(p.x - width / 2, p.y - height / 2);
+      const glow = wave > dist ? Math.exp(-(wave - dist) / (reach * 0.25)) : 0;
+      const q = position(p, t);
+      const s = size * (1 + glow * 0.35);
+      ctx.globalAlpha = t < 1 || REDUCED ? 0.95 : 0.55 + glow * 0.45;
+      ctx.drawImage(sprite, q.x - s / 2, q.y - s / 2, s, s);
+
+      const lock = (age - FALL) / 450; // anel de impacto ao encaixar
+      if (!REDUCED && lock > 0 && lock < 1) {
+        ctx.globalAlpha = 1 - lock;
+        ctx.strokeStyle = COLORS[p.color];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius * (1 + lock * 2), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 1;
   }
 
   function loop(now) {
