@@ -137,10 +137,10 @@
   function stop() { running = false; cancelAnimationFrame(raf); }
 
   new MutationObserver(() => {
-    const on = grid.classList.contains("is-running");
+    const on = grid.classList.contains("is-running") && grid.dataset.model !== "deepseek";
     if (on && !running) start();
     if (!on && running) stop();
-  }).observe(grid, { attributes: true, attributeFilter: ["class"] });
+  }).observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
 
   new ResizeObserver(() => { if (grid.offsetParent) resize(); }).observe(grid);
   window.addEventListener("resize", resize);

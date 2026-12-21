@@ -1,7 +1,8 @@
 "use strict";
 
 (() => {
-    // Nesta etapa, somente o ChatGPT está liberado para análise.
+    // ChatGPT e DeepSeek possuem scanners visuais próprios nesta etapa.
+    const MODELOS_LIBERADOS = new Set(["gpt", "deepseek"]);
     const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
@@ -113,8 +114,8 @@
     }
 
     function isModelLocked(modelId, mode = getGameMode()) {
-        // O ChatGPT fica livre durante os testes, inclusive ignorando bloqueios antigos.
-        if (modelId === MODELO_LIBERADO) return false;
+        // Os modelos visuais liberados ficam livres durante os testes.
+        if (MODELOS_LIBERADOS.has(modelId)) return false;
         // Honra o bloqueio global da versão anterior até ele expirar.
         return Date.now() < Math.max(getLegacyEnd(mode), getModelEnd(mode, modelId));
     }
@@ -261,6 +262,7 @@
     }
 
     function startScannerTimeline() {
+        elements.grid.dataset.model = selectedStages.length === 1 ? selectedStages[0].id : "gpt";
         elements.grid.classList.add("is-running");
         timelineTimeouts.push(window.setTimeout(() => {
             elements.status.textContent = "Conferindo as etapas selecionadas...";
@@ -362,7 +364,7 @@
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
-            if (kicker) kicker.textContent = "RESULTADO GPT · TESTE";
+            if (kicker) kicker.textContent = `RESULTADO ${elements.grid.dataset.model === "deepseek" ? "DEEPSEEK" : "GPT"} · TESTE`;
         } else {
             const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
             const winnerLabel = primaryWins ? distribution.primaryLabel : distribution.secondaryLabel;
@@ -372,7 +374,7 @@
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
-            if (kicker) kicker.textContent = "RESULTADO CHATGPT";
+            if (kicker) kicker.textContent = elements.grid.dataset.model === "deepseek" ? "RESULTADO DEEPSEEK" : "RESULTADO CHATGPT";
         }
         box.hidden = false;
         elements.grid.classList.add("has-result");
@@ -393,31 +395,32 @@
             const id = card.dataset.model;
             const input = $("input", card);
             const copy = $(".model-copy small", card);
-            const locked = id !== MODELO_LIBERADO || isModelLocked(id, mode);
+            const locked = !MODELOS_LIBERADOS.has(id) || isModelLocked(id, mode);
             const remaining = id === "all"
                 ? Math.max(0, ...models.map(model => getModelEnd(mode, model.id) - Date.now()), getLegacyEnd(mode) - Date.now())
                 : Math.max(getLegacyEnd(mode), getModelEnd(mode, id)) - Date.now();
             if (input) input.disabled = running || locked;
             card.classList.toggle("is-locked", locked);
             if (copy) copy.textContent = locked
-                ? (id === MODELO_LIBERADO ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
+                ? (MODELOS_LIBERADOS.has(id) ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
                 : "Disponível";
         });
 
-        if (!running && checked && checked.value !== MODELO_LIBERADO) {
+        if (!running && checked && !MODELOS_LIBERADOS.has(checked.value)) {
             checked.checked = false;
         }
         syncHostModelIcon(checked?.value);
-        const canRun = checked?.value === MODELO_LIBERADO && !isModelLocked(MODELO_LIBERADO, mode);
+        const canRun = Boolean(checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
         elements.generate.disabled = running || !canRun;
         if (running) {
             elements.generate.textContent = "ANÁLISE EM ANDAMENTO...";
         } else if (!canRun) {
-            const remaining = Math.max(0, Math.max(getLegacyEnd(mode), getModelEnd(mode, MODELO_LIBERADO)) - Date.now());
-            elements.generate.textContent = "ANALISAR CHATGPT";
-            elements.status.textContent = checked?.value === MODELO_LIBERADO
-                ? `O ChatGPT está em intervalo de ${formatTime(remaining)}.`
-                : "Selecione o ChatGPT para iniciar a Análise Certeira.";
+            const modelId = checked?.value;
+            const remaining = Math.max(0, Math.max(getLegacyEnd(mode), getModelEnd(mode, modelId || MODELO_LIBERADO)) - Date.now());
+            elements.generate.textContent = modelId === "deepseek" ? "ANALISAR DEEPSEEK" : "ANALISAR CHATGPT";
+            elements.status.textContent = MODELOS_LIBERADOS.has(modelId)
+                ? `O ${modelId === "deepseek" ? "DeepSeek" : "ChatGPT"} está em intervalo de ${formatTime(remaining)}.`
+                : "Selecione o ChatGPT ou DeepSeek para iniciar a Análise Certeira.";
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
@@ -426,7 +429,7 @@
     }
 
     function startModelCooldowns() {
-        if (selectedStages.some(model => model.id === MODELO_LIBERADO)) {
+        if (selectedStages.some(model => MODELOS_LIBERADOS.has(model.id))) {
             clearInterval(cooldownInterval);
             updateSelectionControls();
             return;

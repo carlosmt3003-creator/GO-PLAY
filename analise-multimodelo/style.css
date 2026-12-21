@@ -151,6 +151,11 @@
     .gpt-scan-result { animation: none; }
 }
 
+/* O DeepSeek desenha sua própria linha fina diretamente no canvas. */
+.history-grid[data-model="deepseek"].is-running::after {
+    display: none !important;
+}
+
 /* Resultado GPT: vencedor em destaque e segundo lado mais discreto, lado a lado. */
 .gpt-scan-result {
     display: grid;
