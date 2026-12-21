@@ -137,7 +137,7 @@
   function stop() { running = false; cancelAnimationFrame(raf); }
 
   new MutationObserver(() => {
-    const on = grid.classList.contains("is-running") && grid.dataset.model !== "deepseek";
+    const on = grid.classList.contains("is-running") && grid.dataset.model === "gpt";
     if (on && !running) start();
     if (!on && running) stop();
   }).observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
