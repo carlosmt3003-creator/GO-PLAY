@@ -6,7 +6,6 @@
     const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
-    const DURACAO_SCANNER = 5200;
     const DURACAO_CLAUDE_FALLBACK = 10500;
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
@@ -24,12 +23,9 @@
         generate: $("#generateButton"),
         close: $("#closeModule"),
         mute: $("#muteButton"),
-        status: $("#analysisStatus"),
         scanner: $("#scannerPanel"),
         grid: $("#historyGrid"),
         scannerCount: $("#scannerCount"),
-        progress: $("#progressPanel"),
-        progressList: $("#aiProgressList"),
         result: $("#resultPanel"),
         outcomeGrid: $("#outcomeGrid"),
         empty: $("#emptyHistory"),
@@ -40,7 +36,7 @@
         primaryValue: $("#outcomePrimaryValue"),
         secondaryValue: $("#outcomeSecondaryValue")
     };
-    if (!elements.host || !elements.generate || !elements.status || !elements.grid) return;
+    if (!elements.host || !elements.generate || !elements.grid) return;
 
     const models = [
         { id: "deepseek", name: "DeepSeek", icon: "../img/deepseek.png" },
@@ -237,44 +233,6 @@
         elements.grid.replaceChildren(canvas, result);
     }
 
-    function buildProgress(selected) {
-        elements.progressList.replaceChildren();
-        selected.forEach((model, index) => {
-            const item = document.createElement("li");
-            item.className = "ai-progress-item is-running";
-            item.dataset.model = model.id;
-            const title = document.createElement("span");
-            title.className = "ai-progress-title";
-            const icon = document.createElement("img");
-            icon.src = model.icon;
-            icon.alt = "";
-            const name = document.createElement("span");
-            name.textContent = model.name;
-            title.append(icon, name);
-            const state = document.createElement("small");
-            state.className = "ai-progress-state";
-            state.textContent = model.id === "claude" ? "Teste visual" : "Carregando";
-            const track = document.createElement("span");
-            track.className = "ai-progress-track";
-            track.setAttribute("role", "progressbar");
-            track.setAttribute("aria-label", `${model.name}: ${model.id === "claude" ? "teste visual" : "carregamento visual"}`);
-            track.setAttribute("aria-valuemin", "0");
-            track.setAttribute("aria-valuemax", "100");
-            track.setAttribute("aria-valuenow", "0");
-            const fill = document.createElement("span");
-            fill.className = "ai-progress-fill";
-            fill.style.setProperty("--stage-duration", `${4.7 + index * 0.32}s`);
-            track.append(fill);
-            const detail = document.createElement("small");
-            detail.className = "ai-progress-detail";
-            detail.textContent = model.id === "claude"
-                ? "Claude conectado"
-                : "Preparando etapa visual";
-            item.append(title, state, track, detail);
-            elements.progressList.append(item);
-        });
-    }
-
     function clearTimers() {
         timelineTimeouts.forEach(clearTimeout);
         scanTimeouts.forEach(clearTimeout);
@@ -299,16 +257,6 @@
                 DURACAO_CLAUDE_PARTICULAS + DURACAO_CLAUDE_VARREDURA
             ));
         }
-        timelineTimeouts.push(window.setTimeout(() => {
-            elements.status.textContent = claudeVisualTest
-                ? "o Claude pego melhore padrões e acho a melhor entrada."
-                : "Conferindo as etapas selecionadas...";
-        }, 1900));
-        timelineTimeouts.push(window.setTimeout(() => {
-            elements.status.textContent = claudeVisualTest
-                ? "Finalizando a prévia visual do Claude..."
-                : "Finalizando o carregamento visual...";
-        }, DURACAO_SCANNER));
         timelineTimeouts.push(window.setTimeout(
             finishAnalysis,
             claudeVisualTest ? DURACAO_CLAUDE_FALLBACK : DURACAO_EFETIVA
@@ -369,7 +317,6 @@
         if (!distribution) {
             elements.outcomeGrid.hidden = true;
             elements.empty.hidden = false;
-            elements.status.textContent = "Modo teste: entrada e percentual aleatórios, sem histórico real conectado.";
             return;
         }
         elements.empty.hidden = true;
@@ -382,8 +329,6 @@
         elements.primary.classList.toggle("is-deemphasized", secondaryLeads);
         elements.secondary.classList.toggle("is-highlighted", secondaryLeads);
         elements.secondary.classList.toggle("is-deemphasized", primaryLeads);
-        const base = mode === "football" ? "resultados categóricos sem empate" : "resultados categóricos";
-        elements.status.textContent = `Frequências observadas em ${distribution.total} ${base}; não são previsão.`;
     }
 
     function renderScannerResult(distribution, mode, allowDemo = true) {
@@ -440,13 +385,6 @@
         elements.grid.classList.add("has-result");
     }
 
-    function markSelectedCards(ids, active) {
-        document.querySelectorAll(".model-option[data-model]").forEach(card => {
-            const id = card.dataset.model;
-            card.classList.toggle("is-loading", Boolean(active && (id === "all" ? ids.length === models.length : ids.includes(id))));
-        });
-    }
-
     function updateSelectionControls() {
         const mode = getGameMode();
         elements.host.dataset.gameMode = mode;
@@ -475,28 +413,13 @@
         syncHostModelIcon(checked?.value);
         const canRun = Boolean(checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
         elements.generate.disabled = running || !canRun;
-        if (running) {
-            elements.generate.textContent = selectedStages.some(model => model.id === "claude")
-                ? "TESTE VISUAL EM ANDAMENTO..."
-                : "ANÁLISE EM ANDAMENTO...";
-        } else if (!canRun) {
-            const modelId = checked?.value;
-            const remaining = Math.max(0, Math.max(getLegacyEnd(mode), getModelEnd(mode, modelId || MODELO_LIBERADO)) - Date.now());
-            elements.generate.textContent = modelId === "deepseek" ? "ANALISAR DEEPSEEK" : "ANALISAR CHATGPT";
-            elements.status.textContent = MODELOS_LIBERADOS.has(modelId)
-                ? `O ${modelId === "deepseek" ? "DeepSeek" : "ChatGPT"} está em intervalo de ${formatTime(remaining)}.`
-                : "Selecione o ChatGPT ou DeepSeek para iniciar a Análise Certeira.";
-        } else if (checked?.value === "claude") {
+        if (checked?.value === "claude") {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> TESTAR CLAUDE";
-            elements.status.textContent = claudePreviewCompleted
-                ? analysisResults
-                    ? `Frequências observadas em ${analysisResults.total} resultados categóricos; não são previsão. Claude não foi consultado.`
-                    : "Prévia concluída. Resultado demonstrativo identificado como TESTE; não é resposta do Claude."
-                : "Teste visual. O resultado final usa a lógica local do módulo; Claude não está conectado.";
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
-            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR ANÁLISE";
+            const label = checked?.value === "deepseek" ? "ANALISAR DEEPSEEK" : "ANALISAR CHATGPT";
+            elements.generate.innerHTML = `<span aria-hidden='true'>✦</span> ${label}`;
         }
     }
 
@@ -531,30 +454,6 @@
         clearTimers();
         elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing");
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
-        elements.progressList.querySelectorAll(".ai-progress-item").forEach(item => {
-            item.classList.remove("is-running");
-            item.classList.add("is-complete");
-            const state = $(".ai-progress-state", item);
-            if (state) state.textContent = item.dataset.model === "claude" ? "Prévia concluída" : "100% · Concluída";
-            const detail = $(".ai-progress-detail", item);
-            if (detail && item.dataset.model === "claude") {
-                detail.textContent = analysisResults
-                    ? "Frequências observadas no histórico local; Claude não foi consultado."
-                    : "Resultado demonstrativo de teste sem histórico real; Claude não foi consultado.";
-            }
-            const track = $("[role='progressbar']", item);
-            track?.setAttribute("aria-valuenow", "100");
-        });
-        document.querySelectorAll(".model-option.is-loading").forEach(card => {
-            card.classList.remove("is-loading");
-            card.classList.add("is-loaded");
-        });
-        markSelectedCards([], false);
-        elements.status.textContent = claudeVisualTest
-            ? analysisResults
-                ? `Frequências observadas em ${analysisResults.total} resultados categóricos; não são previsão. Claude não foi consultado.`
-                : "Prévia concluída. Resultado demonstrativo identificado como TESTE; não é resposta do Claude."
-            : "Etapas concluídas.";
         renderScannerResult(analysisResults, analysisMode);
         if (!claudeVisualTest) {
             renderResult(analysisResults, analysisMode);
@@ -580,7 +479,6 @@
         running = true;
         clearTimers();
         elements.scanner.hidden = false;
-        elements.progress.hidden = false;
         if (elements.result) elements.result.hidden = true;
         if (elements.outcomeGrid) elements.outcomeGrid.hidden = true;
         if (elements.empty) elements.empty.hidden = true;
@@ -588,12 +486,7 @@
         if (scanResult) scanResult.hidden = true;
         elements.grid.classList.remove("has-result");
         elements.grid.classList.remove("is-final-scanning", "is-clearing");
-        elements.status.textContent = selectedValue === "claude"
-            ? "Teste visual do scanner. Áudio local em execução; Claude não será consultado."
-            : "Preparando o scanner...";
         buildScanner();
-        buildProgress(selectedStages);
-        markSelectedCards(selectedStages.map(model => model.id), true);
         updateSelectionControls();
         setHostRunning(true);
         if (selectedValue === "claude") {
