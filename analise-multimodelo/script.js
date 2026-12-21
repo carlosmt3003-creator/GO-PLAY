@@ -417,7 +417,7 @@
         const canRun = Boolean(checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
         elements.generate.disabled = running || !canRun;
         if (checked?.value === "claude") {
-            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> TESTAR CLAUDE";
+            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> ANALISAR CLAUDE";
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
