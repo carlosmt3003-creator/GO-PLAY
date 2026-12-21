@@ -5,7 +5,7 @@
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_AUDIO_FALLBACK = 10500;
-    const TEMPO_RETORNO_CAIXA = 15000;
+    const TEMPO_RETORNO_CAIXA = 22000;
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
     const BLOQUEIO_IA = 2 * 60 * 1000;
@@ -44,6 +44,7 @@
     let selectedStages = [];
     let analysisMode = getGameMode();
     let running = false;
+    let resultActive = false;
     let claudePreviewCompleted = false;
     let muted = false;
     let audioUnlocked = false;
@@ -384,14 +385,17 @@
             const id = card.dataset.model;
             const input = $("input", card);
             const copy = $(".model-copy small", card);
-            const locked = !MODELOS_LIBERADOS.has(id) || isModelLocked(id, mode);
+            const cooldownLocked = !MODELOS_LIBERADOS.has(id) || isModelLocked(id, mode);
+            const locked = resultActive || cooldownLocked;
             const remaining = id === "all"
                 ? Math.max(0, ...models.map(model => getModelEnd(mode, model.id) - Date.now()))
                 : getModelEnd(mode, id) - Date.now();
             if (input) input.disabled = running || locked;
             card.classList.toggle("is-locked", locked);
             if (copy) {
-                copy.textContent = locked
+                copy.textContent = resultActive
+                    ? "Entrada ativa · aguarde"
+                    : locked
                     ? (MODELOS_LIBERADOS.has(id) ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
                     : "Disponível";
             }
@@ -401,8 +405,8 @@
             checked.checked = false;
         }
         syncHostModelIcon(checked?.value);
-        const canRun = Boolean(checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
-        elements.generate.disabled = running || !canRun;
+        const canRun = Boolean(!resultActive && checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
+        elements.generate.disabled = running || resultActive || !canRun;
         if (checked?.value === "claude") {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> ANALISAR CLAUDE";
         } else if (selectedStages.length && analysisResults !== null) {
@@ -435,6 +439,7 @@
     }
 
     function resetAnalysisBox() {
+        resultActive = false;
         elements.scanner.hidden = true;
         if (elements.result) elements.result.hidden = true;
         if (elements.outcomeGrid) elements.outcomeGrid.hidden = true;
@@ -472,12 +477,13 @@
             renderResult(analysisResults, analysisMode);
         }
         setHostRunning(false);
+        resultActive = true;
         startModelCooldowns();
         resetTimeout = window.setTimeout(resetAnalysisBox, TEMPO_RETORNO_CAIXA);
     }
 
     function startAnalysis() {
-        if (running) return;
+        if (running || resultActive) return;
         const mode = getGameMode();
         const selectedValue = $("input[name='analysisModel']:checked")?.value || "all";
         const chosen = selectedValue === "all" ? models : models.filter(model => model.id === selectedValue);
