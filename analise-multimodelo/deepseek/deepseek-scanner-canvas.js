@@ -122,9 +122,9 @@
     const progress = clamp((elapsed - cleanStart) / T_CLEAN);
     const x = width + 10 - progress * (width + 20);
     ctx.save();
-    ctx.strokeStyle = "rgba(205, 185, 255, .95)";
+    ctx.strokeStyle = "rgba(190, 224, 255, .95)";
     ctx.lineWidth = 1.5;
-    ctx.shadowColor = "#cdb9ff";
+    ctx.shadowColor = "#5ca8ff";
     ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.moveTo(x, 0);
