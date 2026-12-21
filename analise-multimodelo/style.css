@@ -106,16 +106,12 @@
     animation: gpt-result-enter .42s ease both;
 }
 
-.gpt-scan-result__kicker {
-    color: #ffffff;
-    font-size: 8px;
-    font-weight: 900;
-    letter-spacing: .2em;
-}
-
 .gpt-scan-result__gale {
-    grid-area: gale;
-    justify-self: center;
+    position: absolute;
+    z-index: 1;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
     padding: 4px 11px;
     border: 1px solid rgba(162, 255, 195, .55);
     border-radius: 999px;
@@ -176,27 +172,20 @@
     display: none !important;
 }
 
-/* Resultado GPT: vencedor em destaque e segundo lado mais discreto, lado a lado. */
+/* Resultado centralizado; selo de nível fixado na parte inferior da caixa. */
 .gpt-scan-result {
     display: grid;
     grid-template-columns: max-content max-content;
-    grid-template-rows: auto auto auto;
+    grid-template-rows: 1fr auto 1fr;
     grid-template-areas:
-        "gale gale"
-        "kicker kicker"
-        "winner secondary";
+        ". ."
+        "winner secondary"
+        ". .";
     column-gap: 10px;
     row-gap: 7px;
     justify-content: center;
     text-align: center;
 }
-
-.gpt-scan-result__kicker {
-    grid-area: kicker;
-    justify-self: center;
-}
-
-.gpt-scan-result__gale { grid-area: gale; }
 
 .gpt-scan-result__winner {
     grid-area: winner;

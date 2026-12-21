@@ -331,7 +331,6 @@
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
         const galeBadge = document.getElementById("gptScanResultGale");
-        const kicker = box?.querySelector(".gpt-scan-result__kicker");
         if (!box || !winner || !secondary) return;
         box.classList.remove("is-banca", "is-player", "is-unavailable");
         if (galeBadge) galeBadge.hidden = true;
@@ -341,7 +340,6 @@
                 box.classList.add("is-unavailable");
                 winner.textContent = "SEM HISTÓRICO REAL";
                 secondary.textContent = "Percentuais indisponíveis";
-                if (kicker) kicker.textContent = "PRÉVIA CLAUDE · DADOS NÃO CONECTADOS";
                 box.hidden = false;
                 elements.grid.classList.add("has-result");
                 return;
@@ -357,14 +355,6 @@
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
-            if (kicker) {
-                const modelId = elements.grid.dataset.model;
-                const modelName = modelId === "all" ? "TODAS AS IAs"
-                    : modelId === "deepseek" ? "DEEPSEEK"
-                    : modelId === "claude" ? "CLAUDE"
-                    : modelId === "gemini" ? "GEMINI" : "GPT";
-                kicker.textContent = `RESULTADO ${modelName} · TESTE`;
-            }
         } else {
             const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
             const winnerLabel = primaryWins ? distribution.primaryLabel : distribution.secondaryLabel;
@@ -374,15 +364,6 @@
             winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
-            if (kicker) {
-                const modelId = elements.grid.dataset.model;
-                kicker.textContent = modelId === "all"
-                    ? "RESULTADO · TODAS AS IAs"
-                    : modelId === "claude"
-                    ? "FREQUÊNCIAS LOCAIS · PRÉVIA CLAUDE"
-                    : modelId === "deepseek" ? "RESULTADO DEEPSEEK"
-                    : modelId === "gemini" ? "RESULTADO GEMINI" : "RESULTADO CHATGPT";
-            }
         }
         if (galeBadge) {
             const levels = ["G1", "G2", "SEM GALE"];
