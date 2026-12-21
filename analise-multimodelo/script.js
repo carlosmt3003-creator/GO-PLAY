@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-    const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude", "gemini"]);
+    const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude", "gemini", "all"]);
     const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
@@ -215,6 +215,7 @@
         try { reverseAudioSource?.stop(); }
         catch (_) { /* A fonte invertida pode já ter terminado. */ }
         reverseAudioSource = null;
+        elements.grid.dispatchEvent(new CustomEvent("goplay:shared-scanner-stop-audio"));
     }
 
     function toggleMute() {
@@ -240,11 +241,11 @@
     }
 
     function startScannerTimeline() {
-        const activeModel = selectedStages.length === 1
-            ? selectedStages[0]
-            : models.find(model => model.id === "gpt");
+        const activeModel = selectedStages.length > 1
+            ? { id: "all", name: "TODAS AS IAs" }
+            : selectedStages[0];
         const claudeVisualTest = activeModel.id === "claude";
-        const usesClaudeAudio = ["claude", "gemini"].includes(activeModel.id);
+        const usesClaudeAudio = ["claude", "gemini", "all"].includes(activeModel.id);
         if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
         elements.grid.dataset.model = activeModel.id;
         elements.grid.classList.add("is-running");
@@ -363,7 +364,8 @@
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
             if (kicker) {
                 const modelId = elements.grid.dataset.model;
-                const modelName = modelId === "deepseek" ? "DEEPSEEK"
+                const modelName = modelId === "all" ? "TODAS AS IAs"
+                    : modelId === "deepseek" ? "DEEPSEEK"
                     : modelId === "claude" ? "CLAUDE"
                     : modelId === "gemini" ? "GEMINI" : "GPT";
                 kicker.textContent = `RESULTADO ${modelName} · TESTE`;
@@ -379,7 +381,9 @@
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
             if (kicker) {
                 const modelId = elements.grid.dataset.model;
-                kicker.textContent = modelId === "claude"
+                kicker.textContent = modelId === "all"
+                    ? "RESULTADO · TODAS AS IAs"
+                    : modelId === "claude"
                     ? "FREQUÊNCIAS LOCAIS · PRÉVIA CLAUDE"
                     : modelId === "deepseek" ? "RESULTADO DEEPSEEK"
                     : modelId === "gemini" ? "RESULTADO GEMINI" : "RESULTADO CHATGPT";
@@ -421,7 +425,8 @@
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
-            const label = checked?.value === "deepseek" ? "ANALISAR DEEPSEEK"
+            const label = checked?.value === "all" ? "ANALISAR COM TODAS AS IAs"
+                : checked?.value === "deepseek" ? "ANALISAR DEEPSEEK"
                 : checked?.value === "gemini" ? "ANALISAR GEMINI" : "ANALISAR CHATGPT";
             elements.generate.innerHTML = `<span aria-hidden='true'>✦</span> ${label}`;
         }
@@ -451,7 +456,7 @@
 
     function finishAnalysis() {
         if (!running) return;
-        const claudeVisualTest = selectedStages.some(model => model.id === "claude");
+        const claudeVisualTest = selectedStages.length === 1 && selectedStages[0].id === "claude";
         running = false;
         claudePreviewCompleted = claudeVisualTest;
         stopScanner();
@@ -493,13 +498,11 @@
         buildScanner();
         updateSelectionControls();
         setHostRunning(true);
-        if (["claude", "gemini"].includes(selectedValue)) {
-            unlockAudio();
-            playClaudeScannerAudio();
-        } else {
-            unlockAudio();
-            playScanner();
-        }
+        unlockAudio();
+        if (selectedValue === "all") {
+            // O scanner compartilhado toca e encerra o áudio sincronizado.
+        } else if (["claude", "gemini"].includes(selectedValue)) playClaudeScannerAudio();
+        else playScanner();
         startScannerTimeline();
     }
 
@@ -541,6 +544,10 @@
     });
     elements.grid.addEventListener("goplay:gemini-animation-ended", () => {
         if (!running || !selectedStages.some(model => model.id === "gemini")) return;
+        finishAnalysis();
+    });
+    elements.grid.addEventListener("goplay:all-ias-animation-ended", () => {
+        if (!running || selectedStages.length < 2) return;
         finishAnalysis();
     });
     elements.generate.addEventListener("click", startAnalysis);

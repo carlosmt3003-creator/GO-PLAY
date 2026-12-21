@@ -250,6 +250,7 @@
     cancelAnimationFrame(raf);
     raf = 0;
     stopAudio();
+    grid.dispatchEvent(new CustomEvent("goplay:all-ias-animation-ended"));
   }
 
   function loop(now) {
@@ -284,7 +285,7 @@
 
   function sync() {
     const next = grid.dataset.model;
-    const active = grid.classList.contains("is-running") && Object.prototype.hasOwnProperty.call(THEMES, next);
+    const active = grid.classList.contains("is-running") && next === "all";
     if (!active) { if (running) stop(); return; }
     if (running && next === model) return;
     model = next;
@@ -299,6 +300,8 @@
     resize();
     draw(REDUCED ? 0 : performance.now() - t0);
   }).observe(grid);
+
+  grid.addEventListener("goplay:shared-scanner-stop-audio", stopAudio);
 
   sync();
 })();
