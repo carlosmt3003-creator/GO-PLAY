@@ -1,17 +1,16 @@
 "use strict";
 
 (() => {
+    // Nesta etapa, somente o ChatGPT está liberado para análise.
     const MODELO_LIBERADO = "gpt";
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_SCANNER = 5200;
     const BLOQUEIO_IA = 30 * 60 * 1000;
-
     const CHAVES_LEGADAS = {
         mega: "goplay_certeira_cooldown_mega",
         football: "goplay_certeira_cooldown_football"
     };
-
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -36,7 +35,6 @@
         primaryValue: $("#outcomePrimaryValue"),
         secondaryValue: $("#outcomeSecondaryValue")
     };
-
     if (!elements.host || !elements.generate || !elements.status || !elements.grid) return;
 
     const models = [
@@ -45,10 +43,8 @@
         { id: "claude", name: "Claude", icon: "../img/claude.png" },
         { id: "gemini", name: "Gemini", icon: "../img/gemini.png" }
     ];
-
     const hostContext = getHostContext();
     const cooldownMemory = { mega: {}, football: {} };
-
     let selectedStages = [];
     let analysisMode = getGameMode();
     let running = false;
@@ -58,10 +54,7 @@
     let scanTimeouts = [];
     let timelineTimeouts = [];
     let analysisResults = null;
-    let analysisDone = false;
-
     const scannerAudio = createAudio("../scanner-sound.mp3");
-
     let reverseAudioContext = null;
     let reverseAudioBuffer = null;
     let reverseAudioSource = null;
@@ -71,41 +64,28 @@
         try {
             const parentWindow = window.parent !== window ? window.parent : null;
             const parentDocument = parentWindow?.document || null;
-
-            return {
-                window: parentWindow,
-                document: parentDocument,
-                widget: parentDocument?.querySelector(".certeira-widget") || null
-            };
+            return { window: parentWindow, document: parentDocument, widget: parentDocument?.querySelector(".certeira-widget") || null };
         } catch (_) {
             return { window: null, document: null, widget: null };
         }
     }
 
     function getGameMode() {
-        try {
-            return hostContext.document?.documentElement.dataset.gameMode === "football"
-                ? "football"
-                : "mega";
-        } catch (_) {
-            return "mega";
-        }
+        try { return hostContext.document?.documentElement.dataset.gameMode === "football" ? "football" : "mega"; }
+        catch (_) { return "mega"; }
     }
 
     function syncHostModelIcon(modelId) {
         const icon = hostContext.widget?.querySelector(".certeira-icon-img");
         if (!icon) return;
-
         const model = models.find(item => item.id === modelId);
         const fallback = models.find(item => item.id === "gemini");
         const source = model?.icon || fallback.icon;
-
         try {
             icon.src = new URL(source, window.location.href).href;
         } catch (_) {
             icon.src = source;
         }
-
         icon.alt = model?.name || fallback.name;
     }
 
@@ -114,26 +94,18 @@
     }
 
     function readTime(key) {
-        try {
-            return Number(localStorage.getItem(key)) || 0;
-        } catch (_) {
-            return 0;
-        }
+        try { return Number(localStorage.getItem(key)) || 0; }
+        catch (_) { return 0; }
     }
 
     function writeTime(key, value, mode, modelId) {
         cooldownMemory[mode][modelId] = value;
-
-        try {
-            localStorage.setItem(key, String(value));
-        } catch (_) {}
+        try { localStorage.setItem(key, String(value)); }
+        catch (_) { /* A memória mantém o bloqueio durante esta sessão. */ }
     }
 
     function getModelEnd(mode, modelId) {
-        return Math.max(
-            readTime(keyFor(mode, modelId)),
-            cooldownMemory[mode][modelId] || 0
-        );
+        return Math.max(readTime(keyFor(mode, modelId)), cooldownMemory[mode][modelId] || 0);
     }
 
     function getLegacyEnd(mode) {
@@ -141,12 +113,14 @@
     }
 
     function isModelLocked(modelId, mode = getGameMode()) {
+        // O ChatGPT fica livre durante os testes, inclusive ignorando bloqueios antigos.
         if (modelId === MODELO_LIBERADO) return false;
+        // Honra o bloqueio global da versão anterior até ele expirar.
+        return Date.now() < Math.max(getLegacyEnd(mode), getModelEnd(mode, modelId));
+    }
 
-        return Date.now() < Math.max(
-            getLegacyEnd(mode),
-            getModelEnd(mode, modelId)
-        );
+    function anyModelAvailable(mode = getGameMode()) {
+        return models.some(model => !isModelLocked(model.id, mode));
     }
 
     function allModelsAvailable(mode = getGameMode()) {
@@ -155,191 +129,125 @@
 
     function formatTime(milliseconds) {
         const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
-
         return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
     }
 
     function createAudio(filename) {
-        const item = new Audio(
-            filename.startsWith("../") ? filename : `./audio/${filename}`
-        );
-
+        const item = new Audio(filename.startsWith("../") ? filename : `./audio/${filename}`);
         item.preload = "auto";
         item.loop = false;
         item.volume = 0.38;
-
-        item.addEventListener("error", () => {
-            item.dataset.available = "false";
-        });
-
+        item.addEventListener("error", () => { item.dataset.available = "false"; });
         item.load();
         return item;
     }
 
-    function unlockAudio() {
-        audioUnlocked = true;
-    }
+    function unlockAudio() { audioUnlocked = true; }
 
     async function prepareReverseAudio() {
         if (reverseAudioBuffer) return reverseAudioBuffer;
-
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return null;
-
         try {
             reverseAudioContext ||= new AudioContextClass();
-
-            const response = await fetch("../scanner-sound.mp3", {
-                cache: "force-cache"
-            });
-
+            const response = await fetch("../scanner-sound.mp3", { cache: "force-cache" });
             const encoded = await response.arrayBuffer();
             const decoded = await reverseAudioContext.decodeAudioData(encoded);
-
-            const reversed = reverseAudioContext.createBuffer(
-                decoded.numberOfChannels,
-                decoded.length,
-                decoded.sampleRate
-            );
-
+            const reversed = reverseAudioContext.createBuffer(decoded.numberOfChannels, decoded.length, decoded.sampleRate);
             for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
                 const source = decoded.getChannelData(channel);
                 const target = reversed.getChannelData(channel);
-
-                for (let index = 0; index < source.length; index++) {
-                    target[index] = source[source.length - index - 1];
-                }
+                for (let index = 0; index < source.length; index++) target[index] = source[source.length - index - 1];
             }
-
             reverseAudioBuffer = reversed;
             return reversed;
-        } catch (_) {
-            return null;
-        }
+        } catch (_) { return null; }
     }
 
     async function playReverseScannerAudio(cycle) {
         const buffer = await prepareReverseAudio();
-
         if (!buffer || muted || !audioUnlocked || cycle !== audioCycle) return;
-
         try {
             await reverseAudioContext.resume();
-
             reverseAudioSource?.stop();
             reverseAudioSource = reverseAudioContext.createBufferSource();
-
             const gain = reverseAudioContext.createGain();
-            gain.gain.value = 0.38;
-
+            gain.gain.value = .38;
             reverseAudioSource.buffer = buffer;
             reverseAudioSource.loop = true;
-
-            reverseAudioSource.connect(gain).connect(
-                reverseAudioContext.destination
-            );
-
+            reverseAudioSource.connect(gain).connect(reverseAudioContext.destination);
             reverseAudioSource.start();
-        } catch (_) {}
+        } catch (_) { /* O áudio invertido não interrompe a análise. */ }
     }
 
     function playScanner() {
         if (muted || !audioUnlocked) return;
-
         const cycle = ++audioCycle;
-
         prepareReverseAudio();
         scannerAudio.onended = () => playReverseScannerAudio(cycle);
-
         try {
             scannerAudio.currentTime = 0;
-
             const promise = scannerAudio.play();
             if (promise?.catch) promise.catch(() => {});
-        } catch (_) {}
+        } catch (_) { /* Falhas de áudio não interrompem a análise visual. */ }
     }
 
     function stopScanner() {
         audioCycle += 1;
         scannerAudio.onended = null;
-
-        try {
-            scannerAudio.pause();
-            scannerAudio.currentTime = 0;
-        } catch (_) {}
-
-        try {
-            reverseAudioSource?.stop();
-        } catch (_) {}
-
+        try { scannerAudio.pause(); scannerAudio.currentTime = 0; }
+        catch (_) { /* O efeito local pode ainda não ter carregado. */ }
+        try { reverseAudioSource?.stop(); }
+        catch (_) { /* A fonte invertida pode já ter terminado. */ }
         reverseAudioSource = null;
     }
 
     function toggleMute() {
         muted = !muted;
-
         elements.mute?.setAttribute("aria-pressed", String(muted));
         elements.mute?.setAttribute("aria-label", muted ? "Ativar som" : "Silenciar som");
         elements.mute?.setAttribute("title", muted ? "Ativar som" : "Silenciar som");
         elements.mute?.classList.toggle("is-muted", muted);
-
         if (muted) stopScanner();
     }
 
     function buildScanner() {
         const canvas = document.getElementById("gptParticleCanvas");
         const result = document.getElementById("gptScanResult");
-
         elements.grid.replaceChildren(canvas, result);
     }
 
     function buildProgress(selected) {
         elements.progressList.replaceChildren();
-
         selected.forEach((model, index) => {
             const item = document.createElement("li");
             item.className = "ai-progress-item is-running";
             item.dataset.model = model.id;
-
             const title = document.createElement("span");
             title.className = "ai-progress-title";
-
             const icon = document.createElement("img");
             icon.src = model.icon;
             icon.alt = "";
-
             const name = document.createElement("span");
             name.textContent = model.name;
-
             title.append(icon, name);
-
             const state = document.createElement("small");
             state.className = "ai-progress-state";
             state.textContent = "Carregando";
-
             const track = document.createElement("span");
             track.className = "ai-progress-track";
-
             track.setAttribute("role", "progressbar");
             track.setAttribute("aria-label", `${model.name}: carregamento visual`);
             track.setAttribute("aria-valuemin", "0");
             track.setAttribute("aria-valuemax", "100");
             track.setAttribute("aria-valuenow", "0");
-
             const fill = document.createElement("span");
             fill.className = "ai-progress-fill";
-
-            fill.style.setProperty(
-                "--stage-duration",
-                `${4.7 + index * 0.32}s`
-            );
-
+            fill.style.setProperty("--stage-duration", `${4.7 + index * 0.32}s`);
             track.append(fill);
-
             const detail = document.createElement("small");
             detail.className = "ai-progress-detail";
             detail.textContent = "Preparando etapa visual";
-
             item.append(title, state, track, detail);
             elements.progressList.append(item);
         });
@@ -348,43 +256,30 @@
     function clearTimers() {
         timelineTimeouts.forEach(clearTimeout);
         scanTimeouts.forEach(clearTimeout);
-
         timelineTimeouts = [];
         scanTimeouts = [];
     }
 
     function startScannerTimeline() {
         elements.grid.classList.add("is-running");
-
-        timelineTimeouts.push(
-            window.setTimeout(() => {
-                elements.status.textContent = "Conferindo as etapas selecionadas...";
-            }, 1900)
-        );
-
-        timelineTimeouts.push(
-            window.setTimeout(() => {
-                elements.status.textContent = "Finalizando o carregamento visual...";
-            }, DURACAO_SCANNER)
-        );
-
-        timelineTimeouts.push(
-            window.setTimeout(finishAnalysis, DURACAO_EFETIVA)
-        );
+        timelineTimeouts.push(window.setTimeout(() => {
+            elements.status.textContent = "Conferindo as etapas selecionadas...";
+        }, 1900));
+        timelineTimeouts.push(window.setTimeout(() => {
+            elements.status.textContent = "Finalizando o carregamento visual...";
+        }, DURACAO_SCANNER));
+        timelineTimeouts.push(window.setTimeout(finishAnalysis, DURACAO_EFETIVA));
     }
 
     function normalizeOutcome(value, mode) {
         const text = String(value ?? "").trim().toLocaleLowerCase("pt-BR");
-
         if (mode === "football") {
             if (["mandante", "home", "casa", "local"].includes(text)) return "primary";
             if (["visitante", "away", "fora"].includes(text)) return "secondary";
             return null;
         }
-
-        if (["banca", "banker", "bank", "banco"].includes(text)) return "primary";
-        if (["player", "jogador", "jogadora"].includes(text)) return "secondary";
-
+        if (["banca", "banker", "bank", "banco"] .includes(text)) return "primary";
+        if (["player", "jogador", "jogadora"] .includes(text)) return "secondary";
         return null;
     }
 
@@ -393,35 +288,23 @@
             const owner = hostContext.window || window;
             const provider = owner.GOPLAY_ANALISE_HISTORICO;
             const source = typeof provider === "function" ? provider(mode) : provider;
-
             if (!Array.isArray(source)) return [];
-
             return source.map(item => {
                 const raw = item && typeof item === "object"
                     ? item.resultado ?? item.outcome ?? item.winner ?? item.lado ?? item.side ?? item.equipe
                     : item;
-
                 return normalizeOutcome(raw, mode);
-            }).filter(Boolean).slice(-MAX_SENSORES);
-
-        } catch (_) {
-            return [];
-        }
+            }).filter(Boolean).slice(-30);
+        } catch (_) { return []; }
     }
 
     function calculateDistribution(mode) {
         const outcomes = getOutcomeHistory(mode);
-
+        const primaryCount = outcomes.filter(outcome => outcome === "primary").length;
+        const secondaryCount = outcomes.length - primaryCount;
         if (!outcomes.length) return null;
-
-        const primaryCount = outcomes.filter(
-            outcome => outcome === "primary"
-        ).length;
-
-        const primaryPercent = Math.round(
-            (primaryCount / outcomes.length) * 100
-        );
-
+        // O arredondamento complementar garante soma exata de 100%, sem ajustar dados.
+        const primaryPercent = Math.round((primaryCount / outcomes.length) * 100);
         return {
             total: outcomes.length,
             primaryPercent,
@@ -431,47 +314,32 @@
         };
     }
 
-    window.GoPlayCerteira = {
-        getOutcomeHistory,
-        calculateDistribution
-    };
-
+    window.GoPlayCerteira = { getOutcomeHistory, calculateDistribution };
     window.GoPlayMultimodelo = window.GoPlayCerteira;
 
     function renderResult(distribution, mode) {
         if (!elements.result) return;
-
         elements.result.hidden = false;
-
-        elements.primaryLabel.textContent =
-            mode === "football" ? "MANDANTE" : "BANCA";
-
-        elements.secondaryLabel.textContent =
-            mode === "football" ? "VISITANTE" : "PLAYER";
-
+        elements.primaryLabel.textContent = mode === "football" ? "MANDANTE" : "BANCA";
+        elements.secondaryLabel.textContent = mode === "football" ? "VISITANTE" : "PLAYER";
         if (!distribution) {
             elements.outcomeGrid.hidden = true;
             elements.empty.hidden = false;
+            elements.status.textContent = "Modo teste: entrada e percentual aleatórios, sem histórico real conectado.";
             return;
         }
-
         elements.empty.hidden = true;
         elements.outcomeGrid.hidden = false;
-
         elements.primaryValue.textContent = `${distribution.primaryPercent}%`;
         elements.secondaryValue.textContent = `${distribution.secondaryPercent}%`;
-
-        const primaryLeads =
-            distribution.primaryPercent > distribution.secondaryPercent;
-
-        const secondaryLeads =
-            distribution.secondaryPercent > distribution.primaryPercent;
-
+        const primaryLeads = distribution.primaryPercent > distribution.secondaryPercent;
+        const secondaryLeads = distribution.secondaryPercent > distribution.primaryPercent;
         elements.primary.classList.toggle("is-highlighted", primaryLeads);
         elements.primary.classList.toggle("is-deemphasized", secondaryLeads);
-
         elements.secondary.classList.toggle("is-highlighted", secondaryLeads);
         elements.secondary.classList.toggle("is-deemphasized", primaryLeads);
+        const base = mode === "football" ? "resultados categóricos sem empate" : "resultados categóricos";
+        elements.status.textContent = `Frequências observadas em ${distribution.total} ${base}; não são previsão.`;
     }
 
     function renderScannerResult(distribution, mode) {
@@ -479,49 +347,33 @@
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
         const kicker = box?.querySelector(".gpt-scan-result__kicker");
-
         if (!box || !winner || !secondary) return;
-
         box.classList.remove("is-banca", "is-player");
 
         if (!distribution) {
-            winner.textContent = "DADOS INSUFICIENTES";
-            secondary.textContent = "";
-            if (kicker) kicker.textContent = "ANÁLISE CHATGPT";
-            box.hidden = false;
-            return;
+            const randomBytes = new Uint32Array(2);
+            crypto.getRandomValues(randomBytes);
+            const winnerIsPrimary = randomBytes[0] % 2 === 0;
+            const winnerPercent = 88 + (randomBytes[1] % 10);
+            const primaryLabel = mode === "football" ? "MANDANTE" : "BANCA";
+            const secondaryLabel = mode === "football" ? "VISITANTE" : "PLAYER";
+            const winnerLabel = winnerIsPrimary ? primaryLabel : secondaryLabel;
+            const loserLabel = winnerIsPrimary ? secondaryLabel : primaryLabel;
+            winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
+            secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
+            box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
+            if (kicker) kicker.textContent = "RESULTADO GPT · TESTE";
+        } else {
+            const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
+            const winnerLabel = primaryWins ? distribution.primaryLabel : distribution.secondaryLabel;
+            const winnerPercent = primaryWins ? distribution.primaryPercent : distribution.secondaryPercent;
+            const secondaryLabel = primaryWins ? distribution.secondaryLabel : distribution.primaryLabel;
+            const secondaryPercent = primaryWins ? distribution.secondaryPercent : distribution.primaryPercent;
+            winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
+            secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
+            box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
+            if (kicker) kicker.textContent = "RESULTADO CHATGPT";
         }
-
-        const primaryWins =
-            distribution.primaryPercent >= distribution.secondaryPercent;
-
-        const winnerLabel = primaryWins
-            ? distribution.primaryLabel
-            : distribution.secondaryLabel;
-
-        const winnerPercent = primaryWins
-            ? distribution.primaryPercent
-            : distribution.secondaryPercent;
-
-        const secondaryLabel = primaryWins
-            ? distribution.secondaryLabel
-            : distribution.primaryLabel;
-
-        const secondaryPercent = primaryWins
-            ? distribution.secondaryPercent
-            : distribution.primaryPercent;
-
-        winner.textContent = `${winnerLabel} ${winnerPercent}%`;
-        secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
-
-        box.classList.add(
-            /PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel)
-                ? "is-player"
-                : "is-banca"
-        );
-
-        if (kicker) kicker.textContent = "RESULTADO CHATGPT";
-
         box.hidden = false;
         elements.grid.classList.add("has-result");
     }
@@ -529,91 +381,47 @@
     function markSelectedCards(ids, active) {
         document.querySelectorAll(".model-option[data-model]").forEach(card => {
             const id = card.dataset.model;
-
-            card.classList.toggle(
-                "is-loading",
-                Boolean(
-                    active &&
-                    (id === "all"
-                        ? ids.length === models.length
-                        : ids.includes(id))
-                )
-            );
+            card.classList.toggle("is-loading", Boolean(active && (id === "all" ? ids.length === models.length : ids.includes(id))));
         });
     }
 
     function updateSelectionControls() {
         const mode = getGameMode();
         elements.host.dataset.gameMode = mode;
-
         const checked = $("input[name='analysisModel']:checked");
-
         document.querySelectorAll(".model-option[data-model]").forEach(card => {
             const id = card.dataset.model;
             const input = $("input", card);
             const copy = $(".model-copy small", card);
-
             const locked = id !== MODELO_LIBERADO || isModelLocked(id, mode);
-
             const remaining = id === "all"
-                ? Math.max(
-                    0,
-                    ...models.map(model => getModelEnd(mode, model.id) - Date.now()),
-                    getLegacyEnd(mode) - Date.now()
-                )
-                : Math.max(
-                    getLegacyEnd(mode),
-                    getModelEnd(mode, id)
-                ) - Date.now();
-
+                ? Math.max(0, ...models.map(model => getModelEnd(mode, model.id) - Date.now()), getLegacyEnd(mode) - Date.now())
+                : Math.max(getLegacyEnd(mode), getModelEnd(mode, id)) - Date.now();
             if (input) input.disabled = running || locked;
-
             card.classList.toggle("is-locked", locked);
-
-            if (copy) {
-                copy.textContent = locked
-                    ? (id === MODELO_LIBERADO
-                        ? `Bloqueada · ${formatTime(remaining)}`
-                        : "Disponível em breve")
-                    : "Disponível";
-            }
+            if (copy) copy.textContent = locked
+                ? (id === MODELO_LIBERADO ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
+                : "Disponível";
         });
 
         if (!running && checked && checked.value !== MODELO_LIBERADO) {
             checked.checked = false;
         }
-
         syncHostModelIcon(checked?.value);
-
-        const canRun =
-            checked?.value === MODELO_LIBERADO &&
-            !isModelLocked(MODELO_LIBERADO, mode);
-
+        const canRun = checked?.value === MODELO_LIBERADO && !isModelLocked(MODELO_LIBERADO, mode);
         elements.generate.disabled = running || !canRun;
-
         if (running) {
             elements.generate.textContent = "ANÁLISE EM ANDAMENTO...";
         } else if (!canRun) {
-            const remaining = Math.max(
-                0,
-                Math.max(
-                    getLegacyEnd(mode),
-                    getModelEnd(mode, MODELO_LIBERADO)
-                ) - Date.now()
-            );
-
+            const remaining = Math.max(0, Math.max(getLegacyEnd(mode), getModelEnd(mode, MODELO_LIBERADO)) - Date.now());
             elements.generate.textContent = "ANALISAR CHATGPT";
-
-            elements.status.textContent =
-                checked?.value === MODELO_LIBERADO
-                    ? `O ChatGPT está em intervalo de ${formatTime(remaining)}.`
-                    : "Selecione o ChatGPT para iniciar a análise.";
-        } else if (selectedStages.length && analysisDone) {
-            elements.generate.innerHTML =
-                "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
+            elements.status.textContent = checked?.value === MODELO_LIBERADO
+                ? `O ChatGPT está em intervalo de ${formatTime(remaining)}.`
+                : "Selecione o ChatGPT para iniciar a Análise Certeira.";
+        } else if (selectedStages.length && analysisResults !== null) {
+            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
-            elements.generate.innerHTML =
-                "<span aria-hidden='true'>✦</span> GERAR ANÁLISE";
+            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR ANÁLISE";
         }
     }
 
@@ -623,12 +431,124 @@
             updateSelectionControls();
             return;
         }
-
         const mode = analysisMode;
         const unlockAt = Date.now() + BLOQUEIO_IA;
+        selectedStages.forEach(model => writeTime(keyFor(mode, model.id), unlockAt, mode, model.id));
+        updateSelectionControls();
+        clearInterval(cooldownInterval);
+        cooldownInterval = window.setInterval(() => {
+            updateSelectionControls();
+            if (["mega", "football"].every(mode => allModelsAvailable(mode))) clearInterval(cooldownInterval);
+        }, 1000);
+    }
 
-        selectedStages.forEach(model => {
-            writeTime(keyFor(mode, model.id), unlockAt, mode, model.id);
+    function setHostRunning(value) {
+        try { hostContext.widget?.classList.toggle("is-running", Boolean(value)); }
+        catch (_) { /* O painel pode ser aberto fora do contêiner principal. */ }
+    }
+
+    function finishAnalysis() {
+        if (!running) return;
+        running = false;
+        stopScanner();
+        clearTimers();
+        elements.grid.classList.remove("is-running");
+        elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
+        elements.progressList.querySelectorAll(".ai-progress-item").forEach(item => {
+            item.classList.remove("is-running");
+            item.classList.add("is-complete");
+            const state = $(".ai-progress-state", item);
+            if (state) state.textContent = "100% · Concluída";
+            const track = $("[role='progressbar']", item);
+            track?.setAttribute("aria-valuenow", "100");
         });
+        document.querySelectorAll(".model-option.is-loading").forEach(card => {
+            card.classList.remove("is-loading");
+            card.classList.add("is-loaded");
+        });
+        markSelectedCards([], false);
+        elements.status.textContent = "Etapas concluídas.";
+        renderScannerResult(analysisResults, analysisMode);
+        renderResult(analysisResults, analysisMode);
+        setHostRunning(false);
+        startModelCooldowns();
+    }
 
-        updat
+    function startAnalysis() {
+        if (running) return;
+        const mode = getGameMode();
+        const selectedValue = $("input[name='analysisModel']:checked")?.value || "all";
+        const chosen = selectedValue === "all" ? models : models.filter(model => model.id === selectedValue);
+        if (!chosen.length || chosen.some(model => isModelLocked(model.id, mode))) {
+            updateSelectionControls();
+            return;
+        }
+
+        analysisMode = mode;
+        selectedStages = chosen;
+        analysisResults = calculateDistribution(mode);
+        running = true;
+        clearTimers();
+        elements.scanner.hidden = false;
+        elements.progress.hidden = false;
+        if (elements.result) elements.result.hidden = true;
+        if (elements.outcomeGrid) elements.outcomeGrid.hidden = true;
+        if (elements.empty) elements.empty.hidden = true;
+        const scanResult = document.getElementById("gptScanResult");
+        if (scanResult) scanResult.hidden = true;
+        elements.grid.classList.remove("has-result");
+        elements.status.textContent = "Preparando o scanner...";
+        buildScanner();
+        buildProgress(selectedStages);
+        markSelectedCards(selectedStages.map(model => model.id), true);
+        updateSelectionControls();
+        setHostRunning(true);
+        unlockAudio();
+        playScanner();
+        startScannerTimeline();
+    }
+
+    function updateForGameMode() {
+        if (running) return;
+        updateSelectionControls();
+    }
+
+    function closePanel() {
+        if (running) stopScanner();
+        elements.grid.classList.remove("is-running");
+        try {
+            if (hostContext.widget) {
+                hostContext.widget.open = false;
+                hostContext.widget.removeAttribute("open");
+            }
+        }
+        catch (_) { /* O botão de fechar permanece funcional no módulo isolado. */ }
+    }
+
+    function installHostGuards() {
+        const widget = hostContext.widget;
+        if (!widget) return;
+        const summary = widget.querySelector(".certeira-float-button");
+        summary?.addEventListener("click", event => {
+            if (running) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+        try {
+            hostContext.window?.addEventListener("goplay:game-mode-changed", updateForGameMode);
+            hostContext.window?.addEventListener("storage", updateForGameMode);
+        } catch (_) { /* Eventos externos são opcionais. */ }
+    }
+
+    document.querySelectorAll("input[name='analysisModel']").forEach(input => {
+        input.addEventListener("change", updateSelectionControls);
+    });
+    elements.generate.addEventListener("click", startAnalysis);
+    elements.close?.addEventListener("click", closePanel);
+    elements.mute?.addEventListener("click", toggleMute);
+    document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
+    installHostGuards();
+    updateSelectionControls();
+})();
