@@ -8,6 +8,8 @@
     const DURACAO_ANALISE = 6000;
     const DURACAO_SCANNER = 5200;
     const DURACAO_CLAUDE_FALLBACK = 10500;
+    const DURACAO_CLAUDE_PARTICULAS = 6500;
+    const DURACAO_CLAUDE_VARREDURA = 1450;
     const BLOQUEIO_IA = 30 * 60 * 1000;
     const CHAVES_LEGADAS = {
         mega: "goplay_certeira_cooldown_mega",
@@ -266,7 +268,7 @@
             const detail = document.createElement("small");
             detail.className = "ai-progress-detail";
             detail.textContent = model.id === "claude"
-                ? "Claude não conectado; somente frequências do histórico local serão exibidas."
+                ? "Claude desconectado; sem histórico, exibe resultado local marcado como TESTE."
                 : "Preparando etapa visual";
             item.append(title, state, track, detail);
             elements.progressList.append(item);
@@ -287,6 +289,16 @@
         }
         elements.grid.dataset.model = selectedStages.length === 1 ? selectedStages[0].id : "gpt";
         elements.grid.classList.add("is-running");
+        if (claudeVisualTest) {
+            timelineTimeouts.push(window.setTimeout(
+                () => elements.grid.classList.add("is-final-scanning"),
+                DURACAO_CLAUDE_PARTICULAS
+            ));
+            timelineTimeouts.push(window.setTimeout(
+                () => elements.grid.classList.add("is-clearing"),
+                DURACAO_CLAUDE_PARTICULAS + DURACAO_CLAUDE_VARREDURA
+            ));
+        }
         timelineTimeouts.push(window.setTimeout(() => {
             elements.status.textContent = claudeVisualTest
                 ? "Teste visual em andamento; nenhuma chamada foi feita ao Claude."
@@ -404,7 +416,8 @@
             secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
             if (kicker) {
-                const modelName = elements.grid.dataset.model === "deepseek" ? "DEEPSEEK" : "GPT";
+                const modelId = elements.grid.dataset.model;
+                const modelName = modelId === "deepseek" ? "DEEPSEEK" : modelId === "claude" ? "CLAUDE" : "GPT";
                 kicker.textContent = `RESULTADO ${modelName} · TESTE`;
             }
         } else {
@@ -478,8 +491,8 @@
             elements.status.textContent = claudePreviewCompleted
                 ? analysisResults
                     ? `Frequências observadas em ${analysisResults.total} resultados categóricos; não são previsão. Claude não foi consultado.`
-                    : "Prévia concluída. Sem histórico real conectado; percentuais indisponíveis. Claude não foi consultado."
-                : "Teste visual. Percentuais usam somente o histórico local disponível; Claude não está conectado.";
+                    : "Prévia concluída. Resultado demonstrativo identificado como TESTE; não é resposta do Claude."
+                : "Teste visual. O resultado final usa a lógica local do módulo; Claude não está conectado.";
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
         } else {
@@ -516,7 +529,7 @@
         claudePreviewCompleted = claudeVisualTest;
         stopScanner();
         clearTimers();
-        elements.grid.classList.remove("is-running");
+        elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing");
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
         elements.progressList.querySelectorAll(".ai-progress-item").forEach(item => {
             item.classList.remove("is-running");
@@ -527,7 +540,7 @@
             if (detail && item.dataset.model === "claude") {
                 detail.textContent = analysisResults
                     ? "Frequências observadas no histórico local; Claude não foi consultado."
-                    : "Sem histórico real conectado; percentuais indisponíveis. Claude não foi consultado.";
+                    : "Resultado demonstrativo de teste sem histórico real; Claude não foi consultado.";
             }
             const track = $("[role='progressbar']", item);
             track?.setAttribute("aria-valuenow", "100");
@@ -540,9 +553,9 @@
         elements.status.textContent = claudeVisualTest
             ? analysisResults
                 ? `Frequências observadas em ${analysisResults.total} resultados categóricos; não são previsão. Claude não foi consultado.`
-                : "Prévia concluída. Sem histórico real conectado; percentuais indisponíveis. Claude não foi consultado."
+                : "Prévia concluída. Resultado demonstrativo identificado como TESTE; não é resposta do Claude."
             : "Etapas concluídas.";
-        renderScannerResult(analysisResults, analysisMode, !claudeVisualTest);
+        renderScannerResult(analysisResults, analysisMode);
         if (!claudeVisualTest) {
             renderResult(analysisResults, analysisMode);
         }
@@ -574,6 +587,7 @@
         const scanResult = document.getElementById("gptScanResult");
         if (scanResult) scanResult.hidden = true;
         elements.grid.classList.remove("has-result");
+        elements.grid.classList.remove("is-final-scanning", "is-clearing");
         elements.status.textContent = selectedValue === "claude"
             ? "Teste visual do scanner. Áudio local em execução; Claude não será consultado."
             : "Preparando o scanner...";
