@@ -7862,3 +7862,205 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .certeira-widget .certeira-panel { animation: none; }
 }
+
+
+/* =====================================================
+   22. GESTÃO QIA — PROTEÇÃO, SINCRONIZAÇÃO E CICLOS
+===================================================== */
+
+.qia-cloud-section,
+.qia-cycle-history-section {
+    border-color: #2b3a31;
+    background: linear-gradient(145deg, rgba(14, 24, 18, .96), rgba(9, 15, 12, .98));
+}
+
+.qia-cloud-intro,
+.qia-cloud-details p,
+.qia-cloud-footnote {
+    color: #94a49a;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.qia-sync-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 14px 0 18px;
+    padding: 12px 14px;
+    border: 1px solid #2a382f;
+    border-radius: 10px;
+    background: #0b120e;
+    color: #aebbb2;
+    font-size: 13px;
+}
+
+.qia-sync-status-row strong {
+    color: #f2f5f3;
+    text-align: right;
+}
+
+.qia-sync-status-row[data-status="cloud"] strong {
+    color: #63dda4;
+}
+
+.qia-sync-status-row[data-status="local"] strong {
+    color: #f0c66c;
+}
+
+.qia-sync-status-row[data-status="error"] strong {
+    color: #ff8383;
+}
+
+.qia-cloud-field {
+    margin: 15px 0;
+}
+
+.qia-cloud-field > label {
+    display: block;
+    margin-bottom: 7px;
+    color: #d9e2dc;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.qia-cloud-control-row {
+    display: flex;
+    align-items: stretch;
+    gap: 9px;
+}
+
+.qia-cloud-control-row input {
+    min-width: 0;
+    flex: 1;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #2c3a31;
+    border-radius: 9px;
+    outline: none;
+    background: #080e0a;
+    color: #f3f6f4;
+    font: inherit;
+    font-size: 12px;
+}
+
+.qia-cloud-control-row input:focus {
+    border-color: #7a68ff;
+    box-shadow: 0 0 0 3px rgba(122, 104, 255, .14);
+}
+
+#qia-recovery-code {
+    font-family: "Roboto Mono", ui-monospace, monospace;
+    letter-spacing: .035em;
+}
+
+.qia-cloud-details {
+    margin: 12px 0 18px;
+    padding: 12px 14px;
+    border: 1px solid #26342b;
+    border-radius: 10px;
+    background: rgba(6, 12, 8, .55);
+}
+
+.qia-cloud-details summary {
+    color: #d7dfda;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.qia-cloud-details code {
+    color: #c9c0ff;
+}
+
+.qia-cloud-footnote {
+    align-self: center;
+    flex: 1 1 100%;
+}
+
+.qia-cycle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 9px;
+    padding: 12px 14px;
+    border: 1px solid #26342b;
+    border-radius: 10px;
+    background: #0a110d;
+}
+
+.qia-cycle-item div {
+    min-width: 0;
+}
+
+.qia-cycle-item strong,
+.qia-cycle-item small {
+    display: block;
+}
+
+.qia-cycle-item strong {
+    color: #e8eee9;
+    font-size: 13px;
+}
+
+.qia-cycle-item small {
+    margin-top: 4px;
+    color: #91a096;
+    font-size: 11px;
+}
+
+.qia-cycle-item b {
+    color: #72dca8;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.qia-cycle-empty {
+    padding: 12px 0;
+    color: #84918a;
+    font-size: 12px;
+}
+
+.qia-btn.qia-danger {
+    border-color: #71363b;
+    background: linear-gradient(135deg, #64252c, #38171d);
+    color: #ffe5e5;
+}
+
+.qia-btn.qia-danger:hover {
+    border-color: #a34b53;
+    background: linear-gradient(135deg, #793039, #471b22);
+}
+
+@media (max-width: 600px) {
+    .qia-sync-status-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .qia-sync-status-row strong {
+        text-align: left;
+    }
+
+    .qia-cloud-control-row {
+        flex-direction: column;
+    }
+
+    .qia-cloud-control-row .qia-btn {
+        width: 100%;
+    }
+
+    .qia-cycle-history-section .qia-section-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .qia-cycle-item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+}

@@ -1838,7 +1838,12 @@ console.log("MEGA SIC - Interface inicializada.");
         projectionStopWinPct: 15,
         projectionStopLossPct: 20,
         startDate: null,
-        transactions: []
+        transactions: [],
+        cycles: [],
+        deletedTransactions: [],
+        currentCycleId: null,
+        currentCycleStartedAt: null,
+        _qiaSync: { schemaVersion: 2, updatedAt: 0, localSavedAt: 0, fieldUpdatedAt: {}, fieldUpdatedBy: {} }
     };
 
     const filters = { period: "all", type: "all" };
@@ -1855,11 +1860,22 @@ console.log("MEGA SIC - Interface inicializada.");
     }
 
     function saveState() {
+        let localStorageSaved = false;
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            localStorageSaved = true;
         } catch (error) {
-            console.error("Erro ao salvar:", error);
-            notify("Não foi possível salvar os dados neste navegador.");
+            console.error("Erro ao salvar em localStorage:", error);
+            notify("Falha no salvamento principal; tentando o armazenamento local alternativo.");
+        }
+
+        try {
+            const pendingSave = window.QIACloudSync?.onLocalSave?.(state, localStorageSaved);
+            if (pendingSave && typeof pendingSave.catch === "function") {
+                pendingSave.catch(error => console.error("Erro no salvamento redundante da QIA:", error));
+            }
+        } catch (error) {
+            console.error("Erro no salvamento redundante da QIA:", error);
         }
     }
 
@@ -2071,8 +2087,8 @@ console.log("MEGA SIC - Interface inicializada.");
                 <section class="qia-section">
                     <h3>Backup e relatórios</h3>
                     <div class="qia-actions">
-                        <button class="qia-btn secondary" id="qia-export-json" type="button">Exportar backup JSON</button>
-                        <button class="qia-btn secondary" id="qia-import-json" type="button">Importar backup JSON</button>
+                        <button class="qia-btn secondary" id="qia-export-json" type="button">Exportar backup</button>
+                        <button class="qia-btn secondary" id="qia-import-json" type="button">Importar backup</button>
                         <button class="qia-btn secondary" id="qia-export-csv" type="button">Exportar CSV</button>
                         <input type="file" id="qia-file" accept=".json,application/json" class="qia-hidden">
                     </div>
@@ -2145,7 +2161,7 @@ console.log("MEGA SIC - Interface inicializada.");
 
         saveState();
         render();
-        notify("Configurações salvas.");
+        if (!window.__QIAAutoSaving) notify("Configurações salvas.");
     }
 
     function saveTransaction(event) {
@@ -2568,6 +2584,14 @@ console.log("MEGA SIC - Interface inicializada.");
         renderProjection();
     }
 
+    window.addEventListener("qia:remote-state", event => {
+        const incoming = event.detail;
+        if (!incoming || !Array.isArray(incoming.transactions)) return;
+        state = { ...defaultState, ...incoming, transactions: incoming.transactions };
+        render();
+    });
+    window.addEventListener("qia:reset-bank", resetForm);
+
     function downloadFile(filename, content, type) {
         const blob = new Blob([content], { type });
         const url = URL.createObjectURL(blob);
@@ -2579,7 +2603,8 @@ console.log("MEGA SIC - Interface inicializada.");
     }
 
     function exportJSON() {
-        downloadFile("goplay-qia-backup.json", JSON.stringify(state, null, 2), "application/json");
+        const snapshot = window.QIACloudSync?.getSnapshot?.(state) || state;
+        downloadFile("goplay-qia-backup.json", JSON.stringify(snapshot, null, 2), "application/json");
         notify("Backup exportado.");
     }
 
@@ -2595,6 +2620,8 @@ console.log("MEGA SIC - Interface inicializada.");
                 const valid =
                     imported &&
                     Array.isArray(imported.transactions) &&
+                    (imported.cycles === undefined || Array.isArray(imported.cycles)) &&
+                    (imported.deletedTransactions === undefined || Array.isArray(imported.deletedTransactions)) &&
                     Number.isFinite(Number(imported.initialBalance)) &&
                     Number(imported.initialBalance) >= 0 &&
                     Number.isFinite(Number(imported.goal)) &&
@@ -2638,7 +2665,12 @@ console.log("MEGA SIC - Interface inicializada.");
                         amount: Number(item.amount),
                         id: String(item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`),
                         createdAt: Number(item.createdAt) || Date.now()
-                    }))
+                    })),
+                    cycles: Array.isArray(imported.cycles) ? imported.cycles : (state.cycles || []),
+                    deletedTransactions: Array.isArray(imported.deletedTransactions) ? imported.deletedTransactions : (state.deletedTransactions || []),
+                    currentCycleId: String(imported.currentCycleId || state.currentCycleId || ""),
+                    currentCycleStartedAt: imported.currentCycleStartedAt || state.currentCycleStartedAt || imported.startDate || today(),
+                    _qiaSync: imported._qiaSync && typeof imported._qiaSync === "object" ? imported._qiaSync : (state._qiaSync || defaultState._qiaSync)
                 };
 
                 saveState();
