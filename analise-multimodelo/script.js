@@ -330,9 +330,11 @@
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
+        const galeBadge = document.getElementById("gptScanResultGale");
         const kicker = box?.querySelector(".gpt-scan-result__kicker");
         if (!box || !winner || !secondary) return;
         box.classList.remove("is-banca", "is-player", "is-unavailable");
+        if (galeBadge) galeBadge.hidden = true;
 
         if (!distribution) {
             if (!allowDemo) {
@@ -381,6 +383,13 @@
                     : modelId === "deepseek" ? "RESULTADO DEEPSEEK"
                     : modelId === "gemini" ? "RESULTADO GEMINI" : "RESULTADO CHATGPT";
             }
+        }
+        if (galeBadge) {
+            const levels = ["G1", "G2", "SEM GALE"];
+            const selectedLevel = levels[Math.floor(Math.random() * levels.length)];
+            galeBadge.textContent = selectedLevel;
+            galeBadge.dataset.level = selectedLevel.toLowerCase().replaceAll(" ", "-");
+            galeBadge.hidden = false;
         }
         box.hidden = false;
         elements.grid.classList.add("has-result");

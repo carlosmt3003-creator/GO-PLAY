@@ -113,6 +113,36 @@
     letter-spacing: .2em;
 }
 
+.gpt-scan-result__gale {
+    grid-area: gale;
+    justify-self: center;
+    padding: 4px 11px;
+    border: 1px solid rgba(162, 255, 195, .55);
+    border-radius: 999px;
+    color: #e9fff0;
+    background: rgba(20, 156, 81, .34);
+    box-shadow: 0 0 14px rgba(66, 230, 131, .22);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .12em;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.gpt-scan-result__gale[data-level="g1"] {
+    border-color: rgba(255, 223, 126, .65);
+    color: #fff2c4;
+    background: rgba(190, 129, 24, .32);
+    box-shadow: 0 0 14px rgba(255, 200, 74, .2);
+}
+
+.gpt-scan-result__gale[data-level="g2"] {
+    border-color: rgba(200, 168, 255, .7);
+    color: #f1e7ff;
+    background: rgba(105, 65, 190, .38);
+    box-shadow: 0 0 14px rgba(167, 119, 255, .22);
+}
+
 .gpt-scan-result__winner {
     color: #ffffff;
     font-size: clamp(25px, 8vw, 38px);
@@ -150,8 +180,9 @@
 .gpt-scan-result {
     display: grid;
     grid-template-columns: max-content max-content;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
     grid-template-areas:
+        "gale gale"
         "kicker kicker"
         "winner secondary";
     column-gap: 10px;
@@ -164,6 +195,8 @@
     grid-area: kicker;
     justify-self: center;
 }
+
+.gpt-scan-result__gale { grid-area: gale; }
 
 .gpt-scan-result__winner {
     grid-area: winner;
