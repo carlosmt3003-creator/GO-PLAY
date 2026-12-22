@@ -5,7 +5,7 @@
   const ctx = canvas?.getContext("2d");
   if (!grid || !ctx) return;
 
-  const LOGO_SRC = "gemini-logo.png"; // caminho da sua imagem
+  const LOGO_SRC = "../img/gemini.png"; // relativo a analise-multimodelo/index.html
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const COLORS = { blue: "#2F81F7", red: "#F8494F", green: "#2EE59D" };
