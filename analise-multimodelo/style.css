@@ -864,7 +864,6 @@
     stroke-width: 2.2;
     stroke-linecap: round;
     stroke-dasharray: 100;
-    stroke-dashoffset: 100;
     filter: drop-shadow(0 0 3px rgba(34, 157, 255, .78)) drop-shadow(0 0 7px rgba(34, 157, 255, .35));
 }
 
@@ -894,4 +893,18 @@
         padding: 3px;
     }
     .generate-button__label { font-size: 9px !important; letter-spacing: .08em; }
+}
+
+/* Durante a recarga: caixa oca e apagada, somente a borda acesa. */
+.model-grid.model-grid--brands .model-option.is-cooldown-active {
+    opacity: 1;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    transform: none;
+    cursor: not-allowed;
+}
+.model-grid.model-grid--brands .model-option.is-cooldown-active > img,
+.model-grid.model-grid--brands .model-option.is-cooldown-active > span {
+    opacity: .3;
 }
