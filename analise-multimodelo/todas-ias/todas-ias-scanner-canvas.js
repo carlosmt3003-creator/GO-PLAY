@@ -12,43 +12,38 @@
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-  // Cor de energia de cada IA (RGB). "all" = modo conjunto, com quatro braços
-  const THEMES = {
-    gpt: ["120, 200, 255"],
-    claude: ["255, 150, 90"],
-    gemini: ["170, 125, 255"],
-    deepseek: ["70, 110, 255"],
-    all: ["120, 200, 255", "255, 150, 90", "170, 125, 255", "70, 110, 255"]
-  };
+  // Conselho das IAs: cada uma com sua cor, seu canto e seu estilo de análise
+  const IAS = [
+    { name: "gpt", rgb: "120, 200, 255" },
+    { name: "claude", rgb: "255, 150, 90" },
+    { name: "gemini", rgb: "170, 125, 255" },
+    { name: "deepseek", rgb: "70, 110, 255" }
+  ];
+  IAS.forEach(ia => {
+    ia.img = new Image();
+    ia.img.src = `img/${ia.name}.png`;
+  });
   const DOTS = ["#2f81f7", "#f8494f", "#2ee59d"];
 
   // Linha do tempo (ms)
-  const T = { in: 1900, burst: 2200, grid: 3100, out: 4500, end: 5600 };
+  const T = {
+    arrive: 900,   // 1. chegada
+    analyze: 2200, // 2. análise
+    debate: 3100,  // 3. debate
+    fuse: 3700,    // 4. fusão
+    wave: 4700,    // 5. consenso
+    seal: 5200,    // 6. selo
+    end: 5900
+  };
 
-  let w = 1, h = 1, dpr = 1, dots = [], dust = [], sprites = [];
-  let theme = THEMES.gpt, model = "", raf = 0, t0 = 0, running = false;
+  let w = 1, h = 1, dpr = 1, dots = [];
+  let model = "", raf = 0, t0 = 0, running = false;
 
   const clamp = v => Math.min(1, Math.max(0, v));
   const ease = v => v * v * (3 - 2 * v);
-  const outQuart = v => 1 - Math.pow(1 - v, 4);
+  const span = (t, a, b) => clamp((t - a) / (b - a));
+  const mix = (a, b, k) => a + (b - a) * k;
   const rand = n => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5; return s - Math.floor(s); };
-
-  function sprite(hex) {
-    const c = document.createElement("canvas");
-    c.width = c.height = 64;
-    const g = c.getContext("2d");
-    const halo = g.createRadialGradient(32, 32, 6, 32, 32, 32);
-    halo.addColorStop(0, hex + "99");
-    halo.addColorStop(1, hex + "00");
-    g.fillStyle = halo;
-    g.fillRect(0, 0, 64, 64);
-    g.fillStyle = hex;
-    g.beginPath();
-    g.arc(32, 32, 11, 0, Math.PI * 2);
-    g.fill();
-    return c;
-  }
-  sprites = DOTS.map(sprite);
 
   function resize() {
     const rect = grid.getBoundingClientRect();
@@ -63,22 +58,21 @@
     const gx = w / cols, gy = h / rows;
     dots = [];
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-      const n = i * rows + j;
+      const x = gx * (i + 0.5), y = gy * (j + 0.5), n = i * rows + j;
       dots.push({
-        i, j, n,
-        x: gx * (i + 0.5) - w / 2,
-        y: gy * (j + 0.5) - h / 2,
+        x, y,
         r: Math.min(gx, gy) * 0.22,
-        color: Math.floor(rand(n) * 3)
+        dist: Math.hypot(x - w / 2, y - h / 2),
+        color: DOTS[Math.floor(rand(n) * 3)]
       });
     }
-    dots.rows = rows;
-    dust = Array.from({ length: 160 }, (_, n) => ({
-      arm: n % 4,
-      delay: rand(n) * 800,
-      spread: (rand(n + 500) - 0.5) * 0.7,
-      size: 0.6 + rand(n + 900) * 1.6
-    }));
+  }
+
+  function circle(x, y, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function glow(x, y, r, rgb, a) {
@@ -90,109 +84,106 @@
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  // Galáxia: poeira caindo em espiral para o núcleo
-  function drawVortex(t, cx, cy) {
-    const reach = Math.hypot(w, h) * 0.55;
+  function line(x1, y1, x2, y2, color, width = 1) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  function logo(ia, x, y, r, a) {
+    if (a <= 0 || r <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    glow(x, y, r * 2, ia.rgb, 0.4);
+    circle(x, y, r, "#0d1117");
+    ctx.save();
+    ctx.clip();
+    const img = ia.img;
+    if (img.complete && img.naturalWidth) {
+      const s = (r * 1.45) / Math.max(img.naturalWidth, img.naturalHeight);
+      const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+      ctx.drawImage(img, x - iw / 2, y - ih / 2, iw, ih);
+    }
+    ctx.restore();
+    ctx.strokeStyle = `rgb(${ia.rgb})`;
+    ctx.lineWidth = Math.max(1.5, r * 0.1);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Posição de cada logo: canto → órbita → centro
+  function place(k, t, size) {
+    const cx = w / 2, cy = h / 2;
+    const right = k % 2 ? 1 : -1, down = k > 1 ? 1 : -1;
+    const hx = cx + right * (w / 2 - size * 1.5);
+    const hy = cy + down * (h / 2 - size * 1.5);
+    const orbit = ease(span(t, T.analyze, T.analyze + 400));
+    const fuse = span(t, T.debate, T.fuse);
+    const spin = Math.max(0, t - T.analyze) / 420 + fuse * fuse * 7;
+    const angle = [1.25, 1.75, 0.75, 0.25][k] * Math.PI + spin;
+    const radius = Math.min(w, h) * 0.32 * (1 - fuse * fuse);
+    return {
+      x: mix(hx, cx + Math.cos(angle) * radius, orbit),
+      y: mix(hy, cy + Math.sin(angle) * radius, orbit)
+    };
+  }
+
+  // Cada IA envia dados ao núcleo do seu próprio jeito
+  function beam(ia, k, p, t, cx, cy) {
+    const grow = span(t, T.arrive, T.arrive + 350);
+    const at = q => [mix(p.x, cx, q), mix(p.y, cy, q)];
+    const color = a => `rgba(${ia.rgb}, ${a})`;
+    line(p.x, p.y, ...at(grow), color(0.2));
+    const len = Math.hypot(cx - p.x, cy - p.y) || 1;
+    const nx = -(cy - p.y) / len, ny = (cx - p.x) / len;
+    let prev = [p.x, p.y];
+    for (let n = 0; n < 12; n++) {
+      const flow = (n / 12 + t / 900) % 1;
+      if (ia.name === "gemini") { // partículas
+        const q = flow * grow, [x, y] = at(q);
+        const o = (rand(n + 40) - 0.5) * 22 * (1 - q);
+        circle(x + nx * o, y + ny * o, 1 + rand(n) * 2, color(0.9));
+      } else if (ia.name === "claude") { // constelação
+        const q = ((n + 1) / 12) * grow, [x, y] = at(q);
+        const o = (rand(n + 80) - 0.5) * 26 * (1 - q);
+        const next = [x + nx * o, y + ny * o];
+        line(...prev, ...next, color(0.6));
+        circle(...next, 1.4 + Math.max(0, Math.sin(t / 120 + n)) * 1.6, color(1));
+        prev = next;
+      } else if (ia.name === "gpt") { // pulsos
+        if (n % 3 === 0) line(...at(flow * grow), ...at(Math.min(1, flow + 0.09) * grow), color(0.95), 3);
+      } else { // deepseek: onda
+        const q = (n / 11) * grow, [x, y] = at(q);
+        const o = Math.sin(q * 18 - t / 90) * 8 * (1 - q);
+        const next = [x + nx * o, y + ny * o];
+        line(...prev, ...next, color(0.9), 2);
+        prev = next;
+      }
+    }
+  }
+
+  // Medidor de consenso: quatro partes, sem porcentagem
+  function meter(t, cx, cy, r, a) {
+    if (a <= 0) return;
     ctx.lineCap = "round";
-    for (const p of dust) {
-      const k = clamp((t - p.delay) / (T.in - p.delay));
-      if (k <= 0 || k >= 1) continue;
-      const at = q => {
-        const dist = reach * (1 - q * q);
-        const a = p.arm * Math.PI / 2 + p.spread + q * 5.5;
-        return [cx + Math.cos(a) * dist, cy + Math.sin(a) * dist * 0.65];
-      };
-      const [x1, y1] = at(Math.max(0, k - 0.06));
-      const [x2, y2] = at(k);
-      ctx.strokeStyle = `rgba(${theme[p.arm % theme.length]}, ${Math.min(1, k * 2.5)})`;
-      ctx.lineWidth = p.size;
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-    }
-  }
-
-  function drawCore(t, cx, cy) {
-    const base = Math.min(w, h) * 0.12;
-    const charge = clamp(t / T.burst);
-    const fade = 1 - clamp((t - T.burst) / 300);
-    if (fade <= 0) return;
-    const pulse = 1 + Math.sin(t * t / 90000) * 0.15 * charge; // acelera
-    theme.forEach((rgb, k) => {
-      const a = t / 300 + (k * Math.PI * 2) / theme.length;
-      const off = theme.length > 1 ? base * 0.5 * (1 - charge) : 0;
-      glow(cx + Math.cos(a) * off, cy + Math.sin(a) * off,
-        base * (1 + charge * 1.6) * pulse, rgb, 0.65 * charge * fade);
-    });
-    glow(cx, cy, base * charge * pulse, "255, 255, 255", 0.9 * fade);
-    ctx.lineWidth = 1.5;
-    for (let k = 0; k < 3; k++) {
-      ctx.strokeStyle = `rgba(${theme[k % theme.length]}, ${fade * clamp(t / 400) * 0.7})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, base * (1.3 + k * 0.45) * pulse, base * (0.5 + k * 0.2),
-        t / (500 + k * 200) * (k % 2 ? -1 : 1), 0, Math.PI * 1.6);
-      ctx.stroke();
-    }
-  }
-
-  // Grade em 3D: rotação leve e perspectiva
-  function project(x, y, z, yaw) {
-    const rx = x * Math.cos(yaw) + z * Math.sin(yaw);
-    const rz = z * Math.cos(yaw) - x * Math.sin(yaw);
-    const s = 700 / (700 + rz);
-    return { x: w / 2 + rx * s, y: h / 2 + y * s, s };
-  }
-
-  function drawGrid(t) {
-    const scan = clamp((t - T.grid) / (T.out - T.grid));
-    const yaw = REDUCED ? 0 : Math.sin(scan * Math.PI * 2) * 0.22;
-    const beam = scan * w * 1.3 - w * 0.65;
-    const points = dots.map(d => {
-      const fly = REDUCED ? 1 : outQuart(clamp((t - T.burst - rand(d.n + 7) * 200) / 700));
-      const back = REDUCED ? 0 : ease(clamp((t - T.out - rand(d.n + 3) * 300) / 700));
-      const k = fly * (1 - back);
-      const swirl = (1 - fly) * 2.5 + back * 3;
-      const c = Math.cos(swirl), s = Math.sin(swirl);
-      const lit = scan > 0 && d.x < beam ? Math.exp(-(beam - d.x) / (w * 0.16)) : 0;
-      const p = project((d.x * c - d.y * s) * k, (d.x * s + d.y * c) * k,
-        (1 - k) * -200 - lit * 45, yaw);
-      return { ...p, d, lit, k };
-    });
-
-    // Fios de luz entre vizinhas, por onde o scanner acabou de passar
-    ctx.lineWidth = 1;
-    const rows = dots.rows;
-    points.forEach((a, n) => {
-      if (a.lit < 0.08) return;
-      [points[n + rows], a.d.j < rows - 1 ? points[n + 1] : null].forEach(b => {
-        if (!b) return;
-        ctx.strokeStyle = `rgba(${theme[a.d.i % theme.length]}, ${a.lit * 0.55})`;
+    IAS.forEach((ia, k) => {
+      const done = ease(span(t, 1400 + k * 400, 1800 + k * 400));
+      const from = -Math.PI / 2 + k * Math.PI / 2 + 0.09;
+      const size = Math.PI / 2 - 0.18;
+      [[1, 0.18], [done, 1]].forEach(([part, alpha]) => {
+        if (part <= 0) return;
+        ctx.strokeStyle = `rgba(${ia.rgb}, ${alpha * a})`;
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+        ctx.arc(cx, cy, r, from, from + size * part);
         ctx.stroke();
       });
     });
-
-    for (const p of points) {
-      const size = p.d.r * 5.8 * p.s * (1 + p.lit * 0.45) * (0.4 + 0.6 * p.k);
-      ctx.globalAlpha = clamp(p.k * 4) * (REDUCED ? 1 : 0.65 + p.lit * 0.35);
-      ctx.drawImage(sprites[p.d.color], p.x - size / 2, p.y - size / 2, size, size);
-    }
-    ctx.globalAlpha = 1;
-
-    if (!REDUCED && scan > 0 && scan < 1) {
-      const top = project(beam, -h / 2, -45, yaw), bottom = project(beam, h / 2, -45, yaw);
-      [[9, 0.12], [3, 0.35], [1, 1]].forEach(([width, a]) => {
-        ctx.strokeStyle = `rgba(${theme[0]}, ${a})`;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(top.x, top.y);
-        ctx.lineTo(bottom.x, bottom.y);
-        ctx.stroke();
-      });
-    }
   }
 
   function draw(t) {
@@ -201,31 +192,66 @@
     ctx.fillStyle = "#050709";
     ctx.fillRect(0, 0, w, h);
     if (t >= T.end) return;
-    ctx.globalCompositeOperation = "lighter";
-
-    if (REDUCED) return drawGrid(T.grid);
 
     const cx = w / 2, cy = h / 2;
-    if (t < T.in) drawVortex(t, cx, cy);
-    drawCore(t, cx, cy);
+    const size = Math.max(14, Math.min(w, h) * 0.09);
+    const charge = span(t, T.arrive, T.fuse);
+    const after = span(t, T.fuse, T.fuse + 500);
 
-    // Onda de choque
-    const boom = (t - T.burst) / 700;
-    if (boom > 0 && boom < 1) {
-      glow(cx, cy, Math.max(w, h) * 0.6, "255, 255, 255", 0.45 * Math.pow(1 - boom, 3));
-      theme.forEach((rgb, k) => {
-        ctx.strokeStyle = `rgba(${rgb}, ${1 - boom})`;
-        ctx.lineWidth = 3 * (1 - boom);
-        ctx.beginPath();
-        ctx.arc(cx, cy, boom * (1 - k * 0.12) * Math.hypot(w, h) * 0.6, 0, Math.PI * 2);
-        ctx.stroke();
+    // 5. Onda e bolinhas reveladas uma a uma
+    const reach = ease(span(t, T.fuse, T.wave)) * (Math.hypot(w, h) / 2 + 30);
+    for (const d of dots) {
+      const k = clamp((reach - d.dist) / 24);
+      if (k <= 0) continue;
+      glow(d.x, d.y, d.r * 3 * k, "255, 255, 255", 0.35 * (1 - clamp((reach - d.dist) / 80)));
+      circle(d.x, d.y, d.r * k * (1 + Math.sin(k * Math.PI) * 0.5), d.color);
+    }
+    if (t > T.fuse && t < T.wave) {
+      ctx.strokeStyle = `rgba(255, 255, 255, ${1 - span(t, T.fuse, T.wave)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, reach, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Núcleo (brilha forte na fusão)
+    const flash = Math.sin(span(t, T.debate + 300, T.fuse + 500) * Math.PI);
+    glow(cx, cy, size * (1 + charge) * (1 - after * 0.5), "255, 255, 255", 0.8 * charge * (1 - after));
+    glow(cx, cy, Math.max(w, h) * 0.55, "255, 255, 255", flash * 0.6);
+    meter(t, cx, cy, size * 1.35, span(t, T.arrive, T.arrive + 300) * (1 - after));
+
+    // 2 e 3. Feixes e debate
+    const pos = IAS.map((_, k) => place(k, t, size));
+    if (t > T.arrive && t < T.analyze + 200) IAS.forEach((ia, k) => beam(ia, k, pos[k], t, cx, cy));
+    if (t > T.analyze + 200 && t < T.debate) {
+      IAS.forEach((ia, k) => {
+        const a = pos[k], b = pos[(k + 1 + Math.floor(t / 300) % 3) % 4];
+        const q = (t % 300) / 300;
+        line(a.x, a.y, b.x, b.y, `rgba(${ia.rgb}, 0.25)`);
+        glow(mix(a.x, b.x, q), mix(a.y, b.y, q), 10, ia.rgb, 1);
       });
     }
-    if (t >= T.burst) drawGrid(t);
 
-    // Ponto final que se apaga
-    const last = clamp((t - (T.end - 400)) / 400);
-    if (last > 0) glow(cx, cy, 40 * (1 - last), theme[0], 0.9);
+    // 1. Chegada, e somem dentro do núcleo na fusão
+    IAS.forEach((ia, k) => {
+      const enter = ease(span(t, k * 120, k * 120 + 500));
+      const gone = span(t, T.fuse - 150, T.fuse);
+      logo(ia, pos[k].x, pos[k].y, size * (1.5 - enter * 0.5) * (1 - gone * 0.6), enter * (1 - gone));
+    });
+
+    // 6. Selo: logos alinhadas no canto
+    const seal = ease(span(t, T.wave, T.seal));
+    if (seal > 0) {
+      const r = Math.max(9, size * 0.5);
+      IAS.forEach((ia, k) => {
+        const x = w - r * 1.6 - (3 - k) * r * 2.4, y = h - r * 1.6;
+        logo(ia, mix(cx, x, seal), mix(cy, y, seal), r, seal);
+      });
+    }
+
+    // Escurece no final
+    ctx.fillStyle = `rgba(5, 7, 9, ${span(t, T.end - 300, T.end)})`;
+    ctx.fillRect(0, 0, w, h);
   }
 
   function playAudio() {
@@ -265,7 +291,6 @@
     cancelAnimationFrame(raf);
     running = true;
     t0 = performance.now();
-    theme = THEMES[model];
     resize();
     draw(0);
     if (REDUCED) {
