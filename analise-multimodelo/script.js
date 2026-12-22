@@ -409,18 +409,14 @@
         syncHostModelIcon(checked?.value);
         const canRun = Boolean(!resultActive && checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
         elements.generate.disabled = running || resultActive || !canRun;
-        if (checked?.value === "all") {
-            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> ANALISAR COM TODAS AS IAs";
-        } else if (checked?.value === "claude") {
-            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> ANALISAR CLAUDE";
-        } else if (selectedStages.length && analysisResults !== null) {
-            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
-        } else {
-            const label = checked?.value === "all" ? "ANALISAR COM TODAS AS IAs"
-                : checked?.value === "deepseek" ? "ANALISAR DEEPSEEK"
-                : checked?.value === "gemini" ? "ANALISAR GEMINI" : "ANALISAR CHATGPT";
-            elements.generate.innerHTML = `<span aria-hidden='true'>✦</span> ${label}`;
-        }
+        const selectedNames = {
+            all: "ANALISAR COM TODAS AS IAs",
+            gpt: "ANALISAR CHATGPT",
+            claude: "ANALISAR CLAUDE",
+            gemini: "ANALISAR GEMINI",
+            deepseek: "ANALISAR DEEPSEEK"
+        };
+        elements.generate.innerHTML = `<span aria-hidden='true'>✦</span> ${selectedNames[checked?.value] || "ESCOLHA UMA IA"}`;
     }
 
     function startModelCooldowns() {
