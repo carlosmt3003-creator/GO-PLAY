@@ -9,6 +9,7 @@
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
     const BLOQUEIO_IA = 60 * 1000;
+    const TESTE_SEM_COOLDOWN_IA = true; // Temporário; mude para false para restaurar a recarga de 60s.
     const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
@@ -165,6 +166,7 @@
     }
 
     function isModelLocked(modelId, mode = getGameMode()) {
+        if (TESTE_SEM_COOLDOWN_IA) return false;
         if (modelId === "all") return !allModelsAvailable(mode);
         return Date.now() < getModelEnd(mode, modelId);
     }
@@ -466,6 +468,10 @@
     }
 
     function startModelCooldowns(stages = selectedStages, mode = analysisMode, startedAt = Date.now()) {
+        if (TESTE_SEM_COOLDOWN_IA) {
+            updateSelectionControls();
+            return;
+        }
         const unlockAt = startedAt + BLOQUEIO_IA;
         stages.forEach(model => writeCooldown(mode, model.id, startedAt, unlockAt));
         updateSelectionControls();
@@ -527,6 +533,11 @@
 
     function animateCooldownBorders() {
         cooldownAnimationFrame = null;
+        if (TESTE_SEM_COOLDOWN_IA) {
+            document.querySelectorAll(".model-grid--brands .model-option[data-model]")
+                .forEach(clearCooldownOutline);
+            return;
+        }
         const now = Date.now();
         const mode = getGameMode();
         let hasActiveCooldown = false;
@@ -723,6 +734,9 @@
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
     installHostGuards();
+    if (TESTE_SEM_COOLDOWN_IA) {
+        models.forEach(model => clearModelCooldown(analysisMode, model.id));
+    }
     if (!recoverPendingAnalysis()) updateSelectionControls();
     if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();
 })();
