@@ -5,7 +5,7 @@
   const ctx = canvas?.getContext("2d");
   if (!grid || !ctx) return;
 
-  const LOGO_SRC = "img/claude.png";
+  const LOGO_SRC = "../img/claude.png";
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const COLORS = { blue: "#2F81F7", red: "#F8494F", green: "#2EE59D" };
   const CREAM = "#F4E9DC";
