@@ -17,7 +17,7 @@
 
   // Logo: o script lê a imagem e vira só as peças que ficam em cima dela.
   // Se a imagem não carregar, a animação roda normalmente, sem a abertura.
-  const LOGO_SRC = "img/gpt.png";
+  const LOGO_SRC = "../img/gpt.png";
   const PRELUDE = 2400;            // duração da abertura com a logo (ms)
   const LOGO_UP = 250;             // início da formação da logo
   const LOGO_UP_SPREAD = 700;      // tempo da onda em diagonal
