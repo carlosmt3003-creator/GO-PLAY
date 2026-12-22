@@ -449,6 +449,9 @@
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
         elements.grid.dataset.model = "gpt";
         if (elements.scannerCount) elements.scannerCount.textContent = "CHATGPT";
+        document.querySelectorAll("input[name='analysisModel']").forEach(input => {
+            input.checked = input.value === "all";
+        });
         selectedStages = [];
         analysisResults = null;
         claudePreviewCompleted = false;
