@@ -721,18 +721,11 @@
 }
 
 .analysis-frame.is-running .analysis-header,
+.analysis-frame.is-running .model-picker,
 .analysis-frame.is-running .generate-button,
 .analysis-frame.is-running .analysis-footer {
     display: none !important;
 }
-
-.analysis-frame.is-running .model-picker {
-    display: block;
-    margin: 0 0 9px;
-}
-
-.analysis-frame.is-running .model-picker .section-heading { display: none; }
-.analysis-frame.is-running .model-grid.model-grid--brands { margin-top: 0; }
 
 .analysis-frame.is-running .scanner-panel {
     margin: 0;
