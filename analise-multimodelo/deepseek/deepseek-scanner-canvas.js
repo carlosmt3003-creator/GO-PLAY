@@ -13,8 +13,26 @@
   const SINK = 3900;      // início do afundamento
   const END = 5200;       // tela totalmente limpa
 
+  // Logo: pasta img, arquivo "deepSeek" (o script testa as extensões abaixo, nesta ordem).
+  // Se nenhuma carregar, a animação roda normalmente, sem a abertura.
+  const LOGO_BASE = "img/deepSeek.png";
+  const LOGO_EXTS = [".png", ".webp", ".svg", ".jpg", ".jpeg"];
+  const PRELUDE = 1700;   // duração da abertura com a logo (ms)
+
   let width = 1, height = 1, particles = [];
-  let raf = 0, startedAt = 0, running = false;
+  let raf = 0, startedAt = 0, running = false, lead = 0;
+
+  const logo = new Image();
+  let logoReady = false;
+  let logoTry = 0;
+  logo.onload = () => { logoReady = true; };
+  logo.onerror = () => {
+    logoTry += 1;
+    if (logoTry < LOGO_EXTS.length) logo.src = LOGO_BASE + LOGO_EXTS[logoTry];
+  };
+  logo.src = LOGO_BASE + LOGO_EXTS[0];
+
+  const rnd = n => { const x = Math.sin(n * 91.7 + 13.1) * 43758.5; return x - Math.floor(x); };
 
   const clamp = v => Math.min(1, Math.max(0, v));
 
@@ -72,7 +90,57 @@
     return p * reach;
   }
 
-  function draw(elapsed) {
+  // Logo revelada pelos pulsos de sonar, que se desfaz em bolhas
+  function logoBox() {
+    const ratio = logo.naturalWidth / logo.naturalHeight || 1;
+    const hh = Math.min(height * 0.6, (width * 0.5) / ratio);
+    return { w: hh * ratio, h: hh, cx: width / 2, cy: height / 2 };
+  }
+
+  function drawLogo(e) {
+    const b = logoBox();
+    const d = clamp((e - (lead - 300)) / 700); // dissolução
+    [250, 750, 1250].forEach(start => sonar(e - start, 900, 0.8));
+
+    let alpha = 0.1 + 0.25 * clamp((e - 250) / 350) + 0.25 * clamp((e - 750) / 350)
+      + 0.25 * clamp((e - 1250) / 350) + 0.15 * clamp((e - (lead - 450)) / 300);
+    alpha = clamp(alpha) * (1 - d);
+    if (alpha > 0) {
+      const k = 1 - d * 0.1;
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = "rgba(80, 150, 255, 0.9)";
+      ctx.shadowBlur = 18 * alpha;
+      ctx.drawImage(logo, b.cx - (b.w * k) / 2, b.cy - (b.h * k) / 2 + d * b.h * 0.15, b.w * k, b.h * k);
+      ctx.shadowBlur = 0;
+    }
+
+    if (d > 0) { // a logo vira bolhas
+      for (let n = 0; n < 28; n++) {
+        const dd = clamp(d * 1.6 - rnd(n) * 0.6);
+        if (dd <= 0 || dd >= 1) continue;
+        const x = b.cx + (rnd(n + 50) - 0.5) * b.w + Math.sin(dd * 7 + n) * 6;
+        const y = b.cy + (rnd(n + 90) - 0.5) * b.h - dd * b.h * (0.4 + rnd(n + 20));
+        ctx.globalAlpha = (1 - dd) * 0.8;
+        ctx.fillStyle = "#5aa8ff";
+        circle(x, y, 2 + rnd(n + 70) * 4);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Logo fraquinha que volta no centro quando as bolinhas afundam
+  function drawGhost(s) {
+    const p = clamp((s - SINK - 700) / (END - SINK - 700));
+    if (p <= 0) return;
+    const b = logoBox();
+    ctx.globalAlpha = 0.16 * Math.sin(p * Math.PI);
+    ctx.drawImage(logo, b.cx - b.w / 2, b.cy - b.h / 2, b.w, b.h);
+    ctx.globalAlpha = 1;
+  }
+
+  function draw(raw) {
+    const elapsed = raw - lead; // tempo da cena, depois da abertura
     const water = ctx.createLinearGradient(0, 0, 0, height);
     water.addColorStop(0, "#050709");
     water.addColorStop(1, "#06111f");
@@ -80,6 +148,7 @@
     ctx.fillStyle = water;
     ctx.fillRect(0, 0, width, height);
     if (elapsed >= END) return;
+    if (lead && raw < lead + 500) drawLogo(raw);
 
     if (!REDUCED) sonar(elapsed, 1100, 0.6);
     const wave = REDUCED ? -1 : sonar(elapsed - SONAR, SONAR_TIME, 0.95);
@@ -125,6 +194,7 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    if (lead) drawGhost(elapsed);
   }
 
   function finishAnimation() {
@@ -139,7 +209,7 @@
     if (!running) return;
     const elapsed = Math.max(0, now - startedAt);
     draw(elapsed);
-    if (elapsed < END) raf = requestAnimationFrame(loop);
+    if (elapsed < lead + END) raf = requestAnimationFrame(loop);
     else finishAnimation();
   }
 
@@ -147,6 +217,7 @@
     cancelAnimationFrame(raf);
     running = true;
     startedAt = performance.now();
+    lead = logoReady && !REDUCED ? PRELUDE : 0;
     resize();
     if (REDUCED) {
       draw(0);
