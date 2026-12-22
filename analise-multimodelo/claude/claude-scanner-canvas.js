@@ -179,8 +179,6 @@
   function swarm(t) {
     const hidden = phase(t, 1400, 2000) * (1 - phase(t, 2900, 3150));
     const scan = t > 4200 && t < 5700 ? mix(-1.3, 1.3, phase(t, 4200, 5700)) * size.R : 1e9;
-    const idle = t > SETTLED ? ((t - SETTLED) % 2600) / 2600 : -1;
-    const reach = size.R * 2;
     const cx = width / 2, cy = height / 2;
 
     for (const p of parts) {
@@ -213,7 +211,6 @@
         y = mix(y, o.y, rest);
         r = mix(r, 0.4 + o.d * 0.9, rest);
         alpha *= mix(1, 0.35 + o.d * 0.6, rest);
-        if (idle >= 0 && Math.abs(Math.hypot(x, y) - idle * reach) < 10) { tone = 2; r *= 1.7; }
       }
       dot(cx + x, cy + y, r, tone, alpha);
     }
@@ -221,7 +218,6 @@
 
   function rings(t) {
     const list = [1600, 1950, 2300].map(s => phase(t, s, s + 1300));
-    if (t > SETTLED) list.push(((t - SETTLED) % 2600) / 2600);
     for (const p of list) {
       if (p <= 0 || p >= 1) continue;
       ctx.globalAlpha = (1 - p) * 0.4;
@@ -243,7 +239,7 @@
     g.globalCompositeOperation = "source-over";
     g.clearRect(0, 0, shine.width, shine.height);
     g.drawImage(art, 0, 0);
-    const sweep = t > SETTLED ? phase((t - SETTLED) % 2600, 0, 1100) : inOut(phase(t, 1900, 2900));
+    const sweep = inOut(phase(t, 1900, 2900));
     const s = mix(-0.4, 1.4, sweep) * shine.width;
     const band = g.createLinearGradient(s - 90, 0, s + 90, 70);
     band.addColorStop(0, "rgba(255,248,238,0)");
