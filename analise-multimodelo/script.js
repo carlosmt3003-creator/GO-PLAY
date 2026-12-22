@@ -241,7 +241,7 @@
             ? { id: "all", name: "TODAS AS IAs" }
             : selectedStages[0];
         const claudeVisualTest = activeModel.id === "claude";
-        const usesClaudeAudio = ["claude", "gemini", "deepseek", "all"].includes(activeModel.id);
+        const usesClaudeAudio = ["gpt", "claude", "gemini", "deepseek", "all"].includes(activeModel.id);
         if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
         elements.grid.dataset.model = activeModel.id;
         elements.grid.classList.add("is-running");
@@ -521,7 +521,7 @@
         unlockAudio();
         if (selectedValue === "all") {
             // O scanner compartilhado toca e encerra o áudio sincronizado.
-        } else if (["claude", "gemini", "deepseek"].includes(selectedValue)) playClaudeScannerAudio();
+        } else if (["gpt", "claude", "gemini", "deepseek"].includes(selectedValue)) playClaudeScannerAudio();
         else playScanner();
         startScannerTimeline();
     }
