@@ -1199,11 +1199,11 @@ doublesButton?.addEventListener("click", generateDoublesDemo);
 ========================================== */
 
 const DEFAULT_IFRAME_URL = "https://888jogo.net/home/embedded";
-const BETARO_IFRAME_URL = "https://www.betgreen.io/?inviteCode=B1FDC97D5172&modal=register";
+const BETGREEN_IFRAME_URL = "https://www.betgreen.io/?inviteCode=B1FDC97D5172&modal=register";
 const REGISTRATION_URL = "https://yyyb122817-dcg8d7a7bhgjhdc4.a01.azurefd.net/?dl=dhtpj3";
 const IFRAME_PLATFORMS = {
     "888": { label: "888", url: DEFAULT_IFRAME_URL, fallback: "Acesse o 888jogo" },
-    betaro: { label: "BETARO", url: BETARO_IFRAME_URL, fallback: "Acesse a Betaro" }
+    betaro: { label: "BETGREEN", url: BETGREEN_IFRAME_URL, fallback: "Acesse a BetGreen" }
 };
 const IFRAME_PREFERENCE_KEY = "goplay_iframe_platform_preferences";
 const platformButtons = Array.from(document.querySelectorAll(".iframe-platform-option[data-platform]"));
