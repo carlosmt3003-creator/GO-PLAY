@@ -1365,11 +1365,11 @@ console.log("MEGA SIC - Interface inicializada.");
     const MINUTO_MS = 60 * 1000;
     const SLOT_VISIBILIDADE_MS = SLOT_MS + MINUTO_MS;
     const HORA_MS = 60 * 60 * 1000;
-    const MIN_POR_HORA = 4;
-    const MAX_POR_HORA = 6;
+    const MIN_POR_HORA = 1;
+    const MAX_POR_HORA = 5;
     const MIN_QUENTES = 1;
-    const MAX_QUENTES = 2;
-    const QTD_PROXIMOS = 4;
+    const MAX_QUENTES = 3;
+    const QTD_PROXIMOS = 5;
     const QTD_ENCERRADOS = 6;
     const HORARIOS_KEY = "goplay_horarios";
 
