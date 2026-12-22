@@ -295,11 +295,20 @@
   const isActive = () =>
     grid.classList.contains("is-running") && grid.dataset.model === "gpt";
 
+  function finish() {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    grid.dispatchEvent(new CustomEvent("goplay:gpt-animation-ended"));
+  }
+
   function loop(now) {
     if (!running) return;
     const t = Math.max(0, now - startedAt);
     draw(t);
     if (t < END) raf = requestAnimationFrame(loop);
+    else finish();
   }
 
   async function start() {
@@ -313,6 +322,7 @@
     if (REDUCED) {
       background(1000);
       logo(1000, true);
+      finish();
       return;
     }
     startedAt = performance.now();

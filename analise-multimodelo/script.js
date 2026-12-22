@@ -715,6 +715,10 @@
     document.querySelectorAll(".model-grid--brands input[name='analysisModel']").forEach(input => {
         input.addEventListener("change", () => startAnalysis(input.value));
     });
+    elements.grid.addEventListener("goplay:gpt-animation-ended", () => {
+        if (!running || !selectedStages.some(model => model.id === "gpt")) return;
+        finishAnalysis();
+    });
     elements.grid.addEventListener("goplay:gemini-animation-ended", () => {
         if (!running || !selectedStages.some(model => model.id === "gemini")) return;
         finishAnalysis();
