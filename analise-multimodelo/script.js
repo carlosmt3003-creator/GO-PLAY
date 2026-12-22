@@ -35,10 +35,10 @@
     if (!elements.host || !elements.generate || !elements.grid) return;
 
     const models = [
-        { id: "deepseek", name: "DeepSeek", icon: "../img/deepseek.png" },
-        { id: "gpt", name: "ChatGPT", icon: "../img/gpt.png" },
-        { id: "claude", name: "Claude", icon: "../img/claude.png" },
-        { id: "gemini", name: "Gemini", icon: "../img/gemini.png" }
+        { id: "deepseek", name: "DeepSeek V4.1", icon: "../img/deepseek.png" },
+        { id: "gpt", name: "GPT-6.3 Astra", icon: "../img/gpt.png" },
+        { id: "claude", name: "Claude Opus 5.6", icon: "../img/claude.png" },
+        { id: "gemini", name: "Gemini 4 Carbon", icon: "../img/gemini.png" }
     ];
     const hostContext = getHostContext();
     const cooldownMemory = {};
@@ -590,7 +590,7 @@
         elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing", "has-result");
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
         elements.grid.dataset.model = "gpt";
-        if (elements.scannerCount) elements.scannerCount.textContent = "CHATGPT";
+        if (elements.scannerCount) elements.scannerCount.textContent = "GPT-6.3 ASTRA";
         document.querySelectorAll("input[name='analysisModel']").forEach(input => {
             input.checked = input.value === "all";
         });
