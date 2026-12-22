@@ -800,3 +800,53 @@
 
 .model-option--all .model-copy strong { font-size: 10px; }
 .model-option--all .model-copy small { font-size: 8px; }
+
+/* Quatro logos compactos no botão de análise conjunta. */
+.generate-button {
+    gap: 10px;
+}
+
+.generate-button__models {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding-left: 2px;
+}
+
+.generate-button__models img {
+    position: relative;
+    display: block;
+    width: 23px;
+    height: 23px;
+    flex: 0 0 23px;
+    padding: 4px;
+    border: 1px solid rgba(218, 230, 245, .72);
+    border-radius: 50%;
+    background: #f7f9fc;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, .34), inset 0 0 0 1px rgba(15, 26, 39, .08);
+    object-fit: contain;
+}
+
+.generate-button__models img + img { margin-left: -7px; }
+.generate-button__models img:nth-child(1) { z-index: 4; }
+.generate-button__models img:nth-child(2) { z-index: 3; }
+.generate-button__models img:nth-child(3) { z-index: 2; }
+.generate-button__models img:nth-child(4) { z-index: 1; }
+
+.generate-button__label {
+    font-size: 10px !important;
+    letter-spacing: .12em;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+    .generate-button { gap: 8px; }
+    .generate-button__models img {
+        width: 21px;
+        height: 21px;
+        flex-basis: 21px;
+        padding: 3px;
+    }
+    .generate-button__label { font-size: 9px !important; letter-spacing: .08em; }
+}

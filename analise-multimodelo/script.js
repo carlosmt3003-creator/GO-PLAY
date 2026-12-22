@@ -409,7 +409,7 @@
         syncHostModelIcon(checked?.value);
         const canRun = Boolean(!resultActive && allModelsAvailable(mode));
         elements.generate.disabled = running || resultActive || !canRun;
-        elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> ANALISAR COM TODAS AS IAs";
+        elements.generate.innerHTML = "<span class='generate-button__models' aria-hidden='true'><img src='../img/gpt.png' alt=''><img src='../img/claude.png' alt=''><img src='../img/gemini.png' alt=''><img src='../img/deepseek.png' alt=''></span><span class='generate-button__label'>ANALISAR COM TODAS AS IAs</span>";
     }
 
     function startModelCooldowns() {
