@@ -8,7 +8,7 @@
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
-    const BLOQUEIO_IA = 2 * 60 * 1000;
+    const BLOQUEIO_IA = 60 * 1000;
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -41,6 +41,7 @@
     ];
     const hostContext = getHostContext();
     const cooldownMemory = {};
+    const cooldownStartMemory = {};
     let selectedStages = [];
     let analysisMode = getGameMode();
     let running = false;
@@ -49,6 +50,7 @@
     let muted = false;
     let audioUnlocked = false;
     let cooldownInterval = null;
+    let cooldownAnimationFrame = null;
     let resetTimeout = null;
     let scanTimeouts = [];
     let timelineTimeouts = [];
@@ -93,19 +95,42 @@
         return `goplay_mm_v2_${modelId}_cooldown`;
     }
 
+    function startKeyFor(mode, modelId) {
+        return `${keyFor(mode, modelId)}_started_at`;
+    }
+
     function readTime(key) {
         try { return Number(localStorage.getItem(key)) || 0; }
         catch (_) { return 0; }
     }
 
-    function writeTime(key, value, mode, modelId) {
-        cooldownMemory[modelId] = value;
-        try { localStorage.setItem(key, String(value)); }
-        catch (_) { /* A memória mantém o bloqueio durante esta sessão. */ }
+    function writeCooldown(mode, modelId, startedAt, endsAt) {
+        cooldownStartMemory[modelId] = startedAt;
+        cooldownMemory[modelId] = endsAt;
+        try {
+            localStorage.setItem(keyFor(mode, modelId), String(endsAt));
+            localStorage.setItem(startKeyFor(mode, modelId), String(startedAt));
+        } catch (_) { /* A memória mantém o progresso durante esta sessão. */ }
     }
 
     function getModelEnd(mode, modelId) {
-        return Math.max(readTime(keyFor(mode, modelId)), cooldownMemory[modelId] || 0);
+        let endsAt = cooldownMemory[modelId] || readTime(keyFor(mode, modelId));
+        if (!endsAt) return 0;
+        let startedAt = cooldownStartMemory[modelId] || readTime(startKeyFor(mode, modelId));
+        if (startedAt) {
+            cooldownMemory[modelId] = endsAt;
+            cooldownStartMemory[modelId] = startedAt;
+            return endsAt;
+        }
+        const now = Date.now();
+        endsAt = Math.min(endsAt, now + BLOQUEIO_IA);
+        writeCooldown(mode, modelId, endsAt - BLOQUEIO_IA, endsAt);
+        return endsAt;
+    }
+
+    function getModelStart(mode, modelId) {
+        getModelEnd(mode, modelId);
+        return Math.max(readTime(startKeyFor(mode, modelId)), cooldownStartMemory[modelId] || 0);
     }
 
     function isModelLocked(modelId, mode = getGameMode()) {
@@ -119,11 +144,6 @@
 
     function allModelsAvailable(mode = getGameMode()) {
         return models.every(model => !isModelLocked(model.id, mode));
-    }
-
-    function formatTime(milliseconds) {
-        const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
-        return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
     }
 
     function createAudio(filename) {
@@ -386,17 +406,20 @@
             const input = $("input", card);
             const copy = $(".model-copy small", card);
             const cooldownLocked = !MODELOS_LIBERADOS.has(id) || isModelLocked(id, mode);
-            const locked = resultActive || cooldownLocked;
-            const remaining = id === "all"
-                ? Math.max(0, ...models.map(model => getModelEnd(mode, model.id) - Date.now()))
-                : getModelEnd(mode, id) - Date.now();
-            if (input) input.disabled = running || locked;
-            card.classList.toggle("is-locked", locked);
+            const analyzingThisModel = running && selectedStages.some(model => model.id === id);
+            const blocked = running || resultActive || cooldownLocked;
+            if (input) input.disabled = blocked;
+            card.classList.toggle("is-locked", resultActive || cooldownLocked);
+            card.classList.toggle("is-analyzing", analyzingThisModel);
             if (copy) {
                 copy.textContent = resultActive
                     ? "Entrada ativa · aguarde"
-                    : locked
-                    ? (MODELOS_LIBERADOS.has(id) ? `Bloqueada · ${formatTime(remaining)}` : "Disponível em breve")
+                    : analyzingThisModel
+                    ? "Análise em andamento"
+                    : cooldownLocked
+                    ? (MODELOS_LIBERADOS.has(id) ? "Em recarga" : "Disponível em breve")
+                    : running
+                    ? "Aguarde a análise"
                     : "Disponível";
             }
         });
@@ -408,14 +431,86 @@
         const canRun = Boolean(!resultActive && allModelsAvailable(mode));
         elements.generate.disabled = running || resultActive || !canRun;
         elements.generate.innerHTML = "<span class='generate-button__models' aria-hidden='true'><img src='../img/gpt.png' alt=''><img src='../img/claude.png' alt=''><img src='../img/gemini.png' alt=''><img src='../img/deepseek.png' alt=''></span><span class='generate-button__label'>ANALISAR COM TODAS AS IAs</span>";
+        refreshCooldownBorders();
     }
 
-    function startModelCooldowns() {
+    function startModelCooldowns(startedAt = Date.now()) {
         const mode = analysisMode;
-        const unlockAt = Date.now() + BLOQUEIO_IA;
-        selectedStages.forEach(model => writeTime(keyFor(mode, model.id), unlockAt, mode, model.id));
+        const unlockAt = startedAt + BLOQUEIO_IA;
+        selectedStages.forEach(model => writeCooldown(mode, model.id, startedAt, unlockAt));
         updateSelectionControls();
         ensureCooldownRefresh();
+    }
+
+    function ensureCooldownOutline(card) {
+        const svgNS = "http://www.w3.org/2000/svg";
+        let svg = card.querySelector(".model-option__cooldown");
+        if (!svg) {
+            svg = document.createElementNS(svgNS, "svg");
+            svg.setAttribute("class", "model-option__cooldown");
+            svg.setAttribute("aria-hidden", "true");
+            svg.setAttribute("focusable", "false");
+            svg.setAttribute("preserveAspectRatio", "none");
+            const track = document.createElementNS(svgNS, "rect");
+            track.setAttribute("class", "model-option__cooldown-track");
+            const progress = document.createElementNS(svgNS, "rect");
+            progress.setAttribute("class", "model-option__cooldown-progress");
+            progress.setAttribute("pathLength", "100");
+            progress.setAttribute("stroke-dasharray", "100");
+            progress.setAttribute("stroke-dashoffset", "100");
+            svg.append(track, progress);
+            card.appendChild(svg);
+        }
+
+        const width = Math.max(1, card.clientWidth);
+        const height = Math.max(1, card.clientHeight);
+        const geometry = `${width}x${height}`;
+        if (svg.getAttribute("data-geometry") !== geometry) {
+            const radius = Number.parseFloat(getComputedStyle(card).borderTopLeftRadius) || 17;
+            svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+            svg.querySelectorAll("rect").forEach(rect => {
+                rect.setAttribute("x", "1.2");
+                rect.setAttribute("y", "1.2");
+                rect.setAttribute("width", String(Math.max(1, width - 2.4)));
+                rect.setAttribute("height", String(Math.max(1, height - 2.4)));
+                rect.setAttribute("rx", String(Math.max(3, radius - 1.2)));
+                rect.setAttribute("ry", String(Math.max(3, radius - 1.2)));
+            });
+            svg.setAttribute("data-geometry", geometry);
+        }
+        return svg.querySelector(".model-option__cooldown-progress");
+    }
+
+    function animateCooldownBorders() {
+        cooldownAnimationFrame = null;
+        const now = Date.now();
+        const mode = getGameMode();
+        let hasActiveCooldown = false;
+
+        document.querySelectorAll(".model-grid--brands .model-option[data-model]").forEach(card => {
+            const id = card.dataset.model;
+            const endsAt = getModelEnd(mode, id);
+            if (!endsAt) return;
+            const startedAt = getModelStart(mode, id);
+            const duration = Math.max(1, endsAt - startedAt);
+            const progress = Math.max(0, Math.min(100, ((now - startedAt) / duration) * 100));
+            const active = endsAt > now;
+            const path = ensureCooldownOutline(card);
+            path.setAttribute("stroke-dashoffset", (100 - progress).toFixed(2));
+            card.classList.toggle("is-cooldown-active", active);
+            card.classList.toggle("is-cooldown-complete", !active);
+            if (active) hasActiveCooldown = true;
+        });
+
+        if (hasActiveCooldown) {
+            cooldownAnimationFrame = window.requestAnimationFrame(animateCooldownBorders);
+        }
+    }
+
+    function refreshCooldownBorders() {
+        if (cooldownAnimationFrame === null) {
+            cooldownAnimationFrame = window.requestAnimationFrame(animateCooldownBorders);
+        }
     }
 
     function ensureCooldownRefresh() {
@@ -482,7 +577,6 @@
         setHostRunning(false);
         setHostResultActive(true);
         resultActive = true;
-        startModelCooldowns();
         resetTimeout = window.setTimeout(resetAnalysisBox, resultDuration);
     }
 
@@ -501,6 +595,7 @@
         claudePreviewCompleted = false;
         analysisResults = calculateDistribution(mode);
         running = true;
+        startModelCooldowns();
         clearTimers();
         elements.scanner.hidden = false;
         if (elements.result) elements.result.hidden = true;
@@ -565,6 +660,7 @@
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
+    window.addEventListener("resize", refreshCooldownBorders, { passive: true });
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
     installHostGuards();

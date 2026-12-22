@@ -721,11 +721,18 @@
 }
 
 .analysis-frame.is-running .analysis-header,
-.analysis-frame.is-running .model-picker,
 .analysis-frame.is-running .generate-button,
 .analysis-frame.is-running .analysis-footer {
     display: none !important;
 }
+
+.analysis-frame.is-running .model-picker {
+    display: block;
+    margin: 0 0 9px;
+}
+
+.analysis-frame.is-running .model-picker .section-heading { display: none; }
+.analysis-frame.is-running .model-grid.model-grid--brands { margin-top: 0; }
 
 .analysis-frame.is-running .scanner-panel {
     margin: 0;
@@ -838,6 +845,51 @@
     letter-spacing: .12em;
     line-height: 1.2;
     white-space: nowrap;
+}
+
+/* Cronômetro individual: progresso SVG real do cooldown de cada IA. */
+.model-option .model-option__cooldown {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.model-option__cooldown-track {
+    fill: none;
+    stroke: rgba(154, 181, 211, .16);
+    stroke-width: 1.2;
+}
+
+.model-option__cooldown-progress {
+    fill: none;
+    stroke: #229dff;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    filter: drop-shadow(0 0 3px rgba(34, 157, 255, .78)) drop-shadow(0 0 7px rgba(34, 157, 255, .35));
+}
+
+.model-option.is-cooldown-active .model-option__cooldown-progress {
+    stroke: #38adff;
+}
+
+.model-option.is-cooldown-complete .model-option__cooldown-progress {
+    stroke: #72c8ff;
+    filter: drop-shadow(0 0 4px rgba(62, 177, 255, .82)) drop-shadow(0 0 9px rgba(34, 157, 255, .45));
+}
+
+.model-grid--brands .model-option.is-cooldown-active {
+    opacity: .92;
+}
+
+.model-grid--brands .model-option.is-analyzing {
+    box-shadow: inset 0 0 0 1px rgba(56, 173, 255, .16), 0 0 18px rgba(34, 157, 255, .12);
 }
 
 @media (max-width: 359px) {
