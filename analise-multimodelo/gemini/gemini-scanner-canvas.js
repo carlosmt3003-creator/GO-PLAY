@@ -5,330 +5,290 @@
   const ctx = canvas?.getContext("2d");
   if (!grid || !ctx) return;
 
-  const LOGO_SRC = "../img/gemini.png"; // relativo a analise-multimodelo/index.html
-
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const COLORS = { blue: "#2F81F7", red: "#F8494F", green: "#2EE59D" };
-  const BG = "#050709";
-  const COLUMNS = 5;
-  const ROWS = 4;
-  const TOTAL = COLUMNS * ROWS;
+  const LOGO_SRC = "../img/gemini.png";
+  const END = 7400;
+  const TAU = Math.PI * 2;
 
-  // Linha do tempo (ms)
-  const APPEAR = 500;       // imagem surge
-  const SCAN_END = 1300;    // scanner termina de acender
-  const DISSOLVE_AT = 1500; // começa a se desfazer
-  const BURST_AT = 2600;    // explosão
-  const FLIGHT = 900;       // voo até a grade
-  const INTRO = 3700;
-  const FULL = INTRO + 900; // ida + pausa
-  const REPEAT = false;     // true = repete enquanto o scanner estiver ativo
-
-  let width = 1, height = 1, radius = 4, dpr = 1;
-  let particles = [], sprites = {}, dust = [];
+  let width = 1, height = 1, parts = [], stars = [];
   let raf = 0, startedAt = 0, running = false, run = 0;
+  let art = null, points = [], size = { w: 1, h: 1, R: 1 };
 
-  const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
-  const noise = n => {
-    const s = Math.sin(n * 127.1) * 43758.5453;
-    return s - Math.floor(s);
-  };
+  const clamp = v => Math.min(1, Math.max(0, v));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const phase = (t, a, b) => clamp((t - a) / (b - a));
+  const inOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const outCubic = t => 1 - Math.pow(1 - t, 3);
+  const makeCanvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 
-  const logo = new Image();
-  const logoReady = new Promise(resolve => {
-    logo.onload = logo.onerror = resolve;
+  // azul, violeta, rosa e branco
+  const sprites = ["66,133,244", "155,114,203", "217,101,112", "200,225,255"].map(rgb => {
+    const c = makeCanvas(48, 48), g = c.getContext("2d");
+    const grad = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.17, `rgba(${rgb},1)`);
+    grad.addColorStop(0.45, `rgba(${rgb},0.22)`);
+    grad.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 48, 48);
+    return c;
   });
-  logo.src = LOGO_SRC;
-  const hasLogo = () => logo.complete && logo.naturalWidth > 0;
+  const shine = makeCanvas(1, 1);
 
-  const colorFor = order => {
-    const d = ((order * 53) % TOTAL) / TOTAL;
-    return d < 0.5 ? "blue" : d < 0.95 ? "red" : "green";
-  };
+  /* ---------- imagem ---------- */
 
-  function makeSprite(color) {
-    const size = radius * 6;
-    const c = document.createElement("canvas");
-    c.width = c.height = Math.ceil(size * dpr);
-    const g = c.getContext("2d");
-    g.scale(dpr, dpr);
-    const mid = size / 2;
-    const halo = g.createRadialGradient(mid, mid, radius * 0.6, mid, mid, mid);
-    halo.addColorStop(0, color + "66");
-    halo.addColorStop(1, color + "00");
-    g.fillStyle = halo;
-    g.fillRect(0, 0, size, size);
-    g.fillStyle = color;
-    g.beginPath();
-    g.arc(mid, mid, radius, 0, Math.PI * 2);
-    g.fill();
+  const loadLogo = new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = LOGO_SRC;
+  });
+
+  function textArt() {
+    const c = makeCanvas(600, 220), g = c.getContext("2d");
+    g.fillStyle = "#c8e1ff";
+    g.font = "600 150px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("Gemini", 300, 115);
     return c;
   }
 
-  function logoBox(max) {
-    const k = max / Math.max(logo.naturalWidth, logo.naturalHeight);
-    return { w: logo.naturalWidth * k, h: logo.naturalHeight * k };
-  }
-
-  const logoSize = () => Math.min(width, height) * 0.5;
-
-  // Transforma a imagem em partículas com as cores dela
-  function buildDust() {
-    dust = [];
-    const N = 40;
-    if (hasLogo()) {
-      try {
-        const off = document.createElement("canvas");
-        off.width = off.height = N;
-        const g = off.getContext("2d");
-        const b = logoBox(N);
-        g.drawImage(logo, (N - b.w) / 2, (N - b.h) / 2, b.w, b.h);
-        const data = g.getImageData(0, 0, N, N).data;
-        const step = logoSize() / N;
-        for (let y = 0; y < N; y++) {
-          for (let x = 0; x < N; x++) {
-            const i = (y * N + x) * 4;
-            if (data[i + 3] < 128) continue;
-            dust.push({
-              x: (x - N / 2 + 0.5) * step,
-              y: (y - N / 2 + 0.5) * step,
-              size: step * 0.85,
-              color: `rgb(${data[i]}, ${data[i + 1]}, ${data[i + 2]})`,
-              delay: noise(i) * 350
-            });
-          }
-        }
-      } catch (e) {
-        // o navegador bloqueia a leitura em file:// ou outro domínio
-        dust = [];
+  // remove fundo sólido e lê os pixels da imagem
+  function sample(source) {
+    const sw = source.naturalWidth || source.width || 300;
+    const sh = source.naturalHeight || source.height || 300;
+    const k = 600 / Math.max(sw, sh);
+    const c = makeCanvas(Math.max(1, Math.round(sw * k)), Math.max(1, Math.round(sh * k)));
+    const g = c.getContext("2d");
+    g.drawImage(source, 0, 0, c.width, c.height);
+    const data = g.getImageData(0, 0, c.width, c.height);
+    const d = data.data;
+    const bg = [d[0], d[1], d[2]], solid = d[3] > 200;
+    const found = [];
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4;
+        if (solid && Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) < 50) d[i + 3] = 0;
+        if (d[i + 3] > 120 && x % 3 === 0 && y % 3 === 0) found.push({ x: x / c.width - 0.5, y: y / c.height - 0.5 });
       }
     }
-    if (dust.length) return;
-    const palette = Object.values(COLORS);
-    for (let i = 0; i < 300; i++) {
-      const a = noise(i) * Math.PI * 2;
-      const d = Math.sqrt(noise(i + 999)) * logoSize() / 2;
-      dust.push({
-        x: Math.cos(a) * d,
-        y: Math.sin(a) * d,
-        size: 2,
-        color: palette[i % palette.length],
-        delay: noise(i + 500) * 350
-      });
-    }
+    g.putImageData(data, 0, 0);
+    return { canvas: c, found };
   }
 
-  function resize() {
+  function prepare(img) {
+    let result;
+    try { result = sample(img || textArt()); }
+    catch { result = sample(textArt()); }
+    if (!result.found.length) result = sample(textArt());
+    art = result.canvas;
+    points = result.found;
+    shine.width = art.width;
+    shine.height = art.height;
+  }
+
+  /* ---------- cena ---------- */
+
+  function build() {
     const rect = grid.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = Math.max(1, rect.width);
     height = Math.max(1, rect.height);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const cw = width / COLUMNS, ch = height / ROWS;
-    radius = clamp(Math.min(cw * 0.15, ch * 0.14), 2, 8);
-    sprites = Object.fromEntries(
-      Object.entries(COLORS).map(([name, hex]) => [name, makeSprite(hex)])
-    );
-    particles = Array.from({ length: TOTAL }, (_, i) => ({
-      x: cw * (Math.floor(i / ROWS) + 0.5),
-      y: ch * ((i % ROWS) + 0.5),
-      color: colorFor(i)
-    }));
-    buildDust();
-  }
+    const ratio = art.width / art.height;
+    const h = Math.min(height * 0.6, (width * 0.6) / ratio);
+    size = { w: h * ratio, h, R: Math.min(width * 0.44, height * 0.85) };
 
-  function glow(x, y, r, rgb, alpha) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${rgb}, ${alpha})`);
-    g.addColorStop(1, `rgba(${rgb}, 0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-
-  function drawLogo(elapsed) {
-    const fade = 1 - clamp((elapsed - DISSOLVE_AT) / 300);
-    if (fade <= 0) return;
-    const cx = width / 2, cy = height / 2;
-    const size = logoSize();
-    const inK = 1 - Math.pow(1 - clamp(elapsed / APPEAR), 3);
-    const scan = clamp((elapsed - APPEAR) / (SCAN_END - APPEAR));
-
-    glow(cx, cy, size * 1.1, "130, 180, 255", (0.15 + 0.3 * scan) * inK * fade);
-    if (!hasLogo()) return;
-
-    const b = logoBox(size * (0.8 + 0.2 * inK));
-    const x = cx - b.w / 2, y = cy - b.h / 2;
-    const lineY = y + b.h * scan;
-
-    ctx.globalAlpha = 0.2 * inK * fade; // apagada
-    ctx.drawImage(logo, x, y, b.w, b.h);
-
-    ctx.save(); // parte já escaneada
-    ctx.beginPath();
-    ctx.rect(x, y, b.w, b.h * scan);
-    ctx.clip();
-    ctx.globalAlpha = fade;
-    ctx.drawImage(logo, x, y, b.w, b.h);
-    ctx.restore();
-    ctx.globalAlpha = 1;
-
-    if (scan > 0 && scan < 1) {
-      ctx.fillStyle = "rgba(150, 200, 255, 0.25)";
-      ctx.fillRect(x - 16, lineY - 4, b.w + 32, 8);
-      ctx.fillStyle = "#EAF6FF";
-      ctx.fillRect(x - 16, lineY - 1, b.w + 32, 2);
-    }
-  }
-
-  function drawDust(elapsed) {
-    if (elapsed < DISSOLVE_AT || elapsed >= BURST_AT) return;
-    const cx = width / 2, cy = height / 2;
-    const appear = clamp((elapsed - DISSOLVE_AT) / 200);
-    const core = clamp((elapsed - DISSOLVE_AT) / (BURST_AT - DISSOLVE_AT));
-    glow(cx, cy, logoSize() * (0.2 + 0.6 * core), "190, 215, 255", 0.8 * core);
-
-    dust.forEach(p => {
-      const t = clamp((elapsed - DISSOLVE_AT - p.delay) / 700);
-      if (t >= 1) return;
-      const e = t * t;
-      const a = e * 4.5;
-      const f = 1 - e;
-      ctx.globalAlpha = appear * (1 - clamp((t - 0.85) / 0.15));
-      ctx.fillStyle = p.color;
-      ctx.fillRect(
-        cx + (p.x * Math.cos(a) - p.y * Math.sin(a)) * f - p.size / 2,
-        cy + (p.x * Math.sin(a) + p.y * Math.cos(a)) * f - p.size / 2,
-        p.size, p.size
-      );
+    const total = width < 500 ? 650 : 1100;
+    parts = Array.from({ length: total }, (_, i) => {
+      const pt = points[Math.floor(((i * 0.618034) % 1) * points.length)];
+      const radius = Math.pow(Math.random(), 0.7);
+      return {
+        hx: pt.x * size.w, hy: pt.y * size.h,
+        radius,
+        // dois braços de galáxia, como gêmeos
+        angle: (i % 2) * Math.PI + radius * 4.6 + (Math.random() - 0.5) * 0.7,
+        lift: (Math.random() - 0.5) * 0.12 * (1 - radius),
+        orbit: Math.random() * TAU,
+        delay: Math.random(),
+        tone: i % 11 === 0 ? 3 : radius < 0.33 ? 0 : radius < 0.66 ? 1 : 2
+      };
     });
-    ctx.globalAlpha = 1;
+
+    stars = Array.from({ length: 70 }, () => ({
+      x: Math.random() * width, y: Math.random() * height,
+      r: 0.4 + Math.random() * 0.9, p: Math.random() * TAU
+    }));
   }
 
-  // Selo no canto com anel de carregamento
-  function drawSeal(elapsed) {
-    const alpha = clamp((elapsed - BURST_AT - 500) / 400);
-    if (alpha <= 0 || !hasLogo()) return;
-    const r = clamp(Math.min(width / COLUMNS, height / ROWS) * 0.17, 7, 18);
-    const x = width - r - 3, y = r + 3;
-    const b = logoBox(r * 1.2);
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(logo, x - b.w / 2, y - b.h / 2, b.w, b.h);
-    const a = REDUCED ? 0 : elapsed / 200;
-    ctx.strokeStyle = "#96C8FF";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x, y, r, a, a + Math.PI * 1.4);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+  function dot(x, y, r, tone, alpha) {
+    if (alpha <= 0.01) return;
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.drawImage(sprites[tone], x - r * 3, y - r * 3, r * 6, r * 6);
   }
 
-  function draw(elapsed) {
+  function background(t) {
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    ctx.fillStyle = BG;
+    ctx.fillStyle = "#04040d";
     ctx.fillRect(0, 0, width, height);
-
-    drawLogo(elapsed);
-    drawDust(elapsed);
-
+    const life = phase(t, 0, 900) * (1 - phase(t, 6500, END));
     ctx.globalCompositeOperation = "lighter";
-    const cx = width / 2, cy = height / 2;
-    const big = Math.min(width, height) * 0.32;
-    const after = elapsed - BURST_AT;
 
-    const boom = after / 700;
-    if (!REDUCED && boom > 0 && boom < 1) {
-      glow(cx, cy, big * (1 + boom * 2), "190, 215, 255", 0.8 * (1 - boom));
-      ctx.strokeStyle = `rgba(190, 215, 255, ${1 - boom})`;
+    // nebulosas
+    [["66,133,244", -1], ["217,101,112", 1]].forEach(([rgb, side]) => {
+      const x = width / 2 + side * Math.cos(t / 1800) * width * 0.22;
+      const y = height / 2 + side * Math.sin(t / 1300) * height * 0.2;
+      const cloud = ctx.createRadialGradient(x, y, 0, x, y, width * 0.45);
+      cloud.addColorStop(0, `rgba(${rgb},${0.2 * life})`);
+      cloud.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = cloud;
+      ctx.fillRect(0, 0, width, height);
+    });
+
+    for (const s of stars) dot(s.x, s.y, s.r, 3, (0.35 + 0.3 * Math.sin(t / 400 + s.p)) * life);
+  }
+
+  function swarm(t) {
+    const hidden = phase(t, 1400, 2000) * (1 - phase(t, 2900, 3150));
+    const collapse = inOut(phase(t, 6000, 6800));
+    const wave = t > 4300 && t < 5900 ? phase(t, 4300, 5900) * 1.15 : -1;
+    const cx = width / 2, cy = height / 2;
+
+    for (const p of parts) {
+      const gather = outCubic(phase(t, p.delay * 350, 1000 + p.delay * 500));
+      const morph = inOut(phase(t, 3000 + p.delay * 300, 4100 + p.delay * 300));
+
+      // entrada em órbitas que se fecham
+      const a = p.orbit + (1 - gather) * 3;
+      const far = Math.max(width, height) * 0.6 * (1 - gather);
+      let x = p.hx * gather + Math.cos(a) * far;
+      let y = p.hy * gather + Math.sin(a) * far;
+      let r = 1.3, tone = p.tone;
+      let alpha = 0.9 * gather * (1 - hidden * 0.92);
+
+      if (morph > 0) {
+        const spin = p.angle + t / 1700 + (1 - p.radius) * t / 2600 + collapse * 4;
+        const d = p.radius * size.R * (1 - collapse);
+        const gx = Math.cos(spin) * d;
+        const gy = Math.sin(spin) * d * 0.42 + p.lift * size.R;
+        const tilt = -0.18;
+        const burst = 1 + Math.sin(morph * Math.PI) * 0.5;
+        x = mix(x, gx * Math.cos(tilt) - gy * Math.sin(tilt), morph) * burst;
+        y = mix(y, gx * Math.sin(tilt) + gy * Math.cos(tilt), morph) * burst;
+        const front = (Math.sin(spin) + 1) / 2;
+        r = mix(r, 0.5 + front * 1.1, morph);
+        alpha = mix(alpha, 0.35 + front * 0.55, morph);
+        if (wave > 0 && Math.abs(p.radius - wave) < 0.05) { tone = 3; r *= 1.9; alpha = 1; }
+      }
+      dot(cx + x, cy + y, r, tone, alpha * (1 - phase(t, 6700, 6950)));
+    }
+
+    // núcleo brilhante da galáxia
+    const core = phase(t, 3600, 4400) * (1 - phase(t, 6700, 7000));
+    dot(cx, cy, size.R * 0.09 * (1 + Math.sin(t / 250) * 0.08), 3, core * 0.8);
+  }
+
+  function rings(t) {
+    const list = [1600, 1950, 2300].map((s, i) => [phase(t, s, s + 1300), i]);
+    list.push([phase(t, 6700, END), 0]);
+    for (const [p, i] of list) {
+      if (p <= 0 || p >= 1) continue;
+      ctx.globalAlpha = (1 - p) * 0.5;
+      ctx.strokeStyle = ["#4285f4", "#9b72cb", "#d96570"][i];
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(cx, cy, boom * Math.hypot(width, height) * 0.55, 0, Math.PI * 2);
+      ctx.arc(width / 2, height / 2, size.h * 0.2 + outCubic(p) * width * 0.5, 0, TAU);
       ctx.stroke();
     }
+  }
 
-    const size = radius * 6;
-    particles.forEach((p, i) => {
-      const age = REDUCED ? FLIGHT * 2 : after - (i % ROWS) * 40;
-      if (age <= 0) return;
-      const t = clamp(age / FLIGHT);
-      const k = 1 - Math.pow(1 - t, 4);
-      const swirl = (1 - k) * 1.8;
-      const dx = p.x - cx, dy = p.y - cy;
-      const at = f => ({
-        x: cx + (dx * Math.cos(swirl) - dy * Math.sin(swirl)) * f,
-        y: cy + (dx * Math.sin(swirl) + dy * Math.cos(swirl)) * f
-      });
+  function logo(t, still) {
+    const show = still ? 1 : phase(t, 1100, 1900) * (1 - phase(t, 3000, 3400));
+    if (show <= 0) return;
+    const g = shine.getContext("2d");
+    g.globalCompositeOperation = "source-over";
+    g.clearRect(0, 0, shine.width, shine.height);
+    g.drawImage(art, 0, 0);
 
-      if (t < 1) {
-        for (let j = 1; j <= 5; j++) {
-          const q = at(Math.max(0, k - j * 0.05 * (1 - t)));
-          glow(q.x, q.y, radius * 1.4, "190, 215, 255", 0.3 * (1 - t) * (1 - j / 6));
-        }
-      }
-      const q = at(k);
-      ctx.globalAlpha = t < 1 || REDUCED ? 1
-        : 0.75 + 0.2 * Math.sin(elapsed / 180 + i);
-      ctx.drawImage(sprites[p.color], q.x - size / 2, q.y - size / 2, size, size);
-      ctx.globalAlpha = 1;
-    });
+    const s = mix(-0.4, 1.4, inOut(phase(t, 1900, 2900))) * shine.width;
+    const band = g.createLinearGradient(s - 100, 0, s + 100, 70);
+    band.addColorStop(0, "rgba(255,255,255,0)");
+    band.addColorStop(0.5, "rgba(255,255,255,0.85)");
+    band.addColorStop(1, "rgba(255,255,255,0)");
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = band;
+    g.fillRect(0, 0, shine.width, shine.height);
 
+    const k = still ? 1 : mix(0.8, 1, outCubic(phase(t, 1100, 2300))) + 0.18 * phase(t, 3000, 3400);
     ctx.globalCompositeOperation = "source-over";
-    drawSeal(elapsed);
+    ctx.globalAlpha = show;
+    ctx.shadowColor = "rgba(120,150,255,0.95)";
+    ctx.shadowBlur = 36;
+    ctx.drawImage(shine, (width - size.w * k) / 2, (height - size.h * k) / 2, size.w * k, size.h * k);
+    ctx.shadowBlur = 0;
+    ctx.globalCompositeOperation = "lighter";
   }
 
-  // Depois da ida, o tempo anda para trás
-  function timeline(t) {
-    if (REPEAT) t %= FULL * 2;
-    return t < FULL ? t : Math.max(0, FULL * 2 - t);
+  function draw(t) {
+    background(t);
+    if (t < END) {
+      rings(t);
+      swarm(t);
+      logo(t, false);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
   }
 
-  function notifyAnimationEnded() {
+  /* ---------- controle ---------- */
+
+  const isActive = () =>
+    grid.classList.contains("is-running") && grid.dataset.model === "gemini";
+
+  const notifyEnded = () =>
     grid.dispatchEvent(new CustomEvent("goplay:gemini-animation-ended"));
-  }
 
   function loop(now) {
     if (!running) return;
     const t = Math.max(0, now - startedAt);
-    if (!REPEAT && t >= FULL * 2) {
-      ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = BG;
-      ctx.fillRect(0, 0, width, height);
-      notifyAnimationEnded();
-      return;
-    }
-    draw(timeline(t));
-    raf = requestAnimationFrame(loop);
+    draw(t);
+    if (t < END) raf = requestAnimationFrame(loop);
+    else notifyEnded();
+  }
+
+  function still() {
+    background(1000);
+    logo(1000, true);
+    ctx.globalAlpha = 1;
   }
 
   async function start() {
-    cancelAnimationFrame(raf);
+    const id = ++run;
     running = true;
-    const current = ++run;
-    startedAt = performance.now();
-    resize();
-    draw(0);
-    await logoReady;
-    if (!running || current !== run) return;
-    buildDust();
-    startedAt = performance.now();
+    startedAt = 0;
+    const img = await loadLogo;
+    if (id !== run || !running) return;
+    if (!art) prepare(img);
+    build();
     if (REDUCED) {
-      draw(INTRO);
-      notifyAnimationEnded();
+      still();
+      notifyEnded();
       return;
     }
+    startedAt = performance.now();
     raf = requestAnimationFrame(loop);
   }
 
   function stop() {
+    run++;
     running = false;
     cancelAnimationFrame(raf);
   }
-
-  const isActive = () =>
-    grid.classList.contains("is-running") && grid.dataset.model === "gemini";
 
   function sync() {
     if (isActive() && !running) start();
@@ -339,9 +299,10 @@
     .observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
 
   new ResizeObserver(() => {
-    if (!isActive()) return;
-    resize();
-    draw(REDUCED ? INTRO : timeline(performance.now() - startedAt));
+    if (!running || !art) return;
+    build();
+    if (REDUCED) still();
+    else draw(performance.now() - startedAt);
   }).observe(grid);
 
   sync();
