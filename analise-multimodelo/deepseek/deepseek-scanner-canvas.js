@@ -15,7 +15,7 @@
 
   // Logo: pasta img, arquivo "deepSeek" (o script testa as extensões abaixo, nesta ordem).
   // Se nenhuma carregar, a animação roda normalmente, sem a abertura.
-  const LOGO_BASE = "img/deepSeek.png";
+  const LOGO_BASE = "img/deepseek.png";
   const LOGO_EXTS = [".png", ".webp", ".svg", ".jpg", ".jpeg"];
   const PRELUDE = 1700;   // duração da abertura com a logo (ms)
 
