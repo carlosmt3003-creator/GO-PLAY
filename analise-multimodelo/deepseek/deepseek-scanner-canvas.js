@@ -13,9 +13,9 @@
   const SINK = 3900;      // início do afundamento
   const END = 5200;       // tela totalmente limpa
 
-  // Logo: pasta img, arquivo "deepSeek" (o script testa as extensões abaixo, nesta ordem).
+  // Logo na pasta /img; o caminho é relativo à página analise-multimodelo/index.html.
   // Se nenhuma carregar, a animação roda normalmente, sem a abertura.
-  const LOGO_BASE = "img/deepseek.png";
+  const LOGO_BASE = "../img/deepseek";
   const LOGO_EXTS = [".png", ".webp", ".svg", ".jpg", ".jpeg"];
   const PRELUDE = 1700;   // duração da abertura com a logo (ms)
 
