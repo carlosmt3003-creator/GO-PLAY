@@ -437,6 +437,7 @@
 
     function resetAnalysisBox() {
         resultActive = false;
+        setHostResultActive(false);
         elements.scanner.hidden = true;
         if (elements.result) elements.result.hidden = true;
         if (elements.outcomeGrid) elements.outcomeGrid.hidden = true;
@@ -461,6 +462,10 @@
         catch (_) { /* O painel pode ser aberto fora do contêiner principal. */ }
     }
 
+    function setHostResultActive(value) {
+        elements.host.classList.toggle("is-result-active", Boolean(value));
+    }
+
     function finishAnalysis() {
         if (!running) return;
         const claudeVisualTest = selectedStages.length === 1 && selectedStages[0].id === "claude";
@@ -478,7 +483,8 @@
             renderResult(analysisResults, analysisMode);
         }
         setHostRunning(false);
-        resultActive = !MODO_TESTE;
+        setHostResultActive(true);
+        resultActive = true;
         startModelCooldowns();
         resetTimeout = window.setTimeout(resetAnalysisBox, resultDuration);
     }

@@ -743,6 +743,29 @@
     border-radius: 18px;
 }
 
+.analysis-frame.is-result-active .analysis-header,
+.analysis-frame.is-result-active .model-picker,
+.analysis-frame.is-result-active .generate-button,
+.analysis-frame.is-result-active .analysis-footer {
+    display: none !important;
+}
+
+.analysis-frame.is-result-active .scanner-panel {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    animation: none;
+}
+
+.analysis-frame.is-result-active .scanner-panel .section-heading { display: none; }
+.analysis-frame.is-result-active .history-grid,
+.analysis-frame.is-result-active .history-grid.has-result {
+    min-height: 250px;
+    border-radius: 18px;
+}
+
 @media (max-width: 420px) {
     .analysis-card__inner { padding: 14px 12px 10px; }
     .model-grid.model-grid--brands { gap: 6px; }
