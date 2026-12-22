@@ -1,11 +1,14 @@
 (() => {
     "use strict";
 
-    // O aviso de atualização é exclusivo do painel, nunca da tela de login.
-    if (!window.location.pathname.toLowerCase().endsWith("/painel.html")) return;
+    // O aviso aparece no painel e na Análise Certeira, nunca na tela de login.
+    const pathname = window.location.pathname.toLowerCase();
+    const isPanelPage = pathname.endsWith("/painel.html");
+    const isAnalysisPage = /\/analise-multimodelo(?:\/index\.html)?\/?$/.test(pathname);
+    if (!isPanelPage && !isAnalysisPage) return;
 
     // Em cada publicação, incremente somente a versão em version.json.
-    const VERSION_FILE = new URL("version.json", document.baseURI);
+    const VERSION_FILE = new URL(isAnalysisPage ? "../version.json" : "version.json", document.baseURI);
     const DISMISSED_KEY = "goplay-dismissed-update";
     const INSTALLED_VERSION_KEY = "goplay-installed-version";
     const CHECK_INTERVAL_MS = 120_000;
