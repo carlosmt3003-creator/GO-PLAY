@@ -8,7 +8,8 @@
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
-    const BLOQUEIO_IA = 2 * 60 * 1000;
+    const MODO_TESTE = true; // TEMPORÁRIO: libera repetir qualquer IA para testar os scanners
+    const BLOQUEIO_IA = MODO_TESTE ? 0 : 2 * 60 * 1000;
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -109,6 +110,7 @@
     }
 
     function isModelLocked(modelId, mode = getGameMode()) {
+        if (MODO_TESTE) return false;
         if (modelId === "all") return !allModelsAvailable(mode);
         return Date.now() < getModelEnd(mode, modelId);
     }
@@ -420,6 +422,10 @@
     }
 
     function startModelCooldowns() {
+        if (MODO_TESTE) {
+            updateSelectionControls();
+            return;
+        }
         const mode = analysisMode;
         const unlockAt = Date.now() + BLOQUEIO_IA;
         selectedStages.forEach(model => writeTime(keyFor(mode, model.id), unlockAt, mode, model.id));
@@ -480,7 +486,7 @@
             renderResult(analysisResults, analysisMode);
         }
         setHostRunning(false);
-        resultActive = true;
+        resultActive = !MODO_TESTE;
         startModelCooldowns();
         resetTimeout = window.setTimeout(resetAnalysisBox, resultDuration);
     }
