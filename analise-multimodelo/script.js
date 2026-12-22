@@ -35,9 +35,9 @@
     if (!elements.host || !elements.generate || !elements.grid) return;
 
     const models = [
-        { id: "deepseek", name: "DeepSeek V4.1", icon: "../img/deepseek.png" },
+        { id: "deepseek", name: "DeepSeek V4-Pro", icon: "../img/deepseek.png" },
         { id: "gpt", name: "GPT-6.3 Astra", icon: "../img/gpt.png" },
-        { id: "claude", name: "Claude Opus 5.6", icon: "../img/claude.png" },
+        { id: "claude", name: "Claude Opus 5.5", icon: "../img/claude.png" },
         { id: "gemini", name: "Gemini 4 Carbon", icon: "../img/gemini.png" }
     ];
     const hostContext = getHostContext();
