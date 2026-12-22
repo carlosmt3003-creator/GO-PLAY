@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2026.12.21.70">
+    <link rel="stylesheet" href="style.css?v=2026.12.22.79">
     <link rel="stylesheet" href="../update-manager.css?v=2026122012">
-    <script src="script.js?v=2026.12.22.78" defer></script>
+    <script src="script.js?v=2026.12.22.79" defer></script>
 </head>
 <body>
     <main class="analysis-frame" id="analysisFrame">
@@ -19,13 +19,11 @@
             <div class="analysis-card__inner">
                 <header class="analysis-header">
                     <div class="analysis-brand">
-                        <h1>Scanner da Análise Certeira</h1>
-                        <p>ANÁLISE CERTEIRA</p>
+                        <h1>Analisar com todas as IAs</h1>
+                        <p>ANÁLISE POR IA</p>
                     </div>
                     <div class="header-actions">
-                        <span class="online-badge"><span aria-hidden="true"></span>ONLINE</span>
                         <button class="icon-button" id="muteButton" type="button" aria-label="Silenciar sons" aria-pressed="false" title="Silenciar sons">♫</button>
-                        <button class="icon-button close-button" id="closeModule" type="button" aria-label="Fechar painel" title="Fechar">×</button>
                     </div>
                 </header>
 
@@ -33,50 +31,15 @@
 
                 <section class="model-picker" aria-labelledby="modelHeading">
                     <div class="section-heading">
-                        <h2 id="modelHeading">Escolha os modelos</h2>
-                        <span>SELEÇÃO</span>
+                        <h2 id="modelHeading">Quatro modelos</h2>
+                        <span>UMA ANÁLISE CONJUNTA</span>
                     </div>
-
-                    <label class="model-option model-option--all" data-model="all">
-                        <input type="radio" name="analysisModel" value="all">
-                        <span class="model-option__radio" aria-hidden="true"></span>
-                        <span class="model-logos" aria-hidden="true">
-                            <img src="../img/deepseek.png" alt="">
-                            <img src="../img/gpt.png" alt="">
-                            <img src="../img/claude.png" alt="">
-                            <img src="../img/gemini.png" alt="">
-                        </span>
-                        <span class="model-copy">
-                            <strong>Todas as IAs</strong>
-                            <small>Disponível</small>
-                        </span>
-                    </label>
-
-                    <div class="model-grid">
-                        <label class="model-option" data-model="deepseek">
-                            <input type="radio" name="analysisModel" value="deepseek">
-                            <span class="model-option__radio" aria-hidden="true"></span>
-                            <img class="model-icon" src="../img/deepseek.png" alt="">
-                            <span class="model-copy"><strong>DeepSeek</strong><small>Análise multimodelo</small></span>
-                        </label>
-                        <label class="model-option" data-model="gpt">
-                            <input type="radio" name="analysisModel" value="gpt" checked>
-                            <span class="model-option__radio" aria-hidden="true"></span>
-                            <img class="model-icon" src="../img/gpt.png" alt="">
-                            <span class="model-copy"><strong>ChatGPT</strong><small>Análise Certeira</small></span>
-                        </label>
-                        <label class="model-option" data-model="claude">
-                            <input type="radio" name="analysisModel" value="claude">
-                            <span class="model-option__radio" aria-hidden="true"></span>
-                            <img class="model-icon" src="../img/claude.png" alt="">
-                            <span class="model-copy"><strong>Claude</strong><small>Disponível</small></span>
-                        </label>
-                        <label class="model-option" data-model="gemini">
-                            <input type="radio" name="analysisModel" value="gemini">
-                            <span class="model-option__radio" aria-hidden="true"></span>
-                            <img class="model-icon" src="../img/gemini.png" alt="">
-                            <span class="model-copy"><strong>Gemini</strong><small>Disponível</small></span>
-                        </label>
+                    <input id="analysisAllModels" type="radio" name="analysisModel" value="all" checked hidden>
+                    <div class="model-grid model-grid--brands" role="list" aria-label="Modelos incluídos na análise">
+                        <div class="model-tile" role="listitem"><img src="../img/gpt.png" alt=""><span>ChatGPT</span></div>
+                        <div class="model-tile" role="listitem"><img src="../img/claude.png" alt=""><span>Claude</span></div>
+                        <div class="model-tile" role="listitem"><img src="../img/gemini.png" alt=""><span>Gemini</span></div>
+                        <div class="model-tile" role="listitem"><img src="../img/deepseek.png" alt=""><span>DeepSeek</span></div>
                     </div>
                 </section>
 
@@ -103,7 +66,7 @@
                 
 
                 <button class="generate-button" id="generateButton" type="button" disabled>
-                    ANALISAR CHATGPT
+                    ANALISAR COM TODAS AS IAs
                 </button>
                 <footer class="analysis-footer">GO PLAY · JOGUE COM RESPONSABILIDADE.</footer>
             </div>

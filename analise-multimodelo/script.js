@@ -409,7 +409,9 @@
         syncHostModelIcon(checked?.value);
         const canRun = Boolean(!resultActive && checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
         elements.generate.disabled = running || resultActive || !canRun;
-        if (checked?.value === "claude") {
+        if (checked?.value === "all") {
+            elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> ANALISAR COM TODAS AS IAs";
+        } else if (checked?.value === "claude") {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> ANALISAR CLAUDE";
         } else if (selectedStages.length && analysisResults !== null) {
             elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> GERAR NOVA ANÁLISE";
@@ -465,6 +467,7 @@
     }
 
     function setHostRunning(value) {
+        elements.host.classList.toggle("is-running", Boolean(value));
         try { hostContext.widget?.classList.toggle("is-running", Boolean(value)); }
         catch (_) { /* O painel pode ser aberto fora do contêiner principal. */ }
     }
