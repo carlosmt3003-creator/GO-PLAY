@@ -6,8 +6,7 @@
     const DURACAO_ANALISE = 6000;
     const DURACAO_AUDIO_FALLBACK = 10500;
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
-    const DURACAO_CLAUDE_PARTICULAS = 6500;
-    const DURACAO_CLAUDE_VARREDURA = 1450;
+    const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
     const BLOQUEIO_IA = 60 * 1000;
     const TESTE_SEM_COOLDOWN_IA = true; // Temporário; mude para false para restaurar a recarga de 60s.
     const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
@@ -298,12 +297,8 @@
         elements.grid.classList.add("is-running");
         if (claudeVisualTest) {
             timelineTimeouts.push(window.setTimeout(
-                () => elements.grid.classList.add("is-final-scanning"),
-                DURACAO_CLAUDE_PARTICULAS
-            ));
-            timelineTimeouts.push(window.setTimeout(
                 () => elements.grid.classList.add("is-clearing"),
-                DURACAO_CLAUDE_PARTICULAS + DURACAO_CLAUDE_VARREDURA
+                DURACAO_CLAUDE_LIMPEZA_INICIO
             ));
         }
         timelineTimeouts.push(window.setTimeout(
