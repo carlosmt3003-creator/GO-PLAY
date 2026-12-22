@@ -3581,6 +3581,43 @@ input:focus-visible {
     display: none;
 }
 
+.global-audio-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid rgba(19, 201, 133, 0.48);
+    border-radius: 11px;
+    background: rgba(8, 24, 17, 0.9);
+    color: #eafff4;
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.55px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+}
+
+.global-audio-toggle.is-audio-on {
+    border-color: rgba(34, 229, 92, 0.62);
+    box-shadow: 0 0 11px rgba(34, 229, 92, 0.19), inset 0 0 8px rgba(34, 229, 92, 0.05);
+}
+
+.global-audio-toggle:not(.is-audio-on) {
+    border-color: rgba(176, 205, 187, 0.16);
+    box-shadow: none;
+    opacity: 0.62;
+    filter: saturate(0.45);
+}
+
+.global-audio-toggle:hover { border-color: rgba(34, 229, 92, 0.72); }
+.global-audio-toggle:focus-visible { outline: 2px solid #9effbb; outline-offset: 3px; }
+.global-audio-toggle .audio-toggle__icon { font-size: 16px; line-height: 1; }
+.global-audio-toggle .audio-toggle__label { line-height: 1; }
+
 /* Ajuste do cabeçalho em celulares */
 @media (max-width: 700px) {
     .header {
@@ -3597,6 +3634,11 @@ input:focus-visible {
         order: 3;
         width: 100%;
         min-height: 48px;
+    }
+
+    .global-audio-toggle {
+        order: 2;
+        min-width: 90px;
     }
 
 }/* =====================================================

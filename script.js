@@ -50,6 +50,47 @@ let doublesRunning = false;
 let audioContext = null;
 let navigationReady = false;
 
+const MASTER_AUDIO_STORAGE_KEY = "goplay_master_audio_muted";
+const masterAudioButton = $("#masterAudioButton");
+function readGlobalAudioMuted() {
+    try { return localStorage.getItem(MASTER_AUDIO_STORAGE_KEY) === "true"; }
+    catch (_) { return false; }
+}
+let masterAudioMuted = readGlobalAudioMuted();
+
+function syncMasterAudioButton() {
+    if (!masterAudioButton) return;
+    const enabled = !masterAudioMuted;
+    masterAudioButton.classList.toggle("is-audio-on", enabled);
+    masterAudioButton.setAttribute("aria-pressed", String(enabled));
+    masterAudioButton.setAttribute("aria-label", enabled ? "Silenciar todos os sons do GO PLAY" : "Ativar todos os sons do GO PLAY");
+    masterAudioButton.title = enabled ? "Som geral ligado" : "Som geral desligado";
+}
+
+function setGlobalAudioMuted(value, persist = true) {
+    masterAudioMuted = Boolean(value);
+    if (persist) {
+        try { localStorage.setItem(MASTER_AUDIO_STORAGE_KEY, String(masterAudioMuted)); }
+        catch (_) { /* O controle local continua funcionando sem persistência. */ }
+    }
+    syncMasterAudioButton();
+    if (typeof scannerSound !== "undefined" && typeof scannerSound.setMuted === "function") {
+        scannerSound.setMuted(masterAudioMuted);
+        if (!masterAudioMuted && (colorRunning || doublesRunning)) scannerSound.start(() => {});
+    }
+    if (masterAudioMuted && audioContext?.suspend) {
+        const suspended = audioContext.suspend();
+        suspended?.catch?.(() => {});
+    }
+    window.dispatchEvent(new CustomEvent("goplay:master-audio-muted", { detail: { muted: masterAudioMuted } }));
+}
+
+masterAudioButton?.addEventListener("click", () => setGlobalAudioMuted(!masterAudioMuted));
+window.addEventListener("storage", event => {
+    if (event.key === MASTER_AUDIO_STORAGE_KEY) setGlobalAudioMuted(event.newValue === "true", false);
+});
+setGlobalAudioMuted(masterAudioMuted, false);
+
 /* ID do timeout do reset automático conforme o nível de gale.
    Guardado para poder cancelar agendamentos antigos e evitar
    que um reset dispare em cima de uma análise recém-gerada. */
@@ -440,9 +481,10 @@ async function getAudioContext() {
 }
 
 async function playInterfaceSound() {
+    if (masterAudioMuted) return;
     try {
         const ctx = await getAudioContext();
-        if (!ctx) return;
+        if (!ctx || masterAudioMuted) return;
 
         const oscillator = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -464,9 +506,10 @@ async function playInterfaceSound() {
 
 /* Função legada — não é mais chamada no fluxo. */
 async function playScannerSound() {
+    if (masterAudioMuted) return;
     try {
         const ctx = await getAudioContext();
-        if (!ctx) return;
+        if (!ctx || masterAudioMuted) return;
 
         const oscillator = ctx.createOscillator();
         const gain = ctx.createGain();

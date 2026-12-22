@@ -13,11 +13,18 @@
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
+    const MASTER_AUDIO_MUTE_KEY = "goplay_master_audio_muted";
+    const AI_AUDIO_MUTE_KEY = "goplay_ai_audio_muted";
+    function readAudioMutePreference(key) {
+        try { return localStorage.getItem(key) === "true"; }
+        catch (_) { return false; }
+    }
 
     const elements = {
         host: $("#analysisFrame"),
         generate: $("#generateButton"),
         close: $("#closeModule"),
+        masterMute: $("#masterAudioButton"),
         mute: $("#muteButton"),
         scanner: $("#scannerPanel"),
         grid: $("#historyGrid"),
@@ -48,7 +55,8 @@
     let running = false;
     let resultActive = false;
     let claudePreviewCompleted = false;
-    let muted = false;
+    let masterAudioMuted = readAudioMutePreference(MASTER_AUDIO_MUTE_KEY);
+    let aiAudioMuted = readAudioMutePreference(AI_AUDIO_MUTE_KEY);
     let audioUnlocked = false;
     let cooldownInterval = null;
     let cooldownAnimationFrame = null;
@@ -212,7 +220,7 @@
 
     async function playReverseScannerAudio(cycle) {
         const buffer = await prepareReverseAudio();
-        if (!buffer || muted || !audioUnlocked || cycle !== audioCycle) return;
+        if (!buffer || isAudioMuted() || !audioUnlocked || cycle !== audioCycle) return;
         try {
             await reverseAudioContext.resume();
             reverseAudioSource?.stop();
@@ -227,7 +235,7 @@
     }
 
     function playScanner() {
-        if (muted || !audioUnlocked) return;
+        if (isAudioMuted() || !audioUnlocked) return;
         const cycle = ++audioCycle;
         prepareReverseAudio();
         scannerAudio.onended = () => playReverseScannerAudio(cycle);
@@ -239,7 +247,7 @@
     }
 
     function playClaudeScannerAudio() {
-        if (muted || !audioUnlocked) return;
+        if (isAudioMuted() || !audioUnlocked) return;
         claudeScannerAudio.onended = finishAnalysis;
         try {
             claudeScannerAudio.currentTime = 0;
@@ -262,13 +270,69 @@
         elements.grid.dispatchEvent(new CustomEvent("goplay:shared-scanner-stop-audio"));
     }
 
+    function isAudioMuted() {
+        return masterAudioMuted || aiAudioMuted;
+    }
+
+    function saveAudioMutePreference(key, value) {
+        try { localStorage.setItem(key, String(value)); }
+        catch (_) { /* A preferência continua valendo nesta sessão. */ }
+    }
+
+    function syncAudioMuteButtons() {
+        if (elements.masterMute) {
+            const enabled = !masterAudioMuted;
+            elements.masterMute.classList.toggle("is-audio-on", enabled);
+            elements.masterMute.classList.toggle("is-muted", !enabled);
+            elements.masterMute.setAttribute("aria-pressed", String(enabled));
+            elements.masterMute.setAttribute("aria-label", enabled ? "Silenciar todos os sons do GO PLAY" : "Ativar todos os sons do GO PLAY");
+            elements.masterMute.title = enabled ? "Som geral ligado" : "Som geral desligado";
+        }
+        if (elements.mute) {
+            const enabled = !isAudioMuted();
+            elements.mute.classList.toggle("is-audio-on", enabled);
+            elements.mute.classList.toggle("is-muted", !enabled);
+            elements.mute.setAttribute("aria-pressed", String(!aiAudioMuted));
+            elements.mute.setAttribute("aria-label", aiAudioMuted ? "Ativar som das quatro IAs" : "Silenciar som das quatro IAs");
+            elements.mute.title = masterAudioMuted && !aiAudioMuted
+                ? "O som das IAs está liberado, mas o som geral está desligado."
+                : aiAudioMuted ? "Som das quatro IAs desligado" : "Som das quatro IAs ligado";
+        }
+    }
+
+    function resumeCurrentAnalysisAudio() {
+        if (!running || resultActive || isAudioMuted() || !audioUnlocked) return;
+        if (selectedStages.length > 1) {
+            elements.grid.dispatchEvent(new CustomEvent("goplay:shared-scanner-play-audio"));
+        } else if (selectedStages.length === 1 && ["gpt", "claude", "gemini", "deepseek"].includes(selectedStages[0].id)) {
+            playClaudeScannerAudio();
+        } else if (selectedStages.length === 1) {
+            playScanner();
+        }
+    }
+
+    function applyAIAudioMuted(value, persist = true) {
+        aiAudioMuted = Boolean(value);
+        if (persist) saveAudioMutePreference(AI_AUDIO_MUTE_KEY, aiAudioMuted);
+        syncAudioMuteButtons();
+        if (isAudioMuted()) stopScanner();
+        else resumeCurrentAnalysisAudio();
+    }
+
+    function applyMasterAudioMuted(value, persist = true) {
+        masterAudioMuted = Boolean(value);
+        if (persist) saveAudioMutePreference(MASTER_AUDIO_MUTE_KEY, masterAudioMuted);
+        syncAudioMuteButtons();
+        if (isAudioMuted()) stopScanner();
+        else resumeCurrentAnalysisAudio();
+    }
+
     function toggleMute() {
-        muted = !muted;
-        elements.mute?.setAttribute("aria-pressed", String(muted));
-        elements.mute?.setAttribute("aria-label", muted ? "Ativar som" : "Silenciar som");
-        elements.mute?.setAttribute("title", muted ? "Ativar som" : "Silenciar som");
-        elements.mute?.classList.toggle("is-muted", muted);
-        if (muted) stopScanner();
+        applyAIAudioMuted(!aiAudioMuted);
+    }
+
+    function toggleMasterMute() {
+        applyMasterAudioMuted(!masterAudioMuted);
     }
 
     function buildScanner() {
@@ -729,6 +793,12 @@
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
+    elements.masterMute?.addEventListener("click", toggleMasterMute);
+    window.addEventListener("storage", event => {
+        if (event.key === MASTER_AUDIO_MUTE_KEY) applyMasterAudioMuted(event.newValue === "true", false);
+        else if (event.key === AI_AUDIO_MUTE_KEY) applyAIAudioMuted(event.newValue === "true", false);
+    });
+    syncAudioMuteButtons();
     window.addEventListener("resize", refreshCooldownBorders, { passive: true });
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });

@@ -255,12 +255,20 @@
   }
 
   function playAudio() {
+    if (!running || !isAudioAllowed()) return;
     try {
       scannerAudio.pause();
       scannerAudio.currentTime = 0;
       const promise = scannerAudio.play();
       if (promise?.catch) promise.catch(() => {});
     } catch (_) { /* Falha de áudio não interrompe a animação. */ }
+  }
+
+  function isAudioAllowed() {
+    try {
+      return localStorage.getItem("goplay_master_audio_muted") !== "true" &&
+        localStorage.getItem("goplay_ai_audio_muted") !== "true";
+    } catch (_) { return true; }
   }
 
   function stopAudio() {
@@ -327,6 +335,7 @@
   }).observe(grid);
 
   grid.addEventListener("goplay:shared-scanner-stop-audio", stopAudio);
+  grid.addEventListener("goplay:shared-scanner-play-audio", playAudio);
 
   sync();
 })();

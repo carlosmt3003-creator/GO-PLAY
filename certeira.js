@@ -75,6 +75,25 @@
     let audioCtx = null;
     let alertTimeout = null;
     let rollTimer = null;
+    const MASTER_AUDIO_STORAGE_KEY = "goplay_master_audio_muted";
+    let masterAudioMuted = (() => {
+        try { return localStorage.getItem(MASTER_AUDIO_STORAGE_KEY) === "true"; }
+        catch (_) { return false; }
+    })();
+
+    function syncMasterAudioMuted(value) {
+        masterAudioMuted = Boolean(value);
+        if (!audioCtx) return;
+        const operation = masterAudioMuted ? audioCtx.suspend?.() : audioCtx.resume?.();
+        operation?.catch?.(() => {});
+    }
+
+    window.addEventListener("goplay:master-audio-muted", event => {
+        syncMasterAudioMuted(event.detail?.muted);
+    });
+    window.addEventListener("storage", event => {
+        if (event.key === MASTER_AUDIO_STORAGE_KEY) syncMasterAudioMuted(event.newValue === "true");
+    });
 
     const cards = Array.from(
         document.querySelectorAll(".certeira-ai-option")
@@ -84,6 +103,7 @@
 
     // Prepara o áudio (precisa ser chamado dentro de um clique)
     function prepareAudio() {
+        if (masterAudioMuted) return;
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return;
@@ -106,7 +126,7 @@
         startAlertStyle();
 
         try {
-            if (audioCtx) {
+            if (!masterAudioMuted && audioCtx) {
                 if (audioCtx.state === "suspended") audioCtx.resume();
 
                 const master = audioCtx.createGain();

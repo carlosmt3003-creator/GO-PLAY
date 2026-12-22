@@ -1,79 +1,116 @@
 "use strict";
 
 const scannerSound = (() => {
+    const MASTER_AUDIO_STORAGE_KEY = "goplay_master_audio_muted";
     let audio = null;
     let isPlaying = false;
+    let isMuted = readMutedPreference();
     let userVolume = 0.7;
     let onEndCallback = null;
+    let fadeOutTimer = null;
 
-    const loadAudio = () => {
+    function readMutedPreference() {
+        try { return localStorage.getItem(MASTER_AUDIO_STORAGE_KEY) === "true"; }
+        catch (_) { return false; }
+    }
+
+    function loadAudio() {
         if (!audio) {
             audio = new Audio("scanner-sound.mp3");
-            audio.loop = false; // Toca apenas uma vez
+            audio.loop = false;
             audio.preload = "auto";
             audio.load();
-            
-            // Quando o áudio terminar naturalmente, avisa o sistema
             audio.addEventListener("ended", () => {
                 isPlaying = false;
                 if (onEndCallback) onEndCallback();
             });
         }
         return audio;
-    };
+    }
 
-    const start = (callback) => {
-        if (isPlaying) return;
-        
-        const a = loadAudio();
-        a.volume = userVolume;
-        a.currentTime = 0;
-        onEndCallback = callback; // Guarda a função que avisa o final
-        
-        a.play().then(() => {
-            isPlaying = true;
-        }).catch(err => {
-            console.warn("Áudio bloqueado ou não encontrado:", err);
-            if (onEndCallback) onEndCallback();
-        });
-    };
-
-    const stop = () => {
-        if (!audio || !isPlaying) return;
-        
-        // Fade-out suave caso o usuário cancele
-        const fadeOut = setInterval(() => {
-            if (audio.volume > 0.05) {
-                audio.volume -= 0.05;
-            } else {
-                audio.pause();
-                audio.currentTime = 0;
-                audio.volume = userVolume;
-                isPlaying = false;
-                clearInterval(fadeOut);
-            }
-        }, 50);
-    };
-
-    const setVolume = (v) => {
-        userVolume = Math.max(0, Math.min(1, Number(v) || 0));
-        if (audio) audio.volume = userVolume;
-    };
-
-    // NOVO: Função para o script.js pegar a duração do áudio
-    const getDuration = () => {
-        if (audio && !isNaN(audio.duration)) {
-            return audio.duration;
+    function clearFade() {
+        if (fadeOutTimer !== null) {
+            clearInterval(fadeOutTimer);
+            fadeOutTimer = null;
         }
-        return 7; // Padrão de 7s caso o áudio ainda não tenha carregado
-    };
+    }
 
-    // Pré-carrega o áudio assim que a página abre (evita atraso no primeiro clique)
+    function start(callback) {
+        if (isMuted) return false;
+        const item = loadAudio();
+        if (fadeOutTimer !== null) {
+            clearFade();
+            item.volume = userVolume;
+        }
+        if (isPlaying) return false;
+
+        item.volume = userVolume;
+        item.currentTime = 0;
+        onEndCallback = callback;
+        item.play().then(() => {
+            if (isMuted) {
+                item.pause();
+                item.currentTime = 0;
+                isPlaying = false;
+                return;
+            }
+            isPlaying = true;
+        }).catch(error => {
+            console.warn("Áudio bloqueado ou não encontrado:", error);
+            if (!isMuted && onEndCallback) onEndCallback();
+        });
+        return true;
+    }
+
+    function stop() {
+        if (!audio) return;
+        clearFade();
+
+        if (!isPlaying) {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.volume = userVolume;
+            return;
+        }
+
+        fadeOutTimer = setInterval(() => {
+            if (!audio || audio.volume <= 0.05) {
+                if (audio) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                    audio.volume = userVolume;
+                }
+                isPlaying = false;
+                clearFade();
+                return;
+            }
+            audio.volume = Math.max(0, audio.volume - 0.05);
+        }, 50);
+    }
+
+    function setMuted(value) {
+        isMuted = Boolean(value);
+        if (isMuted) stop();
+    }
+
+    function setVolume(value) {
+        userVolume = Math.max(0, Math.min(1, Number(value) || 0));
+        if (audio) audio.volume = userVolume;
+    }
+
+    function getDuration() {
+        return audio && !Number.isNaN(audio.duration) ? audio.duration : 7;
+    }
+
+    window.addEventListener("storage", event => {
+        if (event.key === MASTER_AUDIO_STORAGE_KEY) setMuted(event.newValue === "true");
+    });
+
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", loadAudio);
     } else {
         loadAudio();
     }
 
-    return { start, stop, setVolume, getDuration };
+    return { start, stop, setMuted, isMuted: () => isMuted, setVolume, getDuration };
 })();

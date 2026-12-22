@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2026.12.22.103">
+    <link rel="stylesheet" href="style.css?v=2026.12.22.104">
     <link rel="stylesheet" href="../update-manager.css?v=2026122012">
-    <script src="script.js?v=2026.12.22.103" defer></script>
+    <script src="script.js?v=2026.12.22.104" defer></script>
 </head>
 <body>
     <main class="analysis-frame" id="analysisFrame">
@@ -23,7 +23,12 @@
                         <p>ANÁLISE POR IA</p>
                     </div>
                     <div class="header-actions">
-                        <button class="icon-button" id="muteButton" type="button" aria-label="Silenciar sons" aria-pressed="false" title="Silenciar sons">♫</button>
+                        <button class="icon-button sound-toggle is-audio-on" id="masterAudioButton" type="button" aria-label="Silenciar todos os sons do GO PLAY" aria-pressed="true" title="Som geral ligado">
+                            <span class="sound-toggle__icon" aria-hidden="true">♫</span><span class="sound-toggle__label">GERAL</span>
+                        </button>
+                        <button class="icon-button sound-toggle is-audio-on" id="muteButton" type="button" aria-label="Silenciar som das quatro IAs" aria-pressed="true" title="Som das quatro IAs ligado">
+                            <span class="sound-toggle__icon" aria-hidden="true">♫</span><span class="sound-toggle__label">4 IAs</span>
+                        </button>
                     </div>
                 </header>
 
@@ -83,7 +88,7 @@
     <script src="deepseek/deepseek-scanner-canvas.js?v=202612221832"></script>
     <script src="claude/claude-scanner-canvas.js?v=2026122278"></script>
     <script src="gemini/gemini-scanner-canvas.js?v=202612221058"></script>
-    <script src="todas-ias/todas-ias-scanner-canvas.js?v=2026.12.22.84"></script>
+    <script src="todas-ias/todas-ias-scanner-canvas.js?v=2026.12.22.104"></script>
     <script src="../update-manager.js?v=202612221104"></script>
 </body>
 </html>
