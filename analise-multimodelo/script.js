@@ -9,6 +9,7 @@
     const DURACAO_CLAUDE_PARTICULAS = 6500;
     const DURACAO_CLAUDE_VARREDURA = 1450;
     const BLOQUEIO_IA = 60 * 1000;
+    const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -92,7 +93,7 @@
     }
 
     function keyFor(_mode, modelId) {
-        return `goplay_mm_v2_${modelId}_cooldown`;
+        return `goplay_mm_v3_${modelId}_cooldown`;
     }
 
     function startKeyFor(mode, modelId) {
@@ -111,6 +112,36 @@
             localStorage.setItem(keyFor(mode, modelId), String(endsAt));
             localStorage.setItem(startKeyFor(mode, modelId), String(startedAt));
         } catch (_) { /* A memória mantém o progresso durante esta sessão. */ }
+    }
+
+    function savePendingAnalysis(mode, stages) {
+        try {
+            localStorage.setItem(PENDING_ANALYSIS_KEY, JSON.stringify({
+                mode,
+                modelIds: stages.map(model => model.id),
+                savedAt: Date.now()
+            }));
+        } catch (_) { /* A análise continua mesmo se o armazenamento estiver indisponível. */ }
+    }
+
+    function clearPendingAnalysis() {
+        try { localStorage.removeItem(PENDING_ANALYSIS_KEY); }
+        catch (_) { /* A análise e o cooldown continuam válidos em memória. */ }
+    }
+
+    function recoverPendingAnalysis() {
+        let pending;
+        try { pending = JSON.parse(localStorage.getItem(PENDING_ANALYSIS_KEY) || "null"); }
+        catch (_) { clearPendingAnalysis(); return false; }
+        if (!pending || !Array.isArray(pending.modelIds)) return false;
+
+        const stages = models.filter(model => pending.modelIds.includes(model.id));
+        if (!stages.length) { clearPendingAnalysis(); return false; }
+        const mode = pending.mode === "football" ? "football" : "mega";
+        const stagesWithoutCooldown = stages.filter(model => !isModelLocked(model.id, mode));
+        if (stagesWithoutCooldown.length) startModelCooldowns(stagesWithoutCooldown, mode, Date.now());
+        clearPendingAnalysis();
+        return true;
     }
 
     function getModelEnd(mode, modelId) {
@@ -434,12 +465,25 @@
         refreshCooldownBorders();
     }
 
-    function startModelCooldowns(startedAt = Date.now()) {
-        const mode = analysisMode;
+    function startModelCooldowns(stages = selectedStages, mode = analysisMode, startedAt = Date.now()) {
         const unlockAt = startedAt + BLOQUEIO_IA;
-        selectedStages.forEach(model => writeCooldown(mode, model.id, startedAt, unlockAt));
+        stages.forEach(model => writeCooldown(mode, model.id, startedAt, unlockAt));
         updateSelectionControls();
         ensureCooldownRefresh();
+    }
+
+    function clearModelCooldown(mode, modelId) {
+        delete cooldownMemory[modelId];
+        delete cooldownStartMemory[modelId];
+        try {
+            localStorage.removeItem(keyFor(mode, modelId));
+            localStorage.removeItem(startKeyFor(mode, modelId));
+        } catch (_) { /* A limpeza visual não depende do armazenamento. */ }
+    }
+
+    function clearCooldownOutline(card) {
+        card.querySelector(".model-option__cooldown")?.remove();
+        card.classList.remove("is-cooldown-active", "is-cooldown-complete");
     }
 
     function ensureCooldownOutline(card) {
@@ -490,16 +534,23 @@
         document.querySelectorAll(".model-grid--brands .model-option[data-model]").forEach(card => {
             const id = card.dataset.model;
             const endsAt = getModelEnd(mode, id);
-            if (!endsAt) return;
+            if (!endsAt) {
+                clearCooldownOutline(card);
+                return;
+            }
+            if (endsAt <= now) {
+                clearModelCooldown(mode, id);
+                clearCooldownOutline(card);
+                return;
+            }
             const startedAt = getModelStart(mode, id);
             const duration = Math.max(1, endsAt - startedAt);
             const progress = Math.max(0, Math.min(100, ((now - startedAt) / duration) * 100));
-            const active = endsAt > now;
             const path = ensureCooldownOutline(card);
             path.setAttribute("stroke-dashoffset", (100 - progress).toFixed(2));
-            card.classList.toggle("is-cooldown-active", active);
-            card.classList.toggle("is-cooldown-complete", !active);
-            if (active) hasActiveCooldown = true;
+            card.classList.add("is-cooldown-active");
+            card.classList.remove("is-cooldown-complete");
+            hasActiveCooldown = true;
         });
 
         if (hasActiveCooldown) {
@@ -525,6 +576,8 @@
     }
 
     function resetAnalysisBox() {
+        const completedStages = selectedStages.slice();
+        const completedMode = analysisMode;
         resultActive = false;
         setHostResultActive(false);
         elements.scanner.hidden = true;
@@ -545,7 +598,13 @@
         analysisResults = null;
         claudePreviewCompleted = false;
         resetTimeout = null;
-        updateSelectionControls();
+        if (completedStages.length) {
+            startModelCooldowns(completedStages, completedMode, Date.now());
+            clearPendingAnalysis();
+        } else {
+            clearPendingAnalysis();
+            updateSelectionControls();
+        }
     }
 
     function setHostRunning(value) {
@@ -592,10 +651,10 @@
 
         analysisMode = mode;
         selectedStages = chosen;
+        savePendingAnalysis(mode, chosen);
         claudePreviewCompleted = false;
         analysisResults = calculateDistribution(mode);
         running = true;
-        startModelCooldowns();
         clearTimers();
         elements.scanner.hidden = false;
         if (elements.result) elements.result.hidden = true;
@@ -664,6 +723,6 @@
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
     installHostGuards();
-    updateSelectionControls();
+    if (!recoverPendingAnalysis()) updateSelectionControls();
     if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();
 })();
