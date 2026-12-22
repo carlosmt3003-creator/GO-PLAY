@@ -407,16 +407,9 @@
             checked.checked = false;
         }
         syncHostModelIcon(checked?.value);
-        const canRun = Boolean(!resultActive && checked && MODELOS_LIBERADOS.has(checked.value) && !isModelLocked(checked.value, mode));
+        const canRun = Boolean(!resultActive && allModelsAvailable(mode));
         elements.generate.disabled = running || resultActive || !canRun;
-        const selectedNames = {
-            all: "ANALISAR COM TODAS AS IAs",
-            gpt: "ANALISAR CHATGPT",
-            claude: "ANALISAR CLAUDE",
-            gemini: "ANALISAR GEMINI",
-            deepseek: "ANALISAR DEEPSEEK"
-        };
-        elements.generate.innerHTML = `<span aria-hidden='true'>✦</span> ${selectedNames[checked?.value] || "ESCOLHA UMA IA"}`;
+        elements.generate.innerHTML = "<span aria-hidden='true'>✦</span> ANALISAR COM TODAS AS IAs";
     }
 
     function startModelCooldowns() {
@@ -490,10 +483,10 @@
         resetTimeout = window.setTimeout(resetAnalysisBox, resultDuration);
     }
 
-    function startAnalysis() {
+    function startAnalysis(forcedModel = null) {
         if (running || resultActive) return;
         const mode = getGameMode();
-        const selectedValue = $("input[name='analysisModel']:checked")?.value || "all";
+        const selectedValue = forcedModel || $("input[name='analysisModel']:checked")?.value || "all";
         const chosen = selectedValue === "all" ? models : models.filter(model => model.id === selectedValue);
         if (!chosen.length || chosen.some(model => isModelLocked(model.id, mode))) {
             updateSelectionControls();
@@ -551,8 +544,8 @@
         } catch (_) { /* Eventos externos são opcionais. */ }
     }
 
-    document.querySelectorAll("input[name='analysisModel']").forEach(input => {
-        input.addEventListener("change", updateSelectionControls);
+    document.querySelectorAll(".model-grid--brands input[name='analysisModel']").forEach(input => {
+        input.addEventListener("change", () => startAnalysis(input.value));
     });
     elements.grid.addEventListener("goplay:gemini-animation-ended", () => {
         if (!running || !selectedStages.some(model => model.id === "gemini")) return;
@@ -566,7 +559,7 @@
         if (!running || selectedStages.length < 2) return;
         finishAnalysis();
     });
-    elements.generate.addEventListener("click", startAnalysis);
+    elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
