@@ -1362,6 +1362,8 @@ console.log("MEGA SIC - Interface inicializada.");
 
 (function () {
     const SLOT_MS = 3 * 60 * 1000;
+    const MINUTO_MS = 60 * 1000;
+    const SLOT_VISIBILIDADE_MS = SLOT_MS + MINUTO_MS;
     const HORA_MS = 60 * 60 * 1000;
     const MIN_POR_HORA = 4;
     const MAX_POR_HORA = 6;
@@ -1572,11 +1574,11 @@ console.log("MEGA SIC - Interface inicializada.");
         limparAgendasAntigas(horaAtual);
 
         const proximos = todos
-            .filter(inicio => inicio + SLOT_MS > agora)
+            .filter(inicio => inicio + SLOT_VISIBILIDADE_MS > agora)
             .slice(0, QTD_PROXIMOS);
 
         const encerrados = todos
-            .filter(inicio => inicio + SLOT_MS <= agora)
+            .filter(inicio => inicio + SLOT_VISIBILIDADE_MS <= agora)
             .slice(-QTD_ENCERRADOS)
             .reverse();
 
@@ -1602,7 +1604,7 @@ console.log("MEGA SIC - Interface inicializada.");
 
     /* ---------- Cartões ---------- */
 
-    function montarCartao(inicio, tipo, agora, quentes, falhas = new Set(), horarioAgora = null) {
+    function montarCartao(inicio, tipo, agora, quentes, falhas = new Set()) {
         const fim = inicio + SLOT_MS;
         const destaque = quentes.has(inicio);
         const historicoHoras = calcularHistorico(inicio, destaque ? 3 : 2);
@@ -1618,7 +1620,7 @@ console.log("MEGA SIC - Interface inicializada.");
 
         let tags = "";
         if (tipo === "proximo") {
-            const emAndamento = inicio === horarioAgora;
+            const emAndamento = agora >= inicio && agora < inicio + SLOT_VISIBILIDADE_MS;
             tags = `
                 <span class="hr-tag ${emAndamento ? "hr-tag-now" : "hr-tag-upcoming"}">${emAndamento ? "AGORA" : "EM BREVE"}</span>
                 ${frequenciaTag()}
@@ -1663,7 +1665,7 @@ console.log("MEGA SIC - Interface inicializada.");
     const ESPERA_RESULTADO_MS = 20 * 60 * 1000;
 
     function aguardandoResultado(inicio, agora) {
-        const fim = inicio + SLOT_MS;
+        const fim = inicio + SLOT_VISIBILIDADE_MS;
         return agora < fim + ESPERA_RESULTADO_MS;
     }
 
@@ -1714,9 +1716,8 @@ console.log("MEGA SIC - Interface inicializada.");
 
     function renderizar(agora) {
         const { proximos, encerrados, quentes } = montarListas(agora);
-        const horarioAgora = proximos.find(inicio => agora >= inicio && agora < inicio + SLOT_MS) ?? null;
         const assinatura =
-            proximos.map(inicio => inicio + (inicio === horarioAgora ? "a" : "p")).join(",") +
+            proximos.map(inicio => inicio + (agora >= inicio && agora < inicio + SLOT_VISIBILIDADE_MS ? "a" : "p")).join(",") +
             "|" + encerrados.join(",") +
             "|" + encerrados.map(inicio => aguardandoResultado(inicio, agora) ? "A" : "R").join("") +
             "|" + Array.from(quentes).sort().join(",");
@@ -1724,7 +1725,7 @@ console.log("MEGA SIC - Interface inicializada.");
         assinaturaAtual = assinatura;
 
         elProximos.innerHTML = proximos
-            .map(inicio => montarCartao(inicio, "proximo", agora, quentes, new Set(), horarioAgora))
+            .map(inicio => montarCartao(inicio, "proximo", agora, quentes, new Set()))
             .join("");
 
         const falhas = escolherFalhas(encerrados, agora);
