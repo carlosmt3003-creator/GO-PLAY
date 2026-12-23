@@ -75,6 +75,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612222158">
+    <link rel="stylesheet" href="mensagens-agentes.css?v=202612230724">
     <link rel="stylesheet" href="game-selector.css?v=1">
     <link rel="stylesheet" href="football-blitz.css?v=2026122003">
     <link rel="stylesheet" href="limites.css?v=4">
@@ -298,6 +299,29 @@
                 <button type="button" class="daily-login-claim" id="dailyLoginClaim">PEGAR LOGIN · +10 ENTRADAS</button>
                 <p class="daily-login-message" id="dailyLoginMessage" role="status" aria-live="polite"></p>
             </div>
+        </section>
+
+        <section class="agent-messages-panel" aria-labelledby="agentMessagesTitle">
+            <div class="agent-messages-heading">
+                <h2 id="agentMessagesTitle">Mensagens dos agentes</h2>
+                <p>Cadastre suas mensagens manualmente. Cada uma recebe uma etiqueta: SEM GALE ou G1.</p>
+            </div>
+
+            <form class="agent-message-form" id="agentMessageForm">
+                <label class="sr-only" for="agentMessageAgent">Agente</label>
+                <select id="agentMessageAgent" required>
+                    <option value="Nova">Nova</option>
+                    <option value="Orion">Orion</option>
+                    <option value="Apollo">Apollo</option>
+                    <option value="Ultran">Ultran</option>
+                </select>
+                <label class="sr-only" for="agentMessageText">Mensagem do agente</label>
+                <textarea id="agentMessageText" maxlength="500" rows="2" placeholder="Digite a mensagem que deseja salvar" required></textarea>
+                <button class="agent-message-save" type="submit">Salvar mensagem</button>
+            </form>
+            <p class="agent-messages-storage-note">As mensagens ficam salvas neste aparelho e podem ser removidas quando quiser.</p>
+            <p class="agent-messages-status" id="agentMessagesStatus" role="status" aria-live="polite"></p>
+            <div class="agent-messages-list" id="agentMessagesList" aria-live="polite"></div>
         </section>
 
         <div class="analysis-grid">
@@ -766,6 +790,7 @@
 <script src="scanner-sound.js?v=202612221920"></script>
 <script src="limites.js?v=5"></script>
 <script src="login-diario.js?v=3"></script>
+<script src="mensagens-agentes.js?v=202612230724"></script>
 <script src="script.js?v=202612230715"></script>
 <script src="qia-cloud-sync.js?v=2026122101"></script>
 <script src="football-blitz.js?v=202612230628"></script>
