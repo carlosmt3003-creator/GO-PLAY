@@ -10,7 +10,7 @@
     const DURACAO_GEMINI_AUDIO = 7445;
     const DURACAO_DEEPSEEK_AUDIO = 7236;
     const DEEPSEEK_FALLBACK_DELAY = DURACAO_DEEPSEEK_AUDIO + 1000;
-    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
+    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 5000, G1: 5000, G2: 5000 });
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
     const BLOQUEIO_IA = 60 * 1000;
