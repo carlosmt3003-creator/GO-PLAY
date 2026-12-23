@@ -13,7 +13,7 @@
     };
     const INTERVALO_MINIMO = 60_000;
     const INTERVALO_MAXIMO = 5 * 60_000;
-    const INTERVALO_ENTRADAS_MINIMO = 12_000;
+    const INTERVALO_ENTRADAS_MINIMO = 5_000;
     const INTERVALO_ENTRADAS_MAXIMO = 20_000;
     const ATRASO_PRIMEIRA_ENTRADA_MINIMO = 15_000;
     const ATRASO_PRIMEIRA_ENTRADA_MAXIMO = 20_000;
@@ -69,7 +69,6 @@
                     </article>
                 `).join("")}
             </div>
-            <p class="agents-panel__footnote">A primeira entrada aparece após 15s; as próximas respeitam intervalos aleatórios, sem sobreposição.</p>
         `;
 
         aviso = document.createElement("aside");
@@ -80,6 +79,7 @@
         aviso.setAttribute("aria-live", "assertive");
         aviso.innerHTML = `
             <div class="agents-signal__body">
+                <span class="agents-signal__avatar" data-signal-avatar aria-hidden="true"></span>
                 <p class="agents-signal__message">
                     <strong class="agents-signal__agent" data-signal-agent></strong>
                     <span> encontrou uma entrada para </span>
@@ -224,6 +224,8 @@
         estado.exibindo = true;
         atualizarAgente(entrada.agenteId);
 
+        aviso.dataset.agentColor = entrada.agenteId;
+        aviso.querySelector("[data-signal-avatar]").innerHTML = ICONES_AGENTES[entrada.agenteId];
         aviso.querySelector("[data-signal-agent]").textContent = agente.nome;
         const cor = aviso.querySelector("[data-signal-color]");
         cor.textContent = eBanca ? "vermelho" : "azul";
@@ -247,10 +249,10 @@
             timerNotificacao = null;
         }, DURACAO_NOTIFICACAO);
 
-        // Sorteia 12–20s entre entradas, mas nunca inicia a próxima antes de o aviso de 15s fechar.
+        // Depois do aviso de 15s, aguarda mais 5–20s aleatórios antes da próxima entrada.
         const intervaloProximaEntrada = INTERVALO_ENTRADAS_MINIMO
             + Math.floor(Math.random() * (INTERVALO_ENTRADAS_MAXIMO - INTERVALO_ENTRADAS_MINIMO + 1));
-        const esperaFila = Math.max(DURACAO_NOTIFICACAO, intervaloProximaEntrada);
+        const esperaFila = DURACAO_NOTIFICACAO + intervaloProximaEntrada;
         timerEntrada = window.setTimeout(() => {
             const agenteConcluido = entradaAtual?.agenteId;
             entradaAtual = null;
