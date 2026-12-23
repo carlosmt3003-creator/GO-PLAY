@@ -6,6 +6,7 @@
     const DURACAO_ANALISE = 6000;
     const DURACAO_AUDIO_FALLBACK = 10500;
     const DURACAO_CLAUDE_AUDIO = 6426;
+    const DURACAO_GPT_AUDIO = 7236;
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
@@ -68,6 +69,7 @@
     const scannerAudio = createAudio("../scanner-sound.mp3");
     const aiScannerAudio = createAudio("audios_juntos.mp3?v=2026122024");
     const claudeScannerAudio = createAudio("claude/audio/claude-scanner-6s.mp3?v=202612231219");
+    const gptScannerAudio = createAudio("audio/gpt-scanner.mp3?v=202612231233");
     let reverseAudioContext = null;
     let reverseAudioBuffer = null;
     let reverseAudioSource = null;
@@ -267,6 +269,15 @@
         } catch (_) { /* Falhas de áudio não interrompem a análise visual. */ }
     }
 
+    function playGPTScannerAudio() {
+        if (isAudioMuted() || !audioUnlocked) return;
+        try {
+            gptScannerAudio.currentTime = 0;
+            const promise = gptScannerAudio.play();
+            if (promise?.catch) promise.catch(() => {});
+        } catch (_) { /* Falhas de áudio não interrompem a animação do GPT. */ }
+    }
+
     function stopScanner() {
         audioCycle += 1;
         scannerAudio.onended = null;
@@ -278,6 +289,9 @@
         aiScannerAudio.onended = null;
         try { aiScannerAudio.pause(); aiScannerAudio.currentTime = 0; }
         catch (_) { /* O áudio compartilhado pode ainda não ter carregado. */ }
+        gptScannerAudio.onended = null;
+        try { gptScannerAudio.pause(); gptScannerAudio.currentTime = 0; }
+        catch (_) { /* O áudio do GPT pode ainda não ter carregado. */ }
         try { reverseAudioSource?.stop(); }
         catch (_) { /* A fonte invertida pode já ter terminado. */ }
         reverseAudioSource = null;
@@ -357,6 +371,7 @@
             ? { id: "all", name: "TODAS AS IAs" }
             : selectedStages[0];
         const claudeVisualTest = activeModel.id === "claude";
+        const gptVisualTest = activeModel.id === "gpt";
         const usesClaudeAudio = ["gpt", "claude", "gemini", "deepseek", "all"].includes(activeModel.id);
         if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
         elements.grid.dataset.model = activeModel.id;
@@ -369,7 +384,7 @@
         }
         timelineTimeouts.push(window.setTimeout(
             finishAnalysis,
-            claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA)
+            gptVisualTest ? DURACAO_GPT_AUDIO : (claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA))
         ));
     }
 
@@ -751,7 +766,8 @@
         unlockAudio();
         if (selectedValue === "all") {
             // O scanner compartilhado toca e encerra o áudio sincronizado.
-        } else if (selectedValue === "claude") playClaudeScannerAudio();
+        } else if (selectedValue === "gpt") playGPTScannerAudio();
+        else if (selectedValue === "claude") playClaudeScannerAudio();
         else if (["gpt", "gemini", "deepseek"].includes(selectedValue)) playOtherAIScannerAudio();
         else playScanner();
         startScannerTimeline();

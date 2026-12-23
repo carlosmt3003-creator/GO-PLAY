@@ -7,7 +7,7 @@
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const LOGO_SRC = "../img/gpt.png";
-  const END = 7200;
+  const END = 7236;
   const TAU = Math.PI * 2;
 
   let width = 1, height = 1, parts = [], links = [];
