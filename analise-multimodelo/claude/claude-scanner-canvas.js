@@ -7,7 +7,7 @@
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const LOGO_SRC = "../img/claude.png";
-  const SETTLED = 6800;
+  const SETTLED = 6400;
   const TAU = Math.PI * 2;
 
   let width = 1, height = 1, parts = [];
@@ -98,6 +98,182 @@
     shine.height = art.height;
   }
 
+  /* ---------- áudio ---------- */
+
+  let ac = null, master = null, input = null, bus = null, noise = null;
+  let volume = 0.6;
+  const voices = new Set();
+
+  function initScannerAudio() {
+    try {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ac = new AC();
+        const comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -18;
+        comp.ratio.value = 6;
+        master = ac.createGain();
+        master.gain.value = volume;
+        input = ac.createBiquadFilter();
+        input.type = "lowpass";
+        input.frequency.value = 7500;
+        const delay = ac.createDelay(1), feedback = ac.createGain(), wet = ac.createGain();
+        delay.delayTime.value = 0.17;
+        feedback.gain.value = 0.28;
+        wet.gain.value = 0.22;
+        input.connect(comp);
+        input.connect(delay);
+        delay.connect(feedback).connect(delay);
+        delay.connect(wet).connect(comp);
+        comp.connect(master).connect(ac.destination);
+        noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ac.state !== "running") ac.resume().catch(() => {});
+      return ac;
+    } catch { return null; }
+  }
+
+  // uma voz com envelope suave; fm = [frequência, profundidade]
+  function voice({ f, to, at = 0, dur = 0.1, vol = 0.1, type = "sine", fm, pan = 0, out = bus, hiss }) {
+    if (!ac || ac.state === "closed" || !out) return;
+    const t = ac.currentTime + 0.01 + at, end = t + dur;
+    const g = ac.createGain(), nodes = [g], sources = [];
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur / 3));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    let src, freq;
+    if (hiss) {
+      src = ac.createBufferSource();
+      src.buffer = noise;
+      src.loop = true;
+      const band = ac.createBiquadFilter();
+      band.type = "bandpass";
+      band.Q.value = 7;
+      freq = band.frequency;
+      src.connect(band).connect(g);
+      nodes.push(band);
+    } else {
+      src = ac.createOscillator();
+      src.type = type;
+      freq = src.frequency;
+      src.connect(g);
+    }
+    freq.setValueAtTime(f, t);
+    if (to) freq.exponentialRampToValueAtTime(to, end);
+    sources.push(src);
+    if (fm && !hiss) {
+      const mod = ac.createOscillator(), depth = ac.createGain();
+      mod.frequency.value = fm[0];
+      depth.gain.value = fm[1];
+      mod.connect(depth).connect(src.frequency);
+      sources.push(mod);
+      nodes.push(depth);
+    }
+    if (ac.createStereoPanner) {
+      const p = ac.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p).connect(out);
+      nodes.push(p);
+    } else g.connect(out);
+    const item = { sources, out };
+    voices.add(item);
+    src.onended = () => {
+      voices.delete(item);
+      [...sources, ...nodes].forEach(n => n.disconnect());
+    };
+    sources.forEach(s => { s.start(t); s.stop(end + 0.02); });
+  }
+
+  function newBus() {
+    const g = ac.createGain();
+    g.connect(input);
+    return g;
+  }
+
+  function playScannerStart() {
+    voice({ f: 55, to: 110, dur: 1.1, vol: 0.28 });
+    voice({ f: 220, to: 1760, dur: 0.9, vol: 0.08, fm: [55, 180] });
+    [880, 1318, 1976].forEach((f, i) => voice({ f, at: 0.12 + i * 0.11, dur: 0.35, vol: 0.07 }));
+  }
+
+  function playScannerSweep(up, dur) {
+    const [a, b] = up ? [350, 4200] : [4200, 350];
+    voice({ f: a, to: b, dur, vol: 0.2, hiss: true, pan: up ? -0.5 : 0.5 });
+    voice({ f: a / 2, to: b / 2, dur, vol: 0.05, fm: [28, 90] });
+  }
+
+  function playScannerProcessing(step) {
+    const scale = [1047, 1319, 1568, 1760, 2349, 2637];
+    for (let i = 0; i < 3; i++) {
+      const n = scale[(step * 5 + i * 2) % scale.length];
+      voice({ f: n, at: i * 0.065, dur: 0.055, vol: 0.035, fm: [n * 1.5, 300], pan: Math.sin(step + i) * 0.7 });
+    }
+    if (step % 2 === 0) voice({ f: 82, to: 62, dur: 0.5, vol: 0.14 });
+  }
+
+  function stopScannerAudio() {
+    if (!ac || !bus) return;
+    const old = bus, t = ac.currentTime;
+    bus = null;
+    old.gain.setTargetAtTime(0.0001, t, 0.015);
+    voices.forEach(v => {
+      if (v.out === old) v.sources.forEach(s => { try { s.stop(t + 0.08); } catch {} });
+    });
+    setTimeout(() => old.disconnect(), 200);
+  }
+
+  function playScannerComplete() {
+    if (!initScannerAudio()) return;
+    stopScannerAudio();
+    const out = newBus();
+    voice({ f: 98, to: 196, dur: 0.7, vol: 0.22, out });
+    [784, 1175, 1568, 2349].forEach((f, i) =>
+      voice({ f, at: i * 0.09, dur: 0.9, vol: 0.09, fm: [f * 2, 120], out }));
+    setTimeout(() => out.disconnect(), 2000);
+  }
+
+  function setScannerVolume(v) {
+    volume = clamp(Number(v) || 0);
+    if (ac) master.gain.setTargetAtTime(volume, ac.currentTime, 0.03);
+  }
+
+  // navegadores só liberam áudio depois de um toque ou clique
+  ["pointerdown", "keydown"].forEach(e =>
+    document.addEventListener(e, initScannerAudio, { capture: true, passive: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {});
+  });
+
+  window.scannerAudio = {
+    initScannerAudio, playScannerStart, playScannerSweep, playScannerProcessing,
+    playScannerComplete, stopScannerAudio, setScannerVolume
+  };
+
+  /* ---------- linha do tempo (imagem e som usam o mesmo relógio) ---------- */
+
+  const cues = [
+    [0, () => playScannerStart()],
+    [1200, () => voice({ f: 3000, to: 200, dur: 0.8, vol: 0.25, hiss: true })],
+    [2800, () => playScannerSweep(true, 1)],
+    [3800, () => playScannerSweep(false, 1)],
+    [4800, () => voice({ f: 180, to: 720, dur: 1.2, vol: 0.09, fm: [90, 140] })],
+    [6200, () => [523, 784, 1047].forEach(f => voice({ f, dur: 0.8, vol: 0.05 }))]
+  ];
+  let next = 0, step = 0;
+
+  function sound(t) {
+    while (next < cues.length && t >= cues[next][0]) {
+      const [at, play] = cues[next++];
+      if (t - at < 250) play();
+    }
+    // dados durante a formação e o processamento
+    const beat = t < 1500 ? -1 : t < SETTLED ? Math.floor((t - 1500) / 260) : 100 + Math.floor((t - SETTLED) / 800);
+    if (beat >= 0 && beat !== step) { step = beat; playScannerProcessing(beat); }
+  }
+
   /* ---------- cena ---------- */
 
   function build() {
@@ -110,19 +286,16 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const ratio = art.width / art.height;
-    const h = Math.min(height * 0.6, (width * 0.6) / ratio);
-    size = { w: h * ratio, h, R: Math.min(height * 0.3, width * 0.26) };
+    const h = Math.min(height * 0.5, (width * 0.5) / ratio);
+    size = { w: h * ratio, h, R: Math.min(height * 0.3, width * 0.27) };
 
     const total = width < 500 ? 600 : 1000;
     parts = Array.from({ length: total }, (_, i) => {
       const pt = points[Math.floor(((i * 0.618034) % 1) * points.length)];
       return {
         hx: pt.x * size.w, hy: pt.y * size.h,
-        u: (i / total) * TAU,
-        v: (i * 0.618034 % 1) * TAU,
-        band: i % 5,
-        along: Math.random(), delay: Math.random(),
-        tone: i % 9 === 0 ? 2 : i % 2
+        u: (i / total) * TAU, v: ((i * 0.618034) % 1) * TAU,
+        lane: i % 3, delay: Math.random(), tone: i % 9 === 0 ? 2 : i % 2
       };
     });
   }
@@ -133,105 +306,63 @@
     ctx.drawImage(sprites[tone], x - r * 3, y - r * 3, r * 6, r * 6);
   }
 
+  function ring(radius, alpha, from = 0, len = TAU) {
+    if (alpha <= 0.01) return;
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.strokeStyle = "#e8a07f";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, radius, from, from + len);
+    ctx.stroke();
+  }
+
   function background(t) {
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#0b0705";
     ctx.fillRect(0, 0, width, height);
-    const breath = 0.26 + Math.sin(t / 700) * 0.04;
     const halo = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.max(width, height) * 0.55);
-    halo.addColorStop(0, `rgba(217,119,87,${breath * phase(t, 0, 900)})`);
+    halo.addColorStop(0, `rgba(217,119,87,${0.26 + Math.sin(t / 700) * 0.05})`);
     halo.addColorStop(1, "rgba(217,119,87,0)");
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
   }
 
-  // anel de luz em 3D
-  function torus(p, t) {
-    const spin = t / 1600, tilt = 1.02;
-    const u = p.u + spin;
-    const tube = 0.34 + 0.09 * Math.sin(p.u * 5 - t / 300);
-    const ring = 1 + tube * Math.cos(p.v + t / 700);
-    const x = Math.cos(u) * ring;
-    const z = Math.sin(u) * ring;
-    const y = tube * Math.sin(p.v + t / 700);
-    const sy = y * Math.cos(tilt) - z * Math.sin(tilt);
-    const depth = y * Math.sin(tilt) + z * Math.cos(tilt);
-    const scale = 4 / (4 - depth);
-    return { x: x * size.R * scale * 1.25, y: sy * size.R * scale, d: clamp((depth + 1.3) / 2.6) };
-  }
-
-  // órbitas finais, que ficam girando em volta da logo
-  function orbit(p, t) {
-    const lane = p.band % 3;
-    const turn = (lane * Math.PI) / 3;
-    const a = p.u * 3 + t / (1400 + lane * 300) * (lane === 1 ? -1 : 1);
-    const x = Math.cos(a) * size.R * 1.55;
-    const y = Math.sin(a) * size.R * 0.45;
-    return {
-      x: x * Math.cos(turn) - y * Math.sin(turn),
-      y: x * Math.sin(turn) + y * Math.cos(turn),
-      d: (Math.sin(a) + 1) / 2
-    };
-  }
-
   function swarm(t) {
-    const hidden = phase(t, 1400, 2000) * (1 - phase(t, 2900, 3150));
-    const scan = t > 4200 && t < 5700 ? mix(-1.3, 1.3, phase(t, 4200, 5700)) * size.R : 1e9;
     const cx = width / 2, cy = height / 2;
+    const scan = t < 2800 || t > 4800 ? 1e9
+      : mix(-1.5, 1.5, t < 3800 ? phase(t, 2800, 3800) : 1 - phase(t, 3800, 4800)) * size.R;
 
     for (const p of parts) {
-      const gather = outCubic(phase(t, p.delay * 350, 1000 + p.delay * 500));
-      const morph = inOut(phase(t, 3000 + p.delay * 400, 4000 + p.delay * 400));
-      const rest = inOut(phase(t, 5600 + p.delay * 500, 6500 + p.delay * 300));
+      const out = inOut(phase(t, 1200 + p.delay * 400, 2300 + p.delay * 500));
+      if (out <= 0) continue;
+      // globo de dados em 3D
+      const lat = Math.acos(1 - 2 * (p.u / TAU)) , lon = p.v * 7 + t / 1100;
+      const depth = Math.sin(lat) * Math.sin(lon);
+      let x = mix(p.hx, Math.sin(lat) * Math.cos(lon) * size.R * 1.15, out);
+      let y = mix(p.hy, -Math.cos(lat) * size.R * 1.15, out);
+      let r = 0.6 + (depth + 1) * 0.5, alpha = 0.25 + (depth + 1) * 0.35, tone = p.tone;
+      if (Math.abs(x - scan) < 14) { tone = 2; r *= 1.9; alpha = 1; }
 
-      // entrada em fitas de luz, pelos dois lados
-      const side = p.band % 2 ? 1 : -1;
-      const fx = side * width * (0.55 + p.along * 0.5);
-      const fy = (p.band - 2) * height * 0.18 + Math.sin(p.along * 9 + p.band) * height * 0.12;
-      let x = mix(fx, p.hx, gather);
-      let y = mix(fy, p.hy, gather) + Math.sin(gather * Math.PI) * Math.sin(p.along * 9) * height * 0.16;
-
-      let r = 1.3, alpha = 0.9 * gather * (1 - hidden * 0.92), tone = p.tone;
-
-      if (morph > 0) {
-        const a = torus(p, t);
-        const burst = 1 + Math.sin(morph * Math.PI) * 0.5;
-        x = mix(x, a.x, morph) * burst;
-        y = mix(y, a.y, morph) * burst;
-        r = mix(r, 0.5 + a.d * 1.4, morph);
-        alpha = mix(alpha, 0.18 + a.d * 0.75, morph);
-        if (Math.abs(x - scan) < 14) { tone = 2; r *= 1.8; alpha = 1; }
-      }
+      // órbitas finais
+      const rest = inOut(phase(t, 4800 + p.delay * 500, 5900 + p.delay * 400));
       if (rest > 0) {
-        if (p.u * 1000 % 3 > 1.4) alpha *= 1 - rest;   // deixa as órbitas limpas
-        const o = orbit(p, t);
-        x = mix(x, o.x, rest);
-        y = mix(y, o.y, rest);
-        r = mix(r, 0.4 + o.d * 0.9, rest);
-        alpha *= mix(1, 0.35 + o.d * 0.6, rest);
+        const turn = (p.lane * Math.PI) / 3;
+        const a = p.u * 3 + t / (1300 + p.lane * 300) * (p.lane === 1 ? -1 : 1);
+        const ox = Math.cos(a) * size.R * 1.55, oy = Math.sin(a) * size.R * 0.45;
+        x = mix(x, ox * Math.cos(turn) - oy * Math.sin(turn), rest);
+        y = mix(y, ox * Math.sin(turn) + oy * Math.cos(turn), rest);
+        if ((p.u * 1000) % 3 > 1.4) alpha *= 1 - rest;
+        r = mix(r, 1, rest);
       }
-      dot(cx + x, cy + y, r, tone, alpha);
-    }
-  }
-
-  function rings(t) {
-    const list = [1600, 1950, 2300].map(s => phase(t, s, s + 1300));
-    for (const p of list) {
-      if (p <= 0 || p >= 1) continue;
-      ctx.globalAlpha = (1 - p) * 0.4;
-      ctx.strokeStyle = "#e8a07f";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(width / 2, height / 2, size.h * 0.3 + outCubic(p) * size.R * 2.4, 0, TAU);
-      ctx.stroke();
+      dot(cx + x, cy + y, r, tone, alpha * Math.min(1, out * 4));
     }
   }
 
   function logo(t, still) {
-    const first = phase(t, 1100, 1900) * (1 - phase(t, 3000, 3400));
-    const back = phase(t, 6000, SETTLED);
+    const first = 1 - phase(t, 1200, 1700);
+    const back = phase(t, 5600, 6400);
     const show = still ? 1 : Math.max(first, back);
     if (show <= 0) return;
 
@@ -239,8 +370,7 @@
     g.globalCompositeOperation = "source-over";
     g.clearRect(0, 0, shine.width, shine.height);
     g.drawImage(art, 0, 0);
-    const sweep = inOut(phase(t, 1900, 2900));
-    const s = mix(-0.4, 1.4, sweep) * shine.width;
+    const s = mix(-0.4, 1.4, inOut(phase(t, 250, 1150))) * shine.width;
     const band = g.createLinearGradient(s - 90, 0, s + 90, 70);
     band.addColorStop(0, "rgba(255,248,238,0)");
     band.addColorStop(0.5, "rgba(255,248,238,0.85)");
@@ -249,19 +379,28 @@
     g.fillStyle = band;
     g.fillRect(0, 0, shine.width, shine.height);
 
-    let k = mix(0.86, 1, outCubic(phase(t, 1100, 2200))) + 0.15 * phase(t, 3000, 3400);
-    if (still || back > 0) k = 0.62 + Math.sin(t / 700) * 0.02;
+    // pulsa junto com o som de processamento
+    const pulse = t > SETTLED ? Math.exp(-((t - SETTLED) % 1600) / 220) : 0;
+    let k = mix(0.9, 1, outCubic(phase(t, 0, 600)));
+    if (still || back > 0) k = 0.72 + pulse * 0.05;
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = show;
     ctx.shadowColor = "rgba(217,119,87,0.95)";
-    ctx.shadowBlur = 34;
+    ctx.shadowBlur = 30 + pulse * 25;
     ctx.drawImage(shine, (width - size.w * k) / 2, (height - size.h * k) / 2, size.w * k, size.h * k);
     ctx.shadowBlur = 0;
   }
 
   function draw(t) {
     background(t);
-    rings(t);
+    // arcos de inicialização ao redor do ícone
+    const boot = (1 - phase(t, 1200, 1600)) * 0.7;
+    ring(size.h * 0.68, boot, t / 260, TAU * outCubic(phase(t, 0, 900)));
+    ring(size.h * 0.8, boot * 0.5, -t / 350, TAU * 0.6);
+    for (const s of [1200, 1450, 6200]) {
+      const p = phase(t, s, s + 1200);
+      if (p > 0 && p < 1) ring(size.h * 0.4 + outCubic(p) * size.R * 2, (1 - p) * 0.45);
+    }
     swarm(t);
     logo(t, false);
     ctx.globalAlpha = 1;
@@ -281,19 +420,23 @@
 
   function loop(now) {
     if (!running) return;
-    draw(Math.max(0, now - startedAt));
+    const t = Math.max(0, now - startedAt);
+    draw(t);
+    sound(t);
     raf = requestAnimationFrame(loop);
   }
 
   async function start() {
     const id = ++run;
     running = true;
-    startedAt = 0;
     const img = await loadLogo;
     if (id !== run || !running) return;
     if (!art) prepare(img);
     build();
-    if (REDUCED) return still();
+    if (initScannerAudio()) bus = newBus();
+    next = 0;
+    step = -1;
+    if (REDUCED) { playScannerStart(); return still(); }
     startedAt = performance.now();
     raf = requestAnimationFrame(loop);
   }
@@ -302,6 +445,7 @@
     run++;
     running = false;
     cancelAnimationFrame(raf);
+    stopScannerAudio();
   }
 
   function sync() {
