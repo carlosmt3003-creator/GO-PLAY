@@ -1,0 +1,235 @@
+"use strict";
+
+(() => {
+    const AGENTES = [
+        { id: "nova", nome: "Nova", inicial: "N" },
+        { id: "apolo", nome: "Apolo", inicial: "A" },
+        { id: "orion", nome: "Orion", inicial: "O" }
+    ];
+    const INTERVALO_MINIMO = 60_000;
+    const INTERVALO_MAXIMO = 5 * 60_000;
+    const DURACAO_ENTRADA = 15_000;
+    const estados = new Map(AGENTES.map(agente => [agente.id, {
+        ativo: false,
+        naFila: false,
+        exibindo: false,
+        timer: null
+    }]));
+
+    let fila = [];
+    let entradaAtual = null;
+    let timerEntrada = null;
+    let launcher;
+    let painel;
+    let aviso;
+
+    function criarInterface() {
+        if (document.getElementById("goplay-agents-launcher")) return;
+        if (!document.querySelector(".qia-launcher")) return;
+
+        launcher = document.createElement("button");
+        launcher.className = "agents-launcher";
+        launcher.id = "goplay-agents-launcher";
+        launcher.type = "button";
+        launcher.setAttribute("aria-controls", "goplay-agents-panel");
+        launcher.setAttribute("aria-expanded", "false");
+        launcher.innerHTML = '<span class="agents-launcher__icon" aria-hidden="true">✦</span><span>AGENTES DE IA</span>';
+
+        painel = document.createElement("section");
+        painel.className = "agents-panel";
+        painel.id = "goplay-agents-panel";
+        painel.setAttribute("aria-label", "Agentes de IA");
+        painel.setAttribute("aria-hidden", "true");
+        painel.innerHTML = `
+            <header class="agents-panel__head">
+                <div><span class="agents-panel__eyebrow">GO PLAY</span><h2>AGENTES DE IA</h2></div>
+                <button class="agents-panel__close" type="button" aria-label="Fechar agentes de IA">×</button>
+            </header>
+            <p class="agents-panel__intro">Inicie um, dois ou os três agentes.</p>
+            <div class="agents-panel__bulk">
+                <button class="agents-action agents-action--start" type="button" data-agents-action="start">Iniciar todas</button>
+                <button class="agents-action agents-action--stop" type="button" data-agents-action="stop">Parar todas</button>
+            </div>
+            <div class="agents-list">
+                ${AGENTES.map(agente => `
+                    <article class="agents-card" data-agent-card="${agente.id}">
+                        <span class="agents-card__avatar" aria-hidden="true">${agente.inicial}</span>
+                        <div class="agents-card__identity"><h3>${agente.nome}</h3><p data-agent-status="${agente.id}">Desativado</p></div>
+                        <button class="agents-card__toggle" type="button" data-agent-toggle="${agente.id}" aria-pressed="false">Iniciar</button>
+                    </article>
+                `).join("")}
+            </div>
+            <p class="agents-panel__footnote">Cada entrada fica disponível por 15 segundos.</p>
+        `;
+
+        aviso = document.createElement("aside");
+        aviso.className = "agents-signal";
+        aviso.id = "goplay-agent-signal";
+        aviso.hidden = true;
+        aviso.setAttribute("role", "alert");
+        aviso.setAttribute("aria-live", "assertive");
+        aviso.innerHTML = `
+            <div class="agents-signal__body">
+                <span class="agents-signal__agent" data-signal-agent></span>
+                <span class="agents-signal__entry" data-signal-entry></span>
+                <strong class="agents-signal__percentage" data-signal-percentage></strong>
+            </div>
+            <span class="agents-signal__progress" aria-hidden="true"></span>
+        `;
+
+        document.body.append(launcher, painel, aviso);
+        launcher.addEventListener("click", alternarPainel);
+        painel.querySelector(".agents-panel__close").addEventListener("click", fecharPainel);
+        painel.querySelector("[data-agents-action='start']").addEventListener("click", iniciarTodas);
+        painel.querySelector("[data-agents-action='stop']").addEventListener("click", pararTodas);
+        painel.querySelectorAll("[data-agent-toggle]").forEach(button => {
+            button.addEventListener("click", () => alternarAgente(button.dataset.agentToggle));
+        });
+        document.addEventListener("click", fecharAoClicarFora);
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && painel.classList.contains("is-open")) fecharPainel();
+        });
+    }
+
+    function alternarPainel() {
+        const abrir = !painel.classList.contains("is-open");
+        painel.classList.toggle("is-open", abrir);
+        painel.setAttribute("aria-hidden", String(!abrir));
+        launcher.setAttribute("aria-expanded", String(abrir));
+        if (abrir) painel.querySelector(".agents-panel__close").focus();
+    }
+
+    function fecharPainel() {
+        painel.classList.remove("is-open");
+        painel.setAttribute("aria-hidden", "true");
+        launcher.setAttribute("aria-expanded", "false");
+        launcher.focus();
+    }
+
+    function fecharAoClicarFora(event) {
+        if (!painel?.classList.contains("is-open")) return;
+        if (painel.contains(event.target) || launcher.contains(event.target)) return;
+        fecharPainel();
+    }
+
+    function alternarAgente(id) {
+        const estado = estados.get(id);
+        if (!estado) return;
+        if (estado.ativo) pararAgente(id);
+        else iniciarAgente(id);
+    }
+
+    function iniciarAgente(id) {
+        const estado = estados.get(id);
+        if (!estado || estado.ativo) return;
+        estado.ativo = true;
+        atualizarAgente(id);
+        programarEntrada(id);
+    }
+
+    function pararAgente(id) {
+        const estado = estados.get(id);
+        if (!estado) return;
+        estado.ativo = false;
+        clearTimeout(estado.timer);
+        estado.timer = null;
+        fila = fila.filter(item => item.agenteId !== id);
+        estado.naFila = false;
+        atualizarAgente(id);
+    }
+
+    function iniciarTodas() {
+        AGENTES.forEach(agente => iniciarAgente(agente.id));
+    }
+
+    function pararTodas() {
+        AGENTES.forEach(agente => pararAgente(agente.id));
+    }
+
+    function atualizarAgente(id) {
+        const estado = estados.get(id);
+        const card = painel?.querySelector(`[data-agent-card="${id}"]`);
+        if (!estado || !card) return;
+        const button = card.querySelector("[data-agent-toggle]");
+        const status = card.querySelector("[data-agent-status]");
+        card.classList.toggle("is-active", estado.ativo);
+        button.textContent = estado.ativo ? "Parar" : "Iniciar";
+        button.setAttribute("aria-pressed", String(estado.ativo));
+        status.textContent = !estado.ativo
+            ? "Desativado"
+            : estado.naFila
+            ? "Entrada na fila"
+            : estado.exibindo
+            ? "Entrada exibida"
+            : "Aguardando entrada";
+    }
+
+    function programarEntrada(id) {
+        const estado = estados.get(id);
+        if (!estado?.ativo) return;
+        const intervalo = INTERVALO_MINIMO + Math.floor(Math.random() * (INTERVALO_MAXIMO - INTERVALO_MINIMO + 1));
+        estado.timer = window.setTimeout(() => {
+            estado.timer = null;
+            if (!estado.ativo) return;
+            estado.naFila = true;
+            fila.push({
+                agenteId: id,
+                lado: Math.random() < 0.5 ? "PLAYER" : "BANCA",
+                porcentagem: 88 + Math.floor(Math.random() * 9)
+            });
+            atualizarAgente(id);
+            exibirProximaEntrada();
+        }, intervalo);
+    }
+
+    function exibirProximaEntrada() {
+        if (entradaAtual) return;
+        while (fila.length) {
+            const proxima = fila.shift();
+            const estado = estados.get(proxima.agenteId);
+            if (!estado?.ativo) continue;
+            mostrarEntrada(proxima);
+            return;
+        }
+    }
+
+    function mostrarEntrada(entrada) {
+        entradaAtual = entrada;
+        const estado = estados.get(entrada.agenteId);
+        const agente = AGENTES.find(item => item.id === entrada.agenteId);
+        estado.naFila = false;
+        estado.exibindo = true;
+        atualizarAgente(entrada.agenteId);
+        aviso.querySelector("[data-signal-agent]").textContent = agente.nome;
+        aviso.querySelector("[data-signal-entry]").textContent = `ENTRADA NO ${entrada.lado}`;
+        aviso.querySelector("[data-signal-percentage]").textContent = `${entrada.porcentagem}%`;
+        const progress = aviso.querySelector(".agents-signal__progress");
+        progress.style.animation = "none";
+        aviso.hidden = false;
+        aviso.classList.remove("is-visible");
+        void aviso.offsetWidth;
+        progress.style.animation = "";
+        aviso.classList.add("is-visible");
+
+        timerEntrada = window.setTimeout(() => {
+            const agenteConcluido = entradaAtual?.agenteId;
+            entradaAtual = null;
+            timerEntrada = null;
+            aviso.classList.remove("is-visible");
+            aviso.hidden = true;
+            const estadoConcluido = estados.get(agenteConcluido);
+            if (estadoConcluido) {
+                estadoConcluido.exibindo = false;
+                atualizarAgente(agenteConcluido);
+                if (estadoConcluido.ativo) programarEntrada(agenteConcluido);
+            }
+            exibirProximaEntrada();
+        }, DURACAO_ENTRADA);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", criarInterface, { once: true });
+    } else {
+        criarInterface();
+    }
+})();
