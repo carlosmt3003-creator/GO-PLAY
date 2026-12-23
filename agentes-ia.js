@@ -37,6 +37,8 @@
         timerMensagem: null
     }]));
 
+    let bloqueioAtivacaoGlobal = null;
+
     let lista;
     let controleAvisos;
     let aviso;
@@ -209,8 +211,9 @@
     function alternarAgente(id) {
         const estado = estados.get(id);
         if (!estado) return;
+        if (bloqueioAtivacaoGlobal) return;
         if (estado.ativo) pararAgente(id);
-        else iniciarAgente(id);
+        else iniciarComBloqueioGlobal(id);
     }
 
     function iniciarAgente(id) {
@@ -229,6 +232,58 @@
         atualizarCartao(id);
         sincronizarFilaAleatoria();
         programarProximaEntrada();
+    }
+
+    function atualizarBloqueioAgentes() {
+        const bloqueado = Boolean(bloqueioAtivacaoGlobal);
+        lista?.querySelectorAll("[data-agent-toggle]").forEach(botao => {
+            botao.disabled = bloqueado;
+            botao.classList.toggle("is-global-start-locked", bloqueado);
+            botao.setAttribute("aria-disabled", String(bloqueado));
+        });
+    }
+
+    function liberarBloqueioAposRender(bloqueio) {
+        const liberar = () => {
+            if (bloqueioAtivacaoGlobal !== bloqueio) return;
+            bloqueioAtivacaoGlobal = null;
+            atualizarBloqueioAgentes();
+        };
+
+        if (typeof window.requestAnimationFrame !== "function") {
+            liberar();
+            return;
+        }
+
+        try {
+            window.requestAnimationFrame(() => {
+                try { window.requestAnimationFrame(liberar); }
+                catch (_) { liberar(); }
+            });
+        } catch (_) {
+            liberar();
+        }
+    }
+
+    function iniciarComBloqueioGlobal(id) {
+        const estado = estados.get(id);
+        if (!estado || estado.ativo || bloqueioAtivacaoGlobal) return;
+
+        const bloqueio = { agenteId: id };
+        bloqueioAtivacaoGlobal = bloqueio;
+        atualizarBloqueioAgentes();
+
+        try {
+            iniciarAgente(id);
+        } catch (erro) {
+            console.error(`Erro ao iniciar o agente ${id}:`, erro);
+            if (estado.ativo) {
+                try { pararAgente(id); }
+                catch (erroParada) { console.error(`Erro ao encerrar o agente ${id}:`, erroParada); }
+            }
+        } finally {
+            liberarBloqueioAposRender(bloqueio);
+        }
     }
 
     function pararAgente(id) {

@@ -155,6 +155,13 @@
     background: rgba(255, 77, 97, .13);
     color: #ffc4ca;
 }
+.agents-card__toggle.is-global-start-locked,
+.agents-card__toggle:disabled {
+    opacity: .42;
+    filter: saturate(.55);
+    cursor: not-allowed;
+    transform: none;
+}
 
 .agents-card__result {
     display: grid;
