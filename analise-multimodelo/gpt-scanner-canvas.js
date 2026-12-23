@@ -102,6 +102,22 @@
     shine.height = art.height;
   }
 
+  /* ---------- som ---------- */
+
+  const sound = new Audio("../audio/gpt-scanner.mp3");
+  sound.preload = "auto";
+  let unlocked = false;
+  // celulares só liberam áudio depois de um toque
+  document.addEventListener("pointerdown", () => {
+    if (unlocked || running) return;
+    sound.muted = true;
+    sound.play().then(() => {
+      if (!running) sound.pause();
+      sound.muted = false;
+      unlocked = true;
+    }).catch(() => { sound.muted = false; });
+  }, { capture: true, passive: true });
+
   /* ---------- cena ---------- */
 
   function build() {
@@ -114,33 +130,17 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const ratio = art.width / art.height;
-    const h = Math.min(height * 0.62, (width * 0.6) / ratio);
-    size = { w: h * ratio, h, R: Math.min(height * 0.4, width * 0.36) };
+    const h = Math.min(height * 0.5, (width * 0.5) / ratio);
+    size = { w: h * ratio, h, R: Math.min(height * 0.36, width * 0.34) };
 
-    const total = width < 500 ? 550 : 900;
+    const total = width < 500 ? 600 : 960;
     parts = Array.from({ length: total }, (_, i) => {
       const pt = points[Math.floor(((i * 0.618034) % 1) * points.length)];
-      const sy = 1 - (2 * (i + 0.5)) / total;          // esfera uniforme
-      const ring = Math.sqrt(1 - sy * sy);
-      const a = i * 2.399963;
       return {
         hx: pt.x * size.w, hy: pt.y * size.h,
-        sx: Math.cos(a) * ring, sy, sz: Math.sin(a) * ring,
-        arm: i % 6, along: Math.random(), delay: Math.random(),
-        tone: i % 7 === 0 ? 2 : i % 2
+        u: (i / total) * TAU * 3, ring: i % 3, arm: i % 6,
+        along: (i * 0.618034) % 1, delay: Math.random(), tone: i % 7 === 0 ? 2 : i % 2
       };
-    });
-
-    // conexões "neurais" entre pontos vizinhos da esfera
-    links = [];
-    const nodes = parts.filter((_, i) => i % 7 === 0);
-    nodes.forEach((a, i) => {
-      nodes
-        .map((b, j) => ({ b, j, d: Math.hypot(a.sx - b.sx, a.sy - b.sy, a.sz - b.sz) }))
-        .filter(n => n.j > i)
-        .sort((m, n) => m.d - n.d)
-        .slice(0, 2)
-        .forEach(n => { if (n.d < 0.65) links.push([a, n.b]); });
     });
   }
 
@@ -150,102 +150,74 @@
     ctx.drawImage(sprites[tone], x - r * 3, y - r * 3, r * 6, r * 6);
   }
 
+  function arc(radius, alpha, from = 0, len = TAU) {
+    if (alpha <= 0.01) return;
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.strokeStyle = "#6ee7b7";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, radius, from, from + len);
+    ctx.stroke();
+  }
+
   function background(t) {
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#020807";
     ctx.fillRect(0, 0, width, height);
-
-    const life = phase(t, 0, 900) * (1 - phase(t, 6400, END));
     const halo = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.max(width, height) * 0.55);
-    halo.addColorStop(0, `rgba(16,163,127,${0.3 * life})`);
+    halo.addColorStop(0, `rgba(16,163,127,${0.3 * (1 - phase(t, 6900, END))})`);
     halo.addColorStop(1, "rgba(16,163,127,0)");
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
   }
 
-  // hexágonos que se expandem, ecoando as seis voltas da logo
-  function hexagons(t) {
-    for (let k = 0; k < 3; k++) {
-      const p = phase(t, 1600 + k * 300, 3100 + k * 300);
-      if (p <= 0 || p >= 1) continue;
-      const r = size.h * 0.45 + outCubic(p) * width * 0.45;
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU + p * 0.7;
-        ctx.lineTo(width / 2 + Math.cos(a) * r, height / 2 + Math.sin(a) * r);
-      }
-      ctx.closePath();
-      ctx.globalAlpha = (1 - p) * 0.4;
-      ctx.strokeStyle = "#34d399";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-  }
-
-  function project(p, t) {
-    const spin = t / 1300, tilt = 0.38;
-    const x = p.sx * Math.cos(spin) + p.sz * Math.sin(spin);
-    const z = -p.sx * Math.sin(spin) + p.sz * Math.cos(spin);
-    const y = p.sy * Math.cos(tilt) - z * Math.sin(tilt);
-    const depth = p.sy * Math.sin(tilt) + z * Math.cos(tilt);
-    const scale = 2.8 / (2.8 - depth);
-    return { x: x * size.R * scale, y: y * size.R * scale, depth: (depth + 1) / 2 };
-  }
-
+  // giroscópio em 3D -> varredura radial -> vórtice que volta ao centro
   function swarm(t) {
-    const collapse = inOut(phase(t, 5900, 6600));
-    const hidden = phase(t, 1400, 2000) * (1 - phase(t, 2900, 3150));
+    if (t < 1400 || t > 6500) return;
     const cx = width / 2, cy = height / 2;
-
+    const beam = t > 2800 && t < 4800 ? (phase(t, 2800, 4800) * 2 * TAU) % TAU : -9;
     for (const p of parts) {
-      const gather = outCubic(phase(t, p.delay * 350, 1000 + p.delay * 500));
-      const morph = inOut(phase(t, 3000 + p.delay * 400, 4000 + p.delay * 400));
+      const out = inOut(phase(t, 1400 + p.delay * 300, 2400 + p.delay * 400));
+      const a = p.u + t / 900 * (p.ring === 1 ? -1 : 1);
+      const turn = p.ring * TAU / 3 + t / 2600;
+      const ex = Math.cos(a) * size.R * 1.15, ey = Math.sin(a) * size.R * 0.38;
+      let x = mix(p.hx, ex * Math.cos(turn) - ey * Math.sin(turn), out);
+      let y = mix(p.hy, ex * Math.sin(turn) + ey * Math.cos(turn), out);
+      let r = 0.8 + (Math.sin(a) + 1) * 0.5, alpha = 0.4 + (Math.sin(a) + 1) * 0.3, tone = p.tone;
 
-      // entrada em seis braços espirais
-      const angle = (p.arm / 6) * TAU + (1 - p.along) * 1.8 + (1 - gather) * 2.5;
-      const far = Math.max(width, height) * (0.25 + p.along * 0.45);
-      let x = mix(Math.cos(angle) * far, p.hx, gather);
-      let y = mix(Math.sin(angle) * far, p.hy, gather);
-
-      const s = project(p, t);
-      const burst = 1 + Math.sin(morph * Math.PI) * 0.45;
-      x = mix(x, s.x, morph) * burst * (1 - collapse);
-      y = mix(y, s.y, morph) * burst * (1 - collapse);
-
-      const r = mix(1.3, 0.5 + s.depth * 1.3, morph);
-      const alpha = gather * (1 - hidden * 0.92) * mix(0.9, 0.15 + s.depth * 0.8, morph) * (1 - phase(t, 6450, 6700));
-      dot(cx + x, cy + y, r, p.tone, alpha);
-    }
-
-    const net = phase(t, 4200, 4800) * (1 - phase(t, 5800, 6200));
-    if (net <= 0) return;
-    links.forEach(([a, b], i) => {
-      const m = project(a, t), n = project(b, t);
-      ctx.globalAlpha = net * (0.08 + m.depth * 0.3);
-      ctx.strokeStyle = "#6ee7b7";
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(cx + m.x, cy + m.y);
-      ctx.lineTo(cx + n.x, cy + n.y);
-      ctx.stroke();
-      if (i % 4 === 0) { // impulso correndo pela conexão
-        const q = (t / 600 + i * 0.137) % 1;
-        dot(cx + mix(m.x, n.x, q), cy + mix(m.y, n.y, q), 2.2, 2, net * m.depth);
+      if (beam > -9) {
+        const behind = (beam - Math.atan2(y, x) + TAU * 2) % TAU;
+        if (behind < 0.6) { tone = 2; r *= 1 + (0.6 - behind) * 1.5; alpha = 1; }
       }
-    });
+      const vortex = inOut(phase(t, 4800 + p.delay * 300, 5600 + p.delay * 200));
+      if (vortex > 0) {
+        const pull = 1 - inOut(phase(t, 5600, 6500));
+        const va = p.arm * TAU / 6 + p.along * 2.6 + t / 260;
+        const vr = p.along * size.R * 1.4 * pull;
+        x = mix(x, Math.cos(va) * vr, vortex);
+        y = mix(y, Math.sin(va) * vr, vortex);
+      }
+      dot(cx + x, cy + y, r, tone, alpha * (1 - phase(t, 6300, 6500)));
+    }
+    if (beam > -9) {
+      for (let i = 0; i < 8; i++) arc(size.R * 1.3, 0.5 - i * 0.06, beam - i * 0.09, 0.09);
+      arc(size.R * 1.3, 0.18);
+      arc(size.R * 0.65, 0.12);
+    }
   }
 
   function logo(t, still) {
-    const show = still ? 1 : phase(t, 1100, 1900) * (1 - phase(t, 3000, 3400));
+    const first = 1 - phase(t, 1400, 1900);
+    const back = phase(t, 6400, 6650) * (1 - phase(t, 7000, END));
+    const show = still ? 1 : Math.max(first, back);
     if (show <= 0) return;
     const g = shine.getContext("2d");
     g.globalCompositeOperation = "source-over";
     g.clearRect(0, 0, shine.width, shine.height);
     g.drawImage(art, 0, 0);
-
-    const s = mix(-0.4, 1.4, inOut(phase(t, 1900, 2900))) * shine.width;
+    const s = mix(-0.4, 1.4, inOut(phase(t, 300, 1300))) * shine.width;
     const band = g.createLinearGradient(s - 90, 0, s + 90, 70);
     band.addColorStop(0, "rgba(52,211,153,0)");
     band.addColorStop(0.5, "rgba(52,211,153,0.9)");
@@ -254,38 +226,26 @@
     g.fillStyle = band;
     g.fillRect(0, 0, shine.width, shine.height);
 
-    const k = still ? 1 : mix(0.88, 1, outCubic(phase(t, 1100, 2200))) + 0.15 * phase(t, 3000, 3400);
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.rotate(still ? 0 : -(1 - outCubic(phase(t, 1100, 2400))) * (TAU / 6));
+    const k = mix(0.9, 1, outCubic(phase(t, 0, 700)));
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = show;
     ctx.shadowColor = "rgba(16,185,129,0.95)";
     ctx.shadowBlur = 34;
-    ctx.drawImage(shine, (-size.w * k) / 2, (-size.h * k) / 2, size.w * k, size.h * k);
-    ctx.restore();
-  }
-
-  function flash(t) {
-    const p = phase(t, 6450, END);
-    if (p <= 0 || p >= 1) return;
-    dot(width / 2, height / 2, 4 + Math.sin(p * Math.PI) * 14, 2, 1 - p);
-    ctx.globalAlpha = (1 - p) * 0.6;
-    ctx.strokeStyle = "#a7f3d0";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(width / 2, height / 2, outCubic(p) * width * 0.55, 0, TAU);
-    ctx.stroke();
+    ctx.drawImage(shine, (width - size.w * k) / 2, (height - size.h * k) / 2, size.w * k, size.h * k);
+    ctx.shadowBlur = 0;
   }
 
   function draw(t) {
     background(t);
     if (t >= END) return;
-    hexagons(t);
+    const boot = (1 - phase(t, 1400, 1800)) * 0.7;
+    for (let i = 0; i < 6; i++) arc(size.h * 0.72, boot, i * TAU / 6 + t / 500, 0.7 * outCubic(phase(t, i * 100, 600 + i * 100)));
+    for (const s of [1400, 1700, 6500]) {
+      const p = phase(t, s, s + 700);
+      if (p > 0 && p < 1) arc(size.h * 0.4 + outCubic(p) * width * 0.5, (1 - p) * 0.6);
+    }
     swarm(t);
     logo(t, false);
-    ctx.globalCompositeOperation = "lighter";
-    flash(t);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
   }
@@ -305,7 +265,9 @@
 
   function loop(now) {
     if (!running) return;
-    const t = Math.max(0, now - startedAt);
+    // o relógio do áudio comanda a animação; sem áudio, usa o do navegador
+    const t = !sound.paused && !sound.ended ? sound.currentTime * 1000 : Math.max(0, now - startedAt);
+    if (!sound.paused) startedAt = now - t;
     draw(t);
     if (t < END) raf = requestAnimationFrame(loop);
     else finish();
@@ -314,17 +276,20 @@
   async function start() {
     const id = ++run;
     running = true;
-    startedAt = 0;
     const img = await loadLogo;
     if (id !== run || !running) return;
     if (!art) prepare(img);
     build();
     if (REDUCED) {
-      background(1000);
-      logo(1000, true);
+      background(0);
+      logo(0, true);
       finish();
       return;
     }
+    sound.muted = false;
+    sound.currentTime = 0;
+    await sound.play().catch(() => {});
+    if (id !== run || !running) return;
     startedAt = performance.now();
     raf = requestAnimationFrame(loop);
   }
@@ -333,6 +298,7 @@
     run++;
     running = false;
     cancelAnimationFrame(raf);
+    sound.pause();
   }
 
   function sync() {
@@ -344,10 +310,7 @@
     .observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
 
   new ResizeObserver(() => {
-    if (!running || !art) return;
-    build();
-    if (REDUCED) { background(1000); logo(1000, true); }
-    else draw(performance.now() - startedAt);
+    if (running && art) build();
   }).observe(grid);
 
   sync();
