@@ -8,10 +8,10 @@
         { id: "ultran", nome: "Ultran" }
     ];
     const ICONES_AGENTES = {
-        orion: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V7"/><path d="m16 1 1 2.4 2.5.4-1.9 1.7.5 2.5-2.1-1.3L13.9 8l.5-2.5-1.9-1.7 2.5-.4Z" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
-        nova: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V5"/><circle cx="16" cy="3.5" r="1.8" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
-        apollo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 9 8 4M21 9l3-5"/><g fill="currentColor"><circle cx="8" cy="4" r="1.5"/><circle cx="24" cy="4" r="1.5"/></g><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
-        ultran: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 10-3-5 7 3M23 10l3-5-7 3"/><path d="M16 8V4"/><circle cx="16" cy="3" r="1.5" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".24"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#19090c" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`
+        orion: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V7"/><path d="m16 1 1 2.4 2.5.4-1.9 1.7.5 2.5-2.1-1.3L13.9 8l.5-2.5-1.9-1.7 2.5-.4Z" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g class="bot-eyes" fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path class="bot-eyes-closed" d="M10.7 16q1.8 1.6 3.6 0M17.7 16q1.8 1.6 3.6 0"/><path class="bot-mouth" d="M12.5 22.5q3.5 2 7 0"/><circle class="bot-mouth-sleep" cx="16" cy="23" r="1.2"/></svg>`,
+        nova: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V5"/><circle cx="16" cy="3.5" r="1.8" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g class="bot-eyes" fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path class="bot-eyes-closed" d="M10.7 16q1.8 1.6 3.6 0M17.7 16q1.8 1.6 3.6 0"/><path class="bot-mouth" d="M12.5 22.5q3.5 2 7 0"/><circle class="bot-mouth-sleep" cx="16" cy="23" r="1.2"/></svg>`,
+        apollo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 9 8 4M21 9l3-5"/><g fill="currentColor"><circle cx="8" cy="4" r="1.5"/><circle cx="24" cy="4" r="1.5"/></g><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g class="bot-eyes" fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path class="bot-eyes-closed" d="M10.7 16q1.8 1.6 3.6 0M17.7 16q1.8 1.6 3.6 0"/><path class="bot-mouth" d="M12.5 22.5q3.5 2 7 0"/><circle class="bot-mouth-sleep" cx="16" cy="23" r="1.2"/></svg>`,
+        ultran: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 10-3-5 7 3M23 10l3-5-7 3"/><path d="M16 8V4"/><circle cx="16" cy="3" r="1.5" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".24"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#19090c" stroke="none"/><g class="bot-eyes" fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path class="bot-eyes-closed" d="M10.7 16q1.8 1.6 3.6 0M17.7 16q1.8 1.6 3.6 0"/><path class="bot-mouth" d="M12.5 22.5q3.5 2 7 0"/><circle class="bot-mouth-sleep" cx="16" cy="23" r="1.2"/></svg>`
     };
 
     const DURACAO_CARREGAMENTO_AGENTE_MS = 150_000;
@@ -115,14 +115,14 @@
         lista.innerHTML = AGENTES.map(agente => `
             <article class="agents-card" data-agent-card="${agente.id}">
                 <header class="agents-card__head">
-                    <span class="agents-card__avatar" aria-hidden="true">${ICONES_AGENTES[agente.id]}</span>
+                    <span class="agents-card__avatar" aria-hidden="true">${ICONES_AGENTES[agente.id]}<span class="agents-card__zzz"><i>z</i><i>z</i><i>Z</i></span></span>
                     <div class="agents-card__identity">
                         <h3>${agente.nome}</h3>
-                        <p data-agent-status="${agente.id}">Inativo</p>
+                        <p data-agent-status="${agente.id}">Dormindo</p>
                     </div>
                     <button class="agents-card__toggle" type="button" data-agent-toggle="${agente.id}" aria-pressed="false">Iniciar</button>
                 </header>
-                <div class="agents-card__result" data-agent-result="${agente.id}" data-state="empty" aria-live="polite" aria-label="Entrada de ${agente.nome}"></div>
+                <div class="agents-card__result" data-agent-result="${agente.id}" data-name="${agente.nome}" data-state="empty" aria-live="polite" aria-label="Entrada de ${agente.nome}"></div>
             </article>
         `).join("");
 
@@ -180,10 +180,23 @@
         const botao = cartao.querySelector("[data-agent-toggle]");
         const status = cartao.querySelector("[data-agent-status]");
         cartao.classList.toggle("is-active", estado.ativo);
+
+        // Acordado enquanto estiver ativo ou ainda mostrando uma entrada.
+        const acordado = estado.ativo || estado.exibindo;
+        if (acordado && !cartao.classList.contains("is-awake")) {
+            cartao.classList.add("is-waking");
+            window.setTimeout(() => cartao.classList.remove("is-waking"), 1000);
+        }
+        if (!acordado) cartao.classList.remove("is-waking");
+        cartao.classList.toggle("is-awake", acordado);
+        document.getElementById("goplay-agents-panel")?.classList.toggle(
+            "is-awake",
+            Boolean(lista.querySelector(".agents-card.is-awake"))
+        );
         botao.textContent = estado.ativo ? "Parar" : "Iniciar";
         botao.setAttribute("aria-pressed", String(estado.ativo));
         status.textContent = !estado.ativo
-            ? "Inativo"
+            ? (estado.exibindo ? "Entrada exibida" : "Dormindo")
             : estado.exibindo
             ? "Entrada exibida"
             : "Ativo";

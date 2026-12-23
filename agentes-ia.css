@@ -298,3 +298,128 @@
     .agents-signal,
     .agents-signal__progress { animation: none !important; transition: none !important; }
 }
+
+/* =========================================================
+   DORMINDO x ACORDADO
+   ========================================================= */
+
+/* Desligado: caixa sem cor */
+.agents-inline:not(.is-awake) {
+    --agents-cyan: #8a929e;
+    --agents-violet: #5f6672;
+    border-color: rgba(140, 148, 160, .2);
+    background: linear-gradient(145deg, #15171b, #0b0c0f);
+}
+.agents-inline:not(.is-awake) .agents-notify-option input { accent-color: #7d848f; }
+.agents-inline .agents-card:not(.is-awake) {
+    --agent-rgb: 128, 135, 146;
+    background: linear-gradient(145deg, #17191d, #0e0f12);
+}
+.agents-card:not(.is-awake) .agents-card__identity h3 { color: #a6adb8; }
+.agents-card:not(.is-awake) .agents-card__identity p { color: #727985; }
+.agents-card:not(.is-awake) .agents-card__avatar { box-shadow: none; }
+.agents-card:not(.is-awake) .agents-card__avatar svg { filter: none; }
+.agents-card:not(.is-awake) .agents-card__toggle {
+    border-color: #5b616c;
+    background: linear-gradient(145deg, #30343b, #202329);
+    color: #eef0f3;
+}
+
+/* Robô dormindo */
+.agents-card__avatar { position: relative; }
+.bot-eyes-closed, .bot-mouth-sleep { display: none; }
+.agents-card:not(.is-awake) .bot-eyes,
+.agents-card:not(.is-awake) .bot-mouth { display: none; }
+.agents-card:not(.is-awake) .bot-eyes-closed,
+.agents-card:not(.is-awake) .bot-mouth-sleep { display: inline; }
+.agents-card:not(.is-awake) .agents-card__avatar svg { animation: agents-breathe 3.2s ease-in-out infinite; }
+.agents-card__zzz { position: absolute; top: -8px; right: -9px; pointer-events: none; }
+.agents-card__zzz i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: #b4bac4;
+    font: 700 9px "Chakra Petch", Sora, sans-serif;
+    font-style: normal;
+    opacity: 0;
+    animation: agents-zzz 3s ease-out infinite;
+}
+.agents-card__zzz i:nth-child(2) { animation-delay: 1s; }
+.agents-card__zzz i:nth-child(3) { font-size: 11px; animation-delay: 2s; }
+.agents-card.is-awake .agents-card__zzz { display: none; }
+.agents-card:not(.is-awake) .agents-card__result::after {
+    content: "zZz  " attr(data-name);
+    color: #6f7681;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+/* Acordado: caixa animada */
+.agents-inline.is-awake::before {
+    background-size: 200% 100%;
+    animation: agents-line 2.4s linear infinite;
+}
+.agents-card { position: relative; }
+.agents-card.is-awake {
+    border-color: rgba(var(--agent-rgb), .68);
+    animation: agents-glow 2.2s ease-in-out infinite;
+}
+.agents-card.is-awake::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 2px;
+    border-radius: inherit;
+    background: linear-gradient(110deg, transparent 35%, rgb(var(--agent-rgb)) 50%, transparent 65%) 0 0 / 300% 100%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: agents-sweep 2.6s linear infinite;
+}
+.agents-card.is-awake .agents-card__avatar svg { animation: agents-float 2s ease-in-out infinite; }
+.agents-card.is-awake .bot-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: agents-blink 4s ease-in-out infinite;
+}
+
+/* Momento em que acorda */
+.agents-card.is-waking { animation: agents-wake-box .8s ease both; }
+.agents-card.is-waking .agents-card__avatar svg { animation: agents-wake-bot .9s ease both; }
+.agents-card.is-waking .bot-eyes { animation: agents-wake-eyes .9s ease both; }
+
+@keyframes agents-breathe { 50% { transform: translateY(2px) scale(.94); } }
+@keyframes agents-zzz {
+    0% { opacity: 0; transform: translate(0, 6px) scale(.7); }
+    30% { opacity: 1; }
+    100% { opacity: 0; transform: translate(9px, -14px) scale(1.15); }
+}
+@keyframes agents-line { to { background-position: -200% 0; } }
+@keyframes agents-glow {
+    0%, 100% { box-shadow: 0 0 12px rgba(var(--agent-rgb), .12), inset 0 0 14px rgba(var(--agent-rgb), .04); }
+    50% { box-shadow: 0 0 26px rgba(var(--agent-rgb), .34), inset 0 0 24px rgba(var(--agent-rgb), .1); }
+}
+@keyframes agents-sweep { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@keyframes agents-float { 50% { transform: translateY(-3px); } }
+@keyframes agents-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes agents-wake-box { 0% { transform: scale(.96); } 50% { transform: scale(1.035); } 100% { transform: scale(1); } }
+@keyframes agents-wake-bot {
+    0% { transform: translateY(3px) scale(.9); }
+    30% { transform: rotate(-14deg) scale(1.12); }
+    50% { transform: rotate(12deg) scale(1.12); }
+    70% { transform: rotate(-7deg); }
+    100% { transform: none; }
+}
+@keyframes agents-wake-eyes { 0%, 20% { transform: scaleY(.1); } 40% { transform: scaleY(1); } 55% { transform: scaleY(.1); } 75%, 100% { transform: scaleY(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .agents-inline::before,
+    .agents-card,
+    .agents-card::after,
+    .agents-card__avatar svg,
+    .agents-card .bot-eyes,
+    .agents-card__zzz i { animation: none !important; }
+    .agents-card.is-awake::after { display: none; }
+}
