@@ -10,11 +10,11 @@
     const DURACAO_GEMINI_AUDIO = 7445;
     const DURACAO_DEEPSEEK_AUDIO = 7236;
     const DEEPSEEK_FALLBACK_DELAY = DURACAO_DEEPSEEK_AUDIO + 1000;
-    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 5000, G1: 5000, G2: 5000 });
+    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 23_000, G1: 30_000, G2: 30_000 });
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
-    const BLOQUEIO_IA = 60 * 1000;
-    const TESTE_SEM_COOLDOWN_IA = true; // Temporário; mude para false para restaurar a recarga de 60s.
+    const BLOQUEIO_IA = 150_000;
+    const TESTE_SEM_COOLDOWN_IA = false;
     const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;

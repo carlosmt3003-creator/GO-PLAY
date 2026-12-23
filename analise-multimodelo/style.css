@@ -28,7 +28,7 @@
 .history-grid.is-running:after{z-index:3;top:-5%;bottom:-5%;left:-22%;width:15%;filter:blur(3px);background:linear-gradient(90deg,transparent,rgba(106,174,255,.16),rgba(180,255,213,.82),rgba(91,75,255,.2),transparent);animation:scanner-beam 5.2s linear both}
 .model-option{isolation:isolate}
 .model-option>*{position:relative;z-index:1}
-.model-option.is-locked{opacity:.58}
+.model-option.is-locked{opacity:.58;cursor:not-allowed;pointer-events:none}
 .model-option.is-locked .model-copy small{color:#ffc0ca}
 
 @keyframes dot-ripple{from{opacity:.75;transform:scale(.7)}to{opacity:0;transform:scale(1.7)}}
