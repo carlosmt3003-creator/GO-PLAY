@@ -81,7 +81,6 @@
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="update-manager.css?v=2026122012">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
-    <link rel="stylesheet" href="livecasinodata.css?v=202612231545">
     <script src="goplay-intro.js?v=2" defer></script>
 
     <link rel="icon" href="dados.png" type="image/png">
@@ -552,59 +551,6 @@
             </div>
         </section>
 
-        <section class="lcd-panel" id="liveCasinoDataPanel" aria-labelledby="lcdTitle">
-            <div class="lcd-heading">
-                <div>
-                    <span class="lcd-eyebrow">ESTATÍSTICAS AGREGADAS · FONTE EXTERNA</span>
-                    <h2 id="lcdTitle">Mega Sic Bac — LiveCasinoData</h2>
-                    <p>Dados estatísticos publicados pela API; não são previsões nem resultados individuais.</p>
-                </div>
-                <div class="lcd-heading-actions">
-                    <span class="lcd-status lcd-status--checking" id="lcdApiStatus" role="status" aria-live="polite">Verificando API…</span>
-                    <button class="lcd-refresh" id="lcdRefresh" type="button">TESTAR AGORA</button>
-                </div>
-            </div>
-
-            <div class="lcd-summary-grid" aria-label="Resumo da API">
-                <article class="lcd-summary-card"><span>JOGOS NA API</span><strong id="lcdGameCount">—</strong></article>
-                <article class="lcd-summary-card"><span>RODADAS · 30 DIAS</span><strong id="lcdRoundCount">—</strong></article>
-                <article class="lcd-summary-card"><span>RESPOSTA DA API</span><strong id="lcdLatency">—</strong></article>
-                <article class="lcd-summary-card"><span>DADOS GERADOS EM</span><strong id="lcdDataAsOf">—</strong></article>
-            </div>
-
-            <div class="lcd-game-meta" id="lcdGameMeta">Carregando dados do Mega Sic Bac…</div>
-
-            <div class="lcd-table-wrap">
-                <table class="lcd-stats-table">
-                    <thead><tr><th>Estatística</th><th>7 dias</th><th>30 dias</th><th>90 dias</th></tr></thead>
-                    <tbody id="lcdStatsBody"><tr><td colspan="4">Aguardando resposta da API…</td></tr></tbody>
-                </table>
-            </div>
-
-            <div class="lcd-detail-grid">
-                <section class="lcd-detail-card" aria-labelledby="lcdSegmentsTitle">
-                    <h3 id="lcdSegmentsTitle">Distribuição agregada · últimos 30 dias</h3>
-                    <div id="lcdSegments"><p class="lcd-muted">Aguardando resposta da API…</p></div>
-                    <p class="lcd-note lcd-note--rounds">A API fornece estatísticas agregadas, não resultados individuais de rodadas.</p>
-                </section>
-                <section class="lcd-detail-card" aria-labelledby="lcdPlatformTitle">
-                    <h3 id="lcdPlatformTitle">Contexto da plataforma</h3>
-                    <div id="lcdPlatformStats"><p class="lcd-muted">Aguardando resposta da API…</p></div>
-                </section>
-            </div>
-
-            <details class="lcd-diagnostics">
-                <summary>Diagnóstico dos endpoints</summary>
-                <p class="lcd-diagnostics-note">O endpoint /api/v1/dataset solicitado não está documentado; a documentação aponta para /api/dataset, que também é testado. Chamadas protegidas por intervalo de 15 minutos (limite publicado: 1.000 req/h por IP).</p>
-                <div class="lcd-endpoint-list" id="lcdEndpointList"><p class="lcd-muted">Nenhum teste concluído ainda.</p></div>
-            </details>
-
-            <footer class="lcd-attribution">
-                Fonte: <a href="https://livecasinodata.com/research-api" target="_blank" rel="noopener noreferrer">LiveCasinoData Research API</a> · licença CC BY 4.0 ·
-                <span id="lcdLastChecked">Última consulta: —</span>
-            </footer>
-        </section>
-
 <!-- CENTRAL DE NAVEGAÇÃO -->
 <section class="browser-panel">
 
@@ -841,7 +787,6 @@
 <script src="script.js?v=202612231805"></script>
 <script src="qia-cloud-sync.js?v=2026122101"></script>
 <script src="football-blitz.js?v=202612230940"></script>
-<script src="livecasinodata.js?v=202612231547" defer></script>
 
 <script type="module">
 import { ativarNotificacoes } from "./firebase.js";
