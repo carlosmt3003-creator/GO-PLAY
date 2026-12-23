@@ -45,8 +45,10 @@
 
     // Códigos bônus guardados como hash (não aparecem em texto no site).
     // 5 = libera 5 · 10 = libera 10 · R = libera de 1 a 10 (sorteado ao resgatar)
-    // U30 = ilimitado por 30 dias
+    // U30 = ilimitado por 30 dias · ZERO = encerra ilimitado e zera o saldo local
     const CODES = {
+        // Código pessoal de reset: encerra o U30 e zera as cotas deste aparelho.
+        "3tveuz15ym": "ZERO",
         // U30 = análises ilimitadas por 30 dias a partir do resgate
         "lkq190l74g": "U30",
         "jnlb33v3fd": "U30",
@@ -554,6 +556,28 @@
             return { ok: false, message: "Este código já foi utilizado." };
         }
 
+        if (type === "ZERO") {
+            state.unlimitedUntil = 0;
+            state.balance = 0;
+            state.bonus = 0;
+            state.stage = CFG.refills.length;
+            state.nextRefillAt = 0;
+            const profile = getDailyProfile();
+            profile.rewardBalance = 0;
+            profile.lastClaimDate = dayKey();
+            state.used.push(hash);
+            state.wrong = 0;
+            superPending = false;
+            save();
+            render();
+            return {
+                ok: true,
+                zero: true,
+                amount: 0,
+                message: "Saldo zerado e plano ilimitado encerrado neste aparelho."
+            };
+        }
+
         if (type === "U30") {
             const base = Math.max(Date.now(), state.unlimitedUntil);
             state.unlimitedUntil = base + CFG.unlimitedDays * 24 * 60 * MIN;
@@ -875,6 +899,12 @@
                 input.value = "";
                 msg.textContent = "";
                 renderModal();
+                return;
+            }
+
+            if (result.ok && result.zero) {
+                input.value = "";
+                setTimeout(closeModal, 1800);
                 return;
             }
 
