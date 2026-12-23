@@ -262,7 +262,7 @@
     box-shadow: 0 0 10px rgba(var(--agent-rgb), .65);
     transform: scaleX(1);
     transform-origin: left;
-    animation: agents-toast-progress 15s linear both;
+    animation: agents-toast-progress 25s linear both;
 }
 
 @keyframes agents-pulse { 50% { opacity: .35; transform: scale(.8); } }

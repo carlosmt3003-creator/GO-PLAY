@@ -16,7 +16,7 @@
 
     const ATRASO_INICIAL_MIN = 15_000;
     const ATRASO_INICIAL_MAX = 20_000;
-    const INTERVALO_AGENTE_MIN = 15_000;
+    const INTERVALO_AGENTE_MIN = 20_000;
     const INTERVALO_AGENTE_MAX = 25_000;
     const INTERVALO_MENSAGEM_MIN = 3_400;
     const INTERVALO_MENSAGEM_MAX = 4_800;
@@ -27,7 +27,7 @@
         "Comparando estatísticas do jogo",
         "Avaliando os indicadores do gráfico"
     ];
-    const DURACAO_AVISO = 15_000;
+    const DURACAO_AVISO = 25_000;
     const CHAVE_AVISOS = "goplay_agentes_avisos_topo";
 
     const estados = new Map(AGENTES.map(agente => [agente.id, {
@@ -49,9 +49,50 @@
     const agentesExibidosNoCiclo = new Set();
     let ultimoAgenteId = null;
     let primeiraEntradaExibida = false;
+    let contextoAudioAvisos = null;
 
     function aleatorioEntre(minimo, maximo) {
         return minimo + Math.floor(Math.random() * (maximo - minimo + 1));
+    }
+
+    function prepararAudioAvisos() {
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextCtor) return;
+        try {
+            if (!contextoAudioAvisos) contextoAudioAvisos = new AudioContextCtor();
+            if (contextoAudioAvisos.state === "suspended") {
+                contextoAudioAvisos.resume().catch(() => {});
+            }
+        } catch (_) {
+            contextoAudioAvisos = null;
+        }
+    }
+
+    function tocarApitoAviso() {
+        const contexto = contextoAudioAvisos;
+        if (!contexto || contexto.state === "closed") return;
+
+        const emitir = () => {
+            if (contexto.state !== "running") return;
+            try {
+                const agora = contexto.currentTime;
+                const oscilador = contexto.createOscillator();
+                const volume = contexto.createGain();
+                oscilador.type = "sine";
+                oscilador.frequency.setValueAtTime(880, agora);
+                oscilador.frequency.exponentialRampToValueAtTime(1046, agora + 0.16);
+                volume.gain.setValueAtTime(0.0001, agora);
+                volume.gain.exponentialRampToValueAtTime(0.075, agora + 0.012);
+                volume.gain.exponentialRampToValueAtTime(0.0001, agora + 0.2);
+                oscilador.connect(volume);
+                volume.connect(contexto.destination);
+                oscilador.start(agora);
+                oscilador.stop(agora + 0.21);
+            } catch (_) { /* O aviso visual continua funcionando sem áudio. */ }
+        };
+
+        if (contexto.state === "running") emitir();
+        else if (contexto.state === "suspended") contexto.resume().then(emitir).catch(() => {});
     }
 
     function lerPreferenciaAvisos() {
@@ -181,6 +222,7 @@
             return;
         }
         if (!limites.exigirSaldo(500, "ativar os Agentes de IA")) return;
+        prepararAudioAvisos();
         estado.ativo = true;
         definirArea(id, "active");
         programarRotacaoMensagem(id);
@@ -353,6 +395,7 @@
         void aviso.offsetWidth;
         progresso.style.animation = "";
         aviso.classList.add("is-visible");
+        tocarApitoAviso();
         timerAviso = window.setTimeout(ocultarAviso, DURACAO_AVISO);
     }
 
