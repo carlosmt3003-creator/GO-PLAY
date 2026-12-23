@@ -7,7 +7,7 @@
 
   if (!grid || !ctx) return;
 
-  const AUDIO_URL = "./audio/ai-scanner-cinematic.mp3?v=20261224";
+  const AUDIO_URL = "./audio/ai-scanner-cinematic.mp3?v=202612231331";
 
   const REDUCED =
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -31,7 +31,7 @@
   const PULSES = [1000, 1190, 1370, 1540, 1700, 1850, 1990, 2120, 2250, 2370, 2480, 2590, 2690, 2790, 2880, 2970, 3050];
 
   let w = 1, h = 1, dots = [];
-  let raf = 0, t0 = 0, running = false;
+  let raf = 0, t0 = 0, running = false, starting = false, runId = 0;
 
   const clamp = v => Math.min(1, Math.max(0, v));
   const ease = v => v * v * (3 - 2 * v);
@@ -86,9 +86,9 @@
   }
 
   // Toca o MP3 a partir do ponto em que a animação está.
-  async function playScannerAudio() {
+  async function playScannerAudio(fromBeginning = false) {
     stopScannerAudio();
-    if (!running || !isAudioAllowed()) return;
+    if (!running || !isAudioAllowed()) return false;
 
     const mine = token;
 
@@ -98,8 +98,10 @@
       await ready;
       await resumed;
 
-      const offset = (performance.now() - t0) / 1000;
-      if (mine !== token || !running || offset >= T.end / 1000) return;
+      if (mine !== token || !running || !isAudioAllowed()) return false;
+
+      const offset = fromBeginning || starting ? 0 : elapsed(performance.now()) / 1000;
+      if (offset >= T.end / 1000) return false;
 
       if (buffer) {
         const source = audioCtx.createBufferSource();
@@ -117,16 +119,21 @@
           if (voice?.source === source) voice = null;
         };
 
+        if (fromBeginning || starting) t0 = performance.now();
         source.start(0, Math.max(0, offset));
         voice = { source, fade };
+        return true;
       } else if (fallback) {
         fallback.currentTime = offset;
         fallback.volume = volume;
         await fallback.play();
+        if (fromBeginning || starting) t0 = performance.now() - fallback.currentTime * 1000;
+        return true;
       }
     } catch (_) {
       // Bloqueio ou falha de áudio não interrompe a animação.
     }
+    return false;
   }
 
   function stopScannerAudio() {
@@ -414,7 +421,7 @@
 
   // Compensa o atraso da saída de áudio (comum no Android).
   function elapsed(now) {
-    const delay = voice ? (audioCtx.outputLatency || 0) * 1000 : 0;
+    const delay = audioCtx ? (audioCtx.outputLatency ?? audioCtx.baseLatency ?? 0) * 1000 : 0;
     return Math.max(0, now - t0 - delay);
   }
 
@@ -422,6 +429,8 @@
     if (!running) return;
 
     running = false;
+    starting = false;
+    runId++;
     cancelAnimationFrame(raf);
     raf = 0;
     // Sem corte aqui: o MP3 termina sozinho, já em silêncio.
@@ -439,24 +448,33 @@
     else finish();
   }
 
-  function start() {
+  async function start() {
     cancelAnimationFrame(raf);
+    const thisRun = ++runId;
     running = true;
+    starting = true;
     t0 = performance.now();
     resize();
     draw(0);
 
     if (REDUCED) {
+      starting = false;
       finish();
       return;
     }
 
-    playScannerAudio();
+    let audioStarted = false;
+    if (isAudioAllowed()) audioStarted = await playScannerAudio(true);
+    if (thisRun !== runId || !running) return;
+    if (!audioStarted && !voice && (!fallback || fallback.paused)) t0 = performance.now();
+    starting = false;
     raf = requestAnimationFrame(loop);
   }
 
   function stop() {
+    runId++;
     running = false;
+    starting = false;
     cancelAnimationFrame(raf);
     raf = 0;
     stopScannerAudio();
@@ -483,7 +501,7 @@
     if (!running) return;
 
     resize();
-    draw(elapsed(performance.now()));
+    draw(starting ? 0 : elapsed(performance.now()));
   }).observe(grid);
 
   grid.addEventListener("goplay:shared-scanner-stop-audio", stopScannerAudio);
