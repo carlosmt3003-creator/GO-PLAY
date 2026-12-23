@@ -73,7 +73,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="style.css?v=202612221920">
+    <link rel="stylesheet" href="style.css?v=202612222102">
     <link rel="stylesheet" href="game-selector.css?v=1">
     <link rel="stylesheet" href="football-blitz.css?v=2026122003">
     <link rel="stylesheet" href="limites.css?v=4">
@@ -88,6 +88,14 @@
 
 
 <body>
+
+<div class="global-audio-bar" role="region" aria-label="Controles de áudio do GO PLAY">
+    <span class="global-audio-bar__identity"><strong>GO PLAY</strong><small>CONTROLE DE ÁUDIO</small></span>
+    <button type="button" id="masterAudioButton" class="global-audio-toggle is-audio-on" aria-label="Som geral do GO PLAY" aria-pressed="true" title="Som geral ligado">
+        <span class="audio-toggle__icon" aria-hidden="true">♫</span>
+        <span class="audio-toggle__label">SOM GERAL</span>
+    </button>
+</div>
 
 <div class="goplay-intro" id="goplayIntro" aria-hidden="true">
     <div class="goplay-intro__stage">
@@ -198,11 +206,6 @@
                     <span>FOOTBALL BLITZ · MANUTENÇÃO</span>
                 </span>
             </nav>
-
-            <button type="button" id="masterAudioButton" class="global-audio-toggle is-audio-on" aria-label="Silenciar todos os sons do GO PLAY" aria-pressed="true" title="Som geral ligado">
-                <span class="audio-toggle__icon" aria-hidden="true">♫</span>
-                <span class="audio-toggle__label">SOM GERAL</span>
-            </button>
 
             <button
                 type="button"
@@ -973,7 +976,7 @@
 <script src="scanner-sound.js?v=202612221920"></script>
 <script src="limites.js?v=5"></script>
 <script src="login-diario.js?v=3"></script>
-<script src="script.js?v=202612221920"></script>
+<script src="script.js?v=202612222102"></script>
 <script src="qia-cloud-sync.js?v=2026122101"></script>
 <script src="football-blitz.js?v=2026121938"></script>
 

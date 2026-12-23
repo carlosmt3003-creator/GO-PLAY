@@ -5,7 +5,8 @@
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_AUDIO_FALLBACK = 10500;
-    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
+    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000, G3: 35000, G4: 35000 });
+    const ENTRY_PROFILE_KEY = "goplay_entry_profile_v1";
     const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
     const BLOQUEIO_IA = 60 * 1000;
     const TESTE_SEM_COOLDOWN_IA = true; // Temporário; mude para false para restaurar a recarga de 60s.
@@ -24,7 +25,6 @@
         host: $("#analysisFrame"),
         generate: $("#generateButton"),
         close: $("#closeModule"),
-        masterMute: $("#masterAudioButton"),
         mute: $("#muteButton"),
         scanner: $("#scannerPanel"),
         grid: $("#historyGrid"),
@@ -58,6 +58,7 @@
     let masterAudioMuted = readAudioMutePreference(MASTER_AUDIO_MUTE_KEY);
     let aiAudioMuted = readAudioMutePreference(AI_AUDIO_MUTE_KEY);
     let audioUnlocked = false;
+    let entryProfile = readEntryProfile();
     let cooldownInterval = null;
     let cooldownAnimationFrame = null;
     let resetTimeout = null;
@@ -70,6 +71,75 @@
     let reverseAudioBuffer = null;
     let reverseAudioSource = null;
     let audioCycle = 0;
+
+    function readEntryProfile() {
+        try {
+            const profile = JSON.parse(localStorage.getItem(ENTRY_PROFILE_KEY) || "null");
+            if (!profile || !["Conservador", "Moderado", "Agressivo"].includes(profile.level) || !Number.isInteger(profile.maxGale) || profile.maxGale < 0 || profile.maxGale > 4 || !Number.isFinite(profile.percent) || profile.percent < .1 || profile.percent > 100 || (profile.bankroll != null && (!Number.isFinite(profile.bankroll) || profile.bankroll <= 0))) return null;
+            return profile;
+        } catch (_) { return null; }
+    }
+
+    function formatMoney(value) {
+        return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+    }
+
+    function profileDescription(profile) {
+        return `${profile.level} · ${profile.maxGale ? `Sem gale + até G${profile.maxGale}` : "Somente sem gale"} · ${profile.percent}% da banca`;
+    }
+
+    function updateProfileSummary() {
+        const summary = $("#profileSummary");
+        if (summary) summary.textContent = entryProfile ? profileDescription(entryProfile) : "Perfil ainda não configurado";
+        const resultProfile = $("#gptScanResultProfile");
+        if (resultProfile) {
+            resultProfile.hidden = !entryProfile;
+            resultProfile.textContent = entryProfile ? `${profileDescription(entryProfile)}${entryProfile.bankroll ? ` · Entrada inicial: ${formatMoney(entryProfile.bankroll * entryProfile.percent / 100)}` : ""}` : "";
+        }
+    }
+
+    function configureEntryProfile() {
+        const panel = $("#entryProfile");
+        const form = $("#entryProfileForm");
+        if (!panel || !form) return;
+        if (entryProfile) {
+            $("#profileLevel").value = entryProfile.level;
+            $("#profileMaxGale").value = String(entryProfile.maxGale);
+            $("#profilePercent").value = entryProfile.percent;
+            $("#profileBankroll").value = entryProfile.bankroll ?? "";
+            panel.open = false;
+            $("#profileEdit").hidden = false;
+            $("#profileSave").textContent = "Salvar alterações";
+        } else panel.open = true;
+        updateProfileSummary();
+        form.addEventListener("submit", event => {
+            event.preventDefault();
+            const percent = Number($("#profilePercent").value);
+            const bankroll = $("#profileBankroll").value.trim() ? Number($("#profileBankroll").value) : null;
+            if (!Number.isFinite(percent) || percent < .1 || percent > 100 || (bankroll !== null && (!Number.isFinite(bankroll) || bankroll <= 0))) { form.reportValidity(); return; }
+            const next = { level: $("#profileLevel").value, maxGale: Number($("#profileMaxGale").value), percent, bankroll };
+            try { localStorage.setItem(ENTRY_PROFILE_KEY, JSON.stringify(next)); } catch (_) { /* O perfil permanece ativo nesta sessão. */ }
+            entryProfile = next;
+            const warning = $("#gptScanResultProfileWarning");
+            const badge = $("#gptScanResultGale");
+            if (resultActive && badge && !badge.hidden && !isGaleAllowed(badge.textContent, next)) {
+                const box = $("#gptScanResult");
+                if (box) box.hidden = true;
+                if (warning) { warning.hidden = false; warning.textContent = "Entrada ativa ocultada por exceder o novo perfil. Não foi reclassificada."; }
+            } else if (warning) warning.hidden = true;
+            updateProfileSummary();
+            panel.open = false;
+            $("#profileEdit").hidden = false;
+            $("#profileSave").textContent = "Salvar alterações";
+        });
+        $("#profileEdit")?.addEventListener("click", () => { panel.open = true; $("#profileLevel").focus(); });
+    }
+
+    function isGaleAllowed(label, profile = entryProfile) {
+        if (!profile) return ["G1", "G2", "SEM GALE"].includes(String(label).toUpperCase());
+        const value = String(label).toUpperCase();
+        return value === "SEM GALE" || /^G[1-4]$/.test(value) && Number(value.slice(1)) <= profile.maxGale;
+    }
 
     function getHostContext() {
         try {
@@ -280,14 +350,6 @@
     }
 
     function syncAudioMuteButtons() {
-        if (elements.masterMute) {
-            const enabled = !masterAudioMuted;
-            elements.masterMute.classList.toggle("is-audio-on", enabled);
-            elements.masterMute.classList.toggle("is-muted", !enabled);
-            elements.masterMute.setAttribute("aria-pressed", String(enabled));
-            elements.masterMute.setAttribute("aria-label", enabled ? "Silenciar todos os sons do GO PLAY" : "Ativar todos os sons do GO PLAY");
-            elements.masterMute.title = enabled ? "Som geral ligado" : "Som geral desligado";
-        }
         if (elements.mute) {
             const enabled = !isAudioMuted();
             elements.mute.classList.toggle("is-audio-on", enabled);
@@ -329,10 +391,6 @@
 
     function toggleMute() {
         applyAIAudioMuted(!aiAudioMuted);
-    }
-
-    function toggleMasterMute() {
-        applyMasterAudioMuted(!masterAudioMuted);
     }
 
     function buildScanner() {
@@ -478,13 +536,27 @@
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
         }
+        const warning = $("#gptScanResultProfileWarning");
+        if (warning) warning.hidden = true;
         if (galeBadge) {
             const levels = ["G1", "G2", "SEM GALE"];
             const selectedLevel = levels[Math.floor(Math.random() * levels.length)];
+            if (entryProfile && !isGaleAllowed(selectedLevel, entryProfile)) {
+                box.classList.remove("is-banca", "is-player");
+                box.classList.add("is-unavailable");
+                winner.textContent = "SEM ENTRADA COMPATÍVEL COM SEU PERFIL";
+                secondary.textContent = `Nível ${selectedLevel} excede o máximo configurado`;
+                galeBadge.hidden = true;
+                updateProfileSummary();
+                box.hidden = false;
+                elements.grid.classList.add("has-result");
+                return;
+            }
             galeBadge.textContent = selectedLevel;
             galeBadge.dataset.level = selectedLevel.toLowerCase().replaceAll(" ", "-");
             galeBadge.hidden = false;
         }
+        updateProfileSummary();
         box.hidden = false;
         elements.grid.classList.add("has-result");
     }
@@ -657,6 +729,8 @@
         const scanResult = document.getElementById("gptScanResult");
         scanResult?.classList.remove("is-banca", "is-player", "is-unavailable");
         if (scanResult) scanResult.hidden = true;
+        const profileWarning = $("#gptScanResultProfileWarning");
+        if (profileWarning) profileWarning.hidden = true;
         elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing", "has-result");
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
         elements.grid.dataset.model = "gpt";
@@ -793,7 +867,6 @@
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
-    elements.masterMute?.addEventListener("click", toggleMasterMute);
     window.addEventListener("storage", event => {
         if (event.key === MASTER_AUDIO_MUTE_KEY) applyMasterAudioMuted(event.newValue === "true", false);
         else if (event.key === AI_AUDIO_MUTE_KEY) applyAIAudioMuted(event.newValue === "true", false);
@@ -806,6 +879,7 @@
     if (TESTE_SEM_COOLDOWN_IA) {
         models.forEach(model => clearModelCooldown(analysisMode, model.id));
     }
+    configureEntryProfile();
     if (!recoverPendingAnalysis()) updateSelectionControls();
     if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();
 })();

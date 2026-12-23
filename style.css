@@ -3581,6 +3581,45 @@ input:focus-visible {
     display: none;
 }
 
+.global-audio-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    margin: 0 auto 12px;
+    padding: 7px clamp(10px, 3vw, 28px);
+    border-bottom: 1px solid rgba(65, 114, 89, 0.28);
+    background: rgba(4, 10, 7, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.global-audio-bar__identity {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: #dfffea;
+    line-height: 1;
+}
+
+.global-audio-bar__identity strong {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.1px;
+}
+
+.global-audio-bar__identity small {
+    color: #92a99a;
+    font-size: 7px;
+    font-weight: 700;
+    letter-spacing: 1.15px;
+}
+
 .global-audio-toggle {
     display: inline-flex;
     align-items: center;
@@ -3636,9 +3675,19 @@ input:focus-visible {
         min-height: 48px;
     }
 
+    .global-audio-bar {
+        min-height: 46px;
+        margin-bottom: 9px;
+        padding: 6px 9px;
+    }
+
+    .global-audio-bar__identity small {
+        display: none;
+    }
+
     .global-audio-toggle {
-        order: 2;
         min-width: 90px;
+        min-height: 38px;
     }
 
 }/* =====================================================

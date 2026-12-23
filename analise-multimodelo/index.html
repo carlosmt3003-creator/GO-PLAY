@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2026.12.22.104">
+    <link rel="stylesheet" href="style.css?v=2026.12.22.105">
     <link rel="stylesheet" href="../update-manager.css?v=2026122012">
-    <script src="script.js?v=2026.12.22.104" defer></script>
+    <script src="script.js?v=2026.12.22.105" defer></script>
 </head>
 <body>
     <main class="analysis-frame" id="analysisFrame">
@@ -23,9 +23,6 @@
                         <p>ANÁLISE POR IA</p>
                     </div>
                     <div class="header-actions">
-                        <button class="icon-button sound-toggle is-audio-on" id="masterAudioButton" type="button" aria-label="Silenciar todos os sons do GO PLAY" aria-pressed="true" title="Som geral ligado">
-                            <span class="sound-toggle__icon" aria-hidden="true">♫</span><span class="sound-toggle__label">GERAL</span>
-                        </button>
                         <button class="icon-button sound-toggle is-audio-on" id="muteButton" type="button" aria-label="Silenciar som das quatro IAs" aria-pressed="true" title="Som das quatro IAs ligado">
                             <span class="sound-toggle__icon" aria-hidden="true">♫</span><span class="sound-toggle__label">4 IAs</span>
                         </button>
@@ -34,6 +31,18 @@
 
               
 
+                <details class="entry-profile" id="entryProfile">
+                    <summary><span><strong>Perfil de entradas</strong><small id="profileSummary">Perfil ainda não configurado</small></span><span class="profile-chevron" aria-hidden="true">⌄</span></summary>
+                    <form id="entryProfileForm" class="entry-profile__form">
+                        <label>Nível<select id="profileLevel" required><option value="" selected disabled>Escolha seu perfil</option><option value="Conservador">Conservador</option><option value="Moderado">Moderado</option><option value="Agressivo">Agressivo</option></select></label>
+                        <label>Gale máximo<select id="profileMaxGale" required><option value="" selected disabled>Escolha o limite</option><option value="0">Somente sem gale</option><option value="1">Sem gale + até G1</option><option value="2">Sem gale + até G2</option><option value="3">Sem gale + até G3</option><option value="4">Sem gale + até G4</option></select></label>
+                        <label>Percentual da banca na entrada inicial (%)<input id="profilePercent" type="number" min="0.1" max="100" step="0.1" inputmode="decimal" placeholder="Ex.: 10" required></label>
+                        <label>Banca total em R$ (opcional)<input id="profileBankroll" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 1000"></label>
+                        <p class="entry-profile__example">Exemplo possível: Moderado · até G1 · 10%. É apenas uma sugestão — não será aplicada sem salvar.</p>
+                        <div class="entry-profile__actions"><button type="submit" id="profileSave">Salvar perfil</button><button type="button" id="profileEdit" hidden>Editar</button></div>
+                    </form>
+                    <p class="entry-profile__notice">O perfil filtra apenas a exibição dos níveis; não altera histórico ou probabilidades e não garante resultados.</p>
+                </details>
                 <section class="model-picker" aria-labelledby="modelHeading">
                     <div class="section-heading">
                         <h2 id="modelHeading">Toque em uma IA para analisar</h2>
@@ -64,8 +73,11 @@
                                 </div>
                             </div>
                             <span class="gpt-scan-result__gale" id="gptScanResultGale" aria-label="Nível de entrada" hidden></span>
+                            <span class="gpt-scan-result__profile" id="gptScanResultProfile" hidden></span>
+
                         </div>
                     </div>
+                    <p class="entry-profile__active-warning" id="gptScanResultProfileWarning" hidden></p>
                 </section>
 
                 

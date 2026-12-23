@@ -63,8 +63,8 @@ function syncMasterAudioButton() {
     const enabled = !masterAudioMuted;
     masterAudioButton.classList.toggle("is-audio-on", enabled);
     masterAudioButton.setAttribute("aria-pressed", String(enabled));
-    masterAudioButton.setAttribute("aria-label", enabled ? "Silenciar todos os sons do GO PLAY" : "Ativar todos os sons do GO PLAY");
-    masterAudioButton.title = enabled ? "Som geral ligado" : "Som geral desligado";
+    masterAudioButton.setAttribute("aria-label", "Som geral do GO PLAY");
+    masterAudioButton.title = enabled ? "Som geral ligado — toque para silenciar" : "Som geral desligado — toque para ativar";
 }
 
 function setGlobalAudioMuted(value, persist = true) {
