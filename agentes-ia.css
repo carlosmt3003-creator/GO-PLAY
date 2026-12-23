@@ -156,13 +156,14 @@
     color: #bde8ce;
 }
 .agents-card__toggle.is-global-start-locked,
+.agents-card__toggle.is-agent-stop-loading,
 .agents-card__toggle:disabled:not(.is-global-start-releasing) {
     opacity: .42;
     filter: saturate(.55);
     cursor: progress;
     transform: none;
 }
-.agents-card__toggle:disabled.is-global-start-releasing {
+.agents-card__toggle:disabled.is-global-start-releasing:not(.is-agent-stop-loading) {
     opacity: 1;
     filter: none;
     cursor: not-allowed;

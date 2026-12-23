@@ -39,6 +39,7 @@
     }]));
 
     let bloqueioAtivacaoGlobal = null;
+    const paradasEmAndamento = new Set();
 
     let lista;
     let controleAvisos;
@@ -213,8 +214,38 @@
         const estado = estados.get(id);
         if (!estado) return;
         if (bloqueioAtivacaoGlobal) return;
-        if (estado.ativo) pararAgente(id);
+        if (paradasEmAndamento.has(id)) return;
+        if (estado.ativo) pararComAnimacao(id);
         else iniciarComBloqueioGlobal(id);
+    }
+
+    function pararComAnimacao(id) {
+        const estado = estados.get(id);
+        if (!estado?.ativo || bloqueioAtivacaoGlobal || paradasEmAndamento.has(id)) return;
+
+        const inicioEmMs = window.performance?.now?.() ?? Date.now();
+        paradasEmAndamento.add(id);
+        atualizarBloqueioAgentes();
+
+        const concluirParada = () => {
+            if (!paradasEmAndamento.has(id)) return;
+            try {
+                pararAgente(id);
+            } catch (erro) {
+                console.error(`Erro ao parar o agente ${id}:`, erro);
+            } finally {
+                paradasEmAndamento.delete(id);
+                atualizarBloqueioAgentes();
+            }
+        };
+
+        try {
+            const agoraEmMs = window.performance?.now?.() ?? Date.now();
+            const tempoRestante = Math.max(0, DURACAO_LOADING_INICIAL_MS - (agoraEmMs - inicioEmMs));
+            window.setTimeout(concluirParada, tempoRestante);
+        } catch (_) {
+            concluirParada();
+        }
     }
 
     function iniciarAgente(id) {
@@ -241,11 +272,13 @@
         const carregando = bloqueio?.fase === "loading";
         const liberando = bloqueio?.fase === "releasing";
         lista?.querySelectorAll("[data-agent-toggle]").forEach(botao => {
-            botao.disabled = bloqueado;
+            const parando = paradasEmAndamento.has(botao.dataset.agentToggle);
+            botao.disabled = bloqueado || parando;
             botao.classList.toggle("is-global-start-locked", carregando);
             botao.classList.toggle("is-global-start-releasing", liberando);
-            botao.setAttribute("aria-disabled", String(bloqueado));
-            botao.setAttribute("aria-busy", String(carregando));
+            botao.classList.toggle("is-agent-stop-loading", parando);
+            botao.setAttribute("aria-disabled", String(bloqueado || parando));
+            botao.setAttribute("aria-busy", String(carregando || parando));
         });
     }
 
