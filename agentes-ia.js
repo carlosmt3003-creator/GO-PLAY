@@ -14,10 +14,11 @@
         ultran: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 10-3-5 7 3M23 10l3-5-7 3"/><path d="M16 8V4"/><circle cx="16" cy="3" r="1.5" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".24"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#19090c" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`
     };
 
-    const ATRASO_INICIAL_MIN = 15_000;
-    const ATRASO_INICIAL_MAX = 20_000;
-    const INTERVALO_AGENTE_MIN = 20_000;
-    const INTERVALO_AGENTE_MAX = 25_000;
+    const DURACAO_CARREGAMENTO_AGENTE_MS = 150_000;
+    const ATRASO_INICIAL_MIN = DURACAO_CARREGAMENTO_AGENTE_MS;
+    const ATRASO_INICIAL_MAX = DURACAO_CARREGAMENTO_AGENTE_MS;
+    const INTERVALO_AGENTE_MIN = DURACAO_CARREGAMENTO_AGENTE_MS;
+    const INTERVALO_AGENTE_MAX = DURACAO_CARREGAMENTO_AGENTE_MS;
     const INTERVALO_MENSAGEM_MIN = 3_400;
     const INTERVALO_MENSAGEM_MAX = 4_800;
     const DURACAO_LOADING_INICIAL_MS = 1_000;
@@ -28,7 +29,8 @@
         "Comparando estatísticas do jogo",
         "Avaliando os indicadores do gráfico"
     ];
-    const DURACAO_AVISO = 25_000;
+    const DURACOES_ENTRADA_MS = Object.freeze({ "SEM GALE": 23_000, G1: 30_000, G2: 30_000 });
+    const PROGRESSOES = Object.freeze(["SEM GALE", "G1", "G2"]);
     const CHAVE_AVISOS = "goplay_agentes_avisos_topo";
 
     const estados = new Map(AGENTES.map(agente => [agente.id, {
@@ -524,7 +526,7 @@
         }, espera);
     }
 
-    function exibirAviso(agente, entrada, porcentagem, progressao) {
+    function exibirAviso(agente, entrada, porcentagem, progressao, duracaoMs) {
         if (!avisosAtivos || !aviso) return;
         ocultarAviso();
         aviso.dataset.agentColor = agente.id;
@@ -533,13 +535,14 @@
         aviso.querySelector("[data-signal-detail]").textContent = `${entrada} · ${porcentagem}% · ${progressao}`;
         const progresso = aviso.querySelector(".agents-signal__progress");
         progresso.style.animation = "none";
+        progresso.style.setProperty("--agents-signal-duration", `${duracaoMs}ms`);
         aviso.hidden = false;
         aviso.classList.remove("is-visible");
         void aviso.offsetWidth;
         progresso.style.animation = "";
         aviso.classList.add("is-visible");
         tocarApitoAviso();
-        timerAviso = window.setTimeout(ocultarAviso, DURACAO_AVISO);
+        timerAviso = window.setTimeout(ocultarAviso, duracaoMs);
     }
 
     function ocultarAviso() {
@@ -564,7 +567,8 @@
 
         const porcentagem = 88 + Math.floor(Math.random() * 10);
         const entrada = Math.random() < 0.5 ? "PLAYER" : "BANCA";
-        const progressao = Math.random() < 0.5 ? "SEM GALE" : "G1";
+        const progressao = PROGRESSOES[aleatorioEntre(0, PROGRESSOES.length - 1)];
+        const duracaoEntradaMs = DURACOES_ENTRADA_MS[progressao];
         entradaAtual = { agenteId: id };
         ultimoAgenteId = id;
         primeiraEntradaExibida = true;
@@ -573,7 +577,7 @@
         estado.timerMensagem = null;
         definirArea(id, "signal", entrada, porcentagem, progressao);
         atualizarCartao(id);
-        exibirAviso(agente, entrada, porcentagem, progressao);
+        exibirAviso(agente, entrada, porcentagem, progressao, duracaoEntradaMs);
 
         timerEntradaAtual = window.setTimeout(() => {
             estado.exibindo = false;
@@ -584,7 +588,7 @@
             timerEntradaAtual = null;
             if (algumAgenteAtivo()) programarProximaEntrada();
             else reiniciarSequenciaSeInativa();
-        }, DURACAO_AVISO);
+        }, duracaoEntradaMs);
     }
 
     if (document.readyState === "loading") {
