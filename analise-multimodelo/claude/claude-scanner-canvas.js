@@ -46,10 +46,10 @@
   function textArt() {
     const c = makeCanvas(600, 220), g = c.getContext("2d");
     g.fillStyle = "#f4e9dc";
-    g.font = "600 150px Georgia, serif";
+    g.font = "600 128px Georgia, serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText("Claude", 300, 115);
+    g.fillText("Fable 5.2", 300, 115);
     return c;
   }
 

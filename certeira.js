@@ -51,7 +51,7 @@
         },
         {
             ai: "claude",
-            name: "Claude Opus 5.5",
+            name: "Fable 5.2",
             message: "Comparando resultados e critérios da análise."
         },
         {
