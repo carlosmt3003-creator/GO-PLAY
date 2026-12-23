@@ -34,7 +34,9 @@
     let timerEntradaAtual = null;
     let timerAviso = null;
     let avisosAtivos = true;
-    let indiceUltimoAgente = -1;
+    let filaAgentes = [];
+    const agentesExibidosNoCiclo = new Set();
+    let ultimoAgenteId = null;
     let primeiraEntradaExibida = false;
 
     function aleatorioEntre(minimo, maximo) {
@@ -164,6 +166,7 @@
         estado.ativo = true;
         definirArea(id, "active");
         atualizarCartao(id);
+        sincronizarFilaAleatoria();
         programarProximaEntrada();
     }
 
@@ -188,22 +191,62 @@
         return AGENTES.some(agente => estados.get(agente.id)?.ativo);
     }
 
-    function escolherProximoAgente() {
-        const inicio = indiceUltimoAgente < 0
-            ? 0
-            : (indiceUltimoAgente + 1) % AGENTES.length;
-
-        for (let deslocamento = 0; deslocamento < AGENTES.length; deslocamento += 1) {
-            const indice = (inicio + deslocamento) % AGENTES.length;
-            const agente = AGENTES[indice];
-            if (estados.get(agente.id)?.ativo) return { agente, indice };
+    function embaralhar(ids) {
+        const resultado = [...ids];
+        for (let indice = resultado.length - 1; indice > 0; indice -= 1) {
+            const aleatorio = Math.floor(Math.random() * (indice + 1));
+            [resultado[indice], resultado[aleatorio]] = [resultado[aleatorio], resultado[indice]];
         }
-        return null;
+        return resultado;
+    }
+
+    function evitarRepeticaoImediata() {
+        if (filaAgentes.length > 1 && filaAgentes[0] === ultimoAgenteId) {
+            const outroIndice = 1 + Math.floor(Math.random() * (filaAgentes.length - 1));
+            [filaAgentes[0], filaAgentes[outroIndice]] = [filaAgentes[outroIndice], filaAgentes[0]];
+        }
+    }
+
+    function sincronizarFilaAleatoria() {
+        const agenteExibido = entradaAtual?.agenteId;
+        const ativos = AGENTES
+            .filter(agente => estados.get(agente.id)?.ativo && agente.id !== agenteExibido)
+            .map(agente => agente.id);
+        const filaAtiva = filaAgentes.filter(id => ativos.includes(id));
+        const novosAtivos = ativos.filter(id =>
+            !filaAtiva.includes(id) && !agentesExibidosNoCiclo.has(id)
+        );
+
+        filaAgentes = novosAtivos.length
+            ? embaralhar([...filaAtiva, ...novosAtivos])
+            : filaAtiva;
+        evitarRepeticaoImediata();
+    }
+
+    function escolherProximoAgente() {
+        sincronizarFilaAleatoria();
+
+        if (!filaAgentes.length) {
+            const ativos = AGENTES
+                .filter(agente => estados.get(agente.id)?.ativo && agente.id !== entradaAtual?.agenteId)
+                .map(agente => agente.id);
+            if (!ativos.length) return null;
+
+            agentesExibidosNoCiclo.clear();
+            filaAgentes = embaralhar(ativos);
+            evitarRepeticaoImediata();
+        }
+
+        const id = filaAgentes.shift();
+        if (id) agentesExibidosNoCiclo.add(id);
+        return id ? AGENTES.find(agente => agente.id === id) ?? null : null;
     }
 
     function reiniciarSequenciaSeInativa() {
         if (algumAgenteAtivo() || entradaAtual) return;
-        indiceUltimoAgente = -1;
+        filaAgentes = [];
+        agentesExibidosNoCiclo.clear();
+        ultimoAgenteId = null;
         primeiraEntradaExibida = false;
     }
 
@@ -221,7 +264,7 @@
                 reiniciarSequenciaSeInativa();
                 return;
             }
-            mostrarEntrada(proximo.agente.id, proximo.indice);
+            mostrarEntrada(proximo.id);
         }, espera);
     }
 
@@ -252,14 +295,14 @@
         aviso.hidden = true;
     }
 
-    function mostrarEntrada(id, indice) {
+    function mostrarEntrada(id) {
         const agente = AGENTES.find(item => item.id === id);
         const estado = estados.get(id);
         if (!agente || !estado) return;
 
         const porcentagem = 88 + Math.floor(Math.random() * 10);
         entradaAtual = { agenteId: id };
-        indiceUltimoAgente = indice;
+        ultimoAgenteId = id;
         primeiraEntradaExibida = true;
         estado.exibindo = true;
         definirArea(id, "signal", porcentagem);

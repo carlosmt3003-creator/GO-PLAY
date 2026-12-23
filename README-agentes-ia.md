@@ -12,4 +12,4 @@ Os robôs são SVGs embutidos em `agentes-ia.js`; não há arquivos de imagem se
 
 ## Comportamento atual
 
-A sequência segue a ordem visual: Orion → Nova → Apollo → Ultran, pulando agentes inativos. O primeiro sinal mantém a espera inicial de 15–20 segundos. Cada exemplo permanece por 15 segundos; após ele sumir, o próximo aguarda entre 8 e 20 segundos, sem sobreposição. Os sinais continuam identificados no site como demonstrativos.
+A ordem dos agentes ativos é embaralhada a cada rodada; cada um tem sua vez antes de a rodada recomeçar, e o mesmo agente não se repete na virada quando há mais de um ativo. O primeiro sinal mantém a espera inicial de 15–20 segundos. Cada exemplo permanece por 15 segundos; depois que ele some, o próximo aguarda entre 8 e 20 segundos, sem sobreposição. Os sinais continuam identificados no site como demonstrativos.
