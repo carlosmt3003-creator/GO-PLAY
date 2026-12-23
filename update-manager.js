@@ -5,7 +5,9 @@
     const pathname = window.location.pathname.toLowerCase();
     const isPanelPage = pathname.endsWith("/painel.html");
     const isAnalysisPage = /\/analise-multimodelo(?:\/index\.html)?\/?$/.test(pathname);
-    if (!isPanelPage && !isAnalysisPage) return;
+    const isEmbedded = window.self !== window.top;
+    // A análise embutida deixa o aviso para o painel principal, evitando que ele cubra a faixa.
+    if (!isPanelPage && (!isAnalysisPage || isEmbedded)) return;
 
     // Em cada publicação, incremente somente a versão em version.json.
     const VERSION_FILE = new URL(isAnalysisPage ? "../version.json" : "version.json", document.baseURI);
