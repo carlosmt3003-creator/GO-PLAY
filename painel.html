@@ -75,7 +75,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612222158">
-    <link rel="stylesheet" href="agentes-ia.css?v=202612230605">
+    <link rel="stylesheet" href="agentes-ia.css?v=202612230622">
     <link rel="stylesheet" href="game-selector.css?v=1">
     <link rel="stylesheet" href="football-blitz.css?v=2026122003">
     <link rel="stylesheet" href="limites.css?v=4">
@@ -196,7 +196,7 @@
             </div>
 
             <div class="brand">
-                <h1 id="gamePanelTitle">Análise Claude AI - Mega Sic Bac</h1>
+                <h1 id="gamePanelTitle">GO PLAY — Mega Sic Bac</h1>
                 <span id="gamePanelVersion">MEGA SIC V2.0</span>
             </div>
 
@@ -303,215 +303,27 @@
 
         <div class="analysis-grid">
 
-            <!-- PAINEL DE CORES -->
-            <section class="panel color-panel">
-
-                <div class="panel-heading section-header">
-                    <div>
-                        <h2>
-                            <img src="img/claude.png" alt="">
-                            <span id="colorPanelTitleText">Análise Claude AI — Cores │ Mega Sic Bac</span>
-                            <span class="novidade-badge">VERSÃO APRIMORADA</span>
-            </h2>
-
-            <span class="subheading">Fable 5.2</span>
-        </div>
-    </div>
-
-                <div class="warning">
-                    <span class="warning-icon">ⓘ</span>
-
-                    <p>
-                        Essa é uma ferramenta de análise baseada em resultados históricos do jogo, e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!
-                    </p>
+            <!-- PAINEL INLINE DOS AGENTES -->
+            <section class="panel agents-inline" id="goplay-agents-panel" aria-labelledby="agentsPanelTitle">
+                <div class="agents-inline__heading">
+                    <span class="agents-inline__eyebrow">GO PLAY · CENTRAL DE AGENTES</span>
+                    <h2 id="agentsPanelTitle">Agentes de IA</h2>
+                    <p>Ative cada agente individualmente; a área do robô fica vazia até iniciar.</p>
                 </div>
 
-                <div class="color-stage" id="colorStage">
-
-                <div class="color-scanner" id="colorScanner" hidden aria-live="polite" aria-busy="false">
-                    <div class="cs-grid" aria-hidden="true"></div>
-                    <div class="cs-beam" aria-hidden="true"></div>
-
-                    <div class="cs-box">
-                        <span class="cs-logo" aria-hidden="true">
-                            <svg viewBox="0 0 32 32" width="32" height="32" fill="none"
-                                 stroke="#fff" stroke-width="1.5" stroke-linecap="round">
-                                <g class="cs-rays">
-                                    <path d="M16 6.5v19"/><path d="M6.5 16h19"/>
-                                    <path d="M9.3 9.3l13.4 13.4"/><path d="M22.7 9.3L9.3 22.7"/>
-                                    <path d="M12 7.5l8 17"/><path d="M20 7.5l-8 17"/>
-                                    <path d="M7.5 12l17 8"/><path d="M7.5 20l17-8"/>
-                                </g>
-                            </svg>
-                        </span>
-                        <div class="cs-status-line">
-                            <strong class="cs-status" id="colorScannerStatus">ANALISANDO</strong>
-                            <span class="analyzing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                        </div>
-                    </div>
+                <div class="agents-inline__toolbar">
+                    <label class="agents-notify-option" for="agentsNotifyToggle">
+                        <input id="agentsNotifyToggle" type="checkbox" checked>
+                        <span>Avisar no topo quando surgir um exemplo</span>
+                    </label>
                 </div>
 
-                <div class="color-results">
+                <p class="agents-demo-note" role="note">
+                    <strong>MODO DEMONSTRATIVO</strong>
+                    <span>Os sinais PLAYER e percentuais são exemplos aleatórios; não analisam o gráfico nem preveem resultados.</span>
+                </p>
 
-                    <div class="color-card player">
-                        <div
-                            class="ca-card-fill"
-                            id="playerFill"
-                            aria-hidden="true"
-                        ></div>
-
-                        <div class="ca-card-content">
-                            <strong id="playerPercent">
-                                --<small>%</small>
-                            </strong>
-
-                            <span id="playerLabel">JOGADOR</span>
-                        </div>
-                    </div>
-
-                    <div class="color-card tie">
-                        <div
-                            class="ca-card-fill"
-                            id="tieFill"
-                            aria-hidden="true"
-                        ></div>
-
-                        <div class="ca-card-content">
-                            <strong id="tiePercent">
-                                --<small>%</small>
-                            </strong>
-
-                            <span>EMPATE</span>
-                        </div>
-                    </div>
-
-                    <div class="color-card banker">
-                        <div
-                            class="ca-card-fill"
-                            id="bankerFill"
-                            aria-hidden="true"
-                        ></div>
-
-                        <div class="ca-card-content">
-                            <strong id="bankerPercent">
-                                --<small>%</small>
-                            </strong>
-
-                            <span id="bankerLabel">BANCA</span>
-                        </div>
-                    </div>
-
-                </div>
-
-                </div><!-- /color-stage -->
-
-                <div class="ca-multiplier" id="caMultiplierBox" hidden>
-
-                    <div class="ca-multiplier-heading">
-                        <span>CHANCE DE MULTIPLICADOR</span>
-                        <strong id="multiplierLevel" data-state="empty">--</strong>
-                    </div>
-
-                    <div
-                        class="ca-multiplier-track"
-                        role="progressbar"
-                        aria-label="Chance de multiplicador"
-                        aria-valuemin="0"
-                        aria-valuemax="100"
-                        aria-valuenow="0"
-                        id="multiplierProgressbar"
-                    >
-                        <div
-                            class="ca-multiplier-fill"
-                            id="multiplierProgress"
-                            data-state="empty"
-                        ></div>
-                    </div>
-
-                    <span class="ca-multiplier-value" id="multiplierPercent">
-                        --%
-                    </span>
-                </div>
-
-                <button
-                    class="main-button purple-button"
-                    id="colorButton"
-                    type="button"
-                >
-                    <span>ϟ</span>
-                    GERAR ANÁLISE
-                </button>
-
-                <div
-                    class="summary ca-ai-card hidden"
-                    id="colorSummary"
-                >
-
-                    <div class="ca-ai-header">
-                        <div class="ca-ai-badge">
-
-                            <svg
-                                viewBox="0 0 24 24"
-                                width="18"
-                                height="18"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.8"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                aria-hidden="true"
-                            >
-                                <rect x="4" y="8" width="16" height="12" rx="3"/>
-                                <path d="M12 4v4"/>
-                                <path d="M9 13h.01M15 13h.01"/>
-                                <path d="M9 17h6"/>
-                                <path d="M8 4h8"/>
-                            </svg>
-
-                            <span>ANÁLISE DA IA</span>
-                        </div>
-                    </div>
-
-                    <div
-                        class="summary-result ca-ai-result"
-                        id="colorWinner"
-                    >
-                        --
-                    </div>
-
-                    <div
-                        class="summary-description ca-ai-description"
-                        id="colorDescription"
-                    ></div>
-
-                    <section class="ca-ai-details" aria-label="Detalhes da análise">
-                        <div class="ca-ai-detail ca2-detail-value">
-                            <span class="ca-ai-detail-label" id="caAnalysisHeading">ANÁLISE COM</span>
-                            <strong class="ca-g1 ca-analysis-level" id="caAnalysisLevel">G1</strong>
-                        </div>
-
-                        <div class="ca-ai-detail ca2-detail-protection">
-                            <span class="ca-ai-detail-label">PROTEJA NO</span>
-                            <strong class="ca-protection" id="caProtectionText">EMPATE</strong>
-                        </div>
-                    </section>
-
-                </div>
-
-                <div class="responsibility">
-                    <div class="age">18+</div>
-
-                    <div class="responsibility-content">
-                        <p>
-                            Ministério da Fazenda adverte: Aposta não é investimento.
-                        </p>
-
-                        <strong>
-                            JOGUE COM RESPONSABILIDADE.
-                        </strong>
-                    </div>
-                </div>
-
+                <div class="agents-list" id="agentsList" aria-label="Agentes Orion, Nova, Apollo e Ultran"></div>
             </section>
 
             <!-- PAINEL DE DUPLOS -->
@@ -980,7 +792,7 @@
 <script src="login-diario.js?v=3"></script>
 <script src="script.js?v=202612222102"></script>
 <script src="qia-cloud-sync.js?v=2026122101"></script>
-<script src="agentes-ia.js?v=202612230605"></script>
+<script src="agentes-ia.js?v=202612230622"></script>
 <script src="football-blitz.js?v=2026121938"></script>
 
 <script type="module">

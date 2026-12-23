@@ -2,22 +2,27 @@
 
 (() => {
     const AGENTES = [
+        { id: "orion", nome: "Orion" },
         { id: "nova", nome: "Nova" },
-        { id: "apolo", nome: "Apolo" },
-        { id: "orion", nome: "Orion" }
+        { id: "apollo", nome: "Apollo" },
+        { id: "ultran", nome: "Ultran" }
     ];
     const ICONES_AGENTES = {
+        orion: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V7"/><path d="m16 1 1 2.4 2.5.4-1.9 1.7.5 2.5-2.1-1.3L13.9 8l.5-2.5-1.9-1.7 2.5-.4Z" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
         nova: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V5"/><circle cx="16" cy="3.5" r="1.8" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
-        apolo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 9 8 4M21 9l3-5"/><g fill="currentColor"><circle cx="8" cy="4" r="1.5"/><circle cx="24" cy="4" r="1.5"/></g><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
-        orion: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V7"/><path d="m16 1 1 2.4 2.5.4-1.9 1.7.5 2.5-2.1-1.3L13.9 8l.5-2.5-1.9-1.7 2.5-.4Z" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`
+        apollo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 9 8 4M21 9l3-5"/><g fill="currentColor"><circle cx="8" cy="4" r="1.5"/><circle cx="24" cy="4" r="1.5"/></g><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
+        ultran: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 10-3-5 7 3M23 10l3-5-7 3"/><path d="M16 8V4"/><circle cx="16" cy="3" r="1.5" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".24"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#19090c" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`
     };
-    const INTERVALO_MINIMO = 60_000;
-    const INTERVALO_MAXIMO = 5 * 60_000;
-    const INTERVALO_ENTRADAS_MINIMO = 5_000;
-    const INTERVALO_ENTRADAS_MAXIMO = 20_000;
-    const ATRASO_PRIMEIRA_ENTRADA_MINIMO = 15_000;
-    const ATRASO_PRIMEIRA_ENTRADA_MAXIMO = 20_000;
-    const DURACAO_NOTIFICACAO = 15_000;
+
+    const ATRASO_INICIAL_MIN = 15_000;
+    const ATRASO_INICIAL_MAX = 20_000;
+    const INTERVALO_AGENTE_MIN = 60_000;
+    const INTERVALO_AGENTE_MAX = 5 * 60_000;
+    const PAUSA_FILA_MIN = 5_000;
+    const PAUSA_FILA_MAX = 20_000;
+    const DURACAO_AVISO = 15_000;
+    const CHAVE_AVISOS = "goplay_agentes_avisos_topo";
+
     const estados = new Map(AGENTES.map(agente => [agente.id, {
         ativo: false,
         naFila: false,
@@ -25,110 +30,129 @@
         timer: null
     }]));
 
+    let lista;
+    let controleAvisos;
+    let aviso;
     let fila = [];
     let entradaAtual = null;
-    let timerEntrada = null;
-    let timerNotificacao = null;
-    let launcher;
-    let painel;
-    let aviso;
+    let timerProximaEntrada = null;
+    let timerAviso = null;
+    let avisosAtivos = true;
 
-    function criarInterface() {
-        if (document.getElementById("goplay-agents-launcher")) return;
-        if (!document.querySelector(".qia-launcher")) return;
+    function aleatorioEntre(minimo, maximo) {
+        return minimo + Math.floor(Math.random() * (maximo - minimo + 1));
+    }
 
-        launcher = document.createElement("button");
-        launcher.className = "agents-launcher";
-        launcher.id = "goplay-agents-launcher";
-        launcher.type = "button";
-        launcher.setAttribute("aria-controls", "goplay-agents-panel");
-        launcher.setAttribute("aria-expanded", "false");
-        launcher.innerHTML = '<span class="agents-launcher__icon" aria-hidden="true">✦</span><span>AGENTES DE IA</span>';
+    function lerPreferenciaAvisos() {
+        try { return localStorage.getItem(CHAVE_AVISOS) !== "false"; }
+        catch (_) { return true; }
+    }
 
-        painel = document.createElement("section");
-        painel.className = "agents-panel";
-        painel.id = "goplay-agents-panel";
-        painel.setAttribute("aria-label", "Agentes de IA");
-        painel.setAttribute("aria-hidden", "true");
-        painel.innerHTML = `
-            <header class="agents-panel__head">
-                <div><span class="agents-panel__eyebrow">GO PLAY</span><h2>AGENTES DE IA</h2></div>
-                <button class="agents-panel__close" type="button" aria-label="Fechar agentes de IA">×</button>
-            </header>
-            <p class="agents-panel__intro">Inicie um, dois ou os três agentes.</p>
-            <div class="agents-panel__bulk">
-                <button class="agents-action agents-action--start" type="button" data-agents-action="start">Iniciar todas</button>
-                <button class="agents-action agents-action--stop" type="button" data-agents-action="stop">Parar todas</button>
-            </div>
-            <div class="agents-list">
-                ${AGENTES.map(agente => `
-                    <article class="agents-card" data-agent-card="${agente.id}">
-                        <span class="agents-card__avatar" aria-hidden="true">${ICONES_AGENTES[agente.id]}</span>
-                        <div class="agents-card__identity"><h3>${agente.nome}</h3><p data-agent-status="${agente.id}">Desativado</p></div>
-                        <button class="agents-card__toggle" type="button" data-agent-toggle="${agente.id}" aria-pressed="false">Iniciar</button>
-                    </article>
-                `).join("")}
-            </div>
-        `;
+    function salvarPreferenciaAvisos(valor) {
+        try { localStorage.setItem(CHAVE_AVISOS, String(valor)); }
+        catch (_) { /* A opção continua funcionando nesta sessão. */ }
+    }
 
+    function montarCartoes() {
+        lista.innerHTML = AGENTES.map(agente => `
+            <article class="agents-card" data-agent-card="${agente.id}">
+                <header class="agents-card__head">
+                    <span class="agents-card__avatar" aria-hidden="true">${ICONES_AGENTES[agente.id]}</span>
+                    <div class="agents-card__identity">
+                        <h3>${agente.nome}</h3>
+                        <p data-agent-status="${agente.id}">Inativo</p>
+                    </div>
+                    <button class="agents-card__toggle" type="button" data-agent-toggle="${agente.id}" aria-pressed="false">Iniciar</button>
+                </header>
+                <div class="agents-card__result" data-agent-result="${agente.id}" data-state="empty" aria-live="polite" aria-label="Área de demonstração de ${agente.nome}"></div>
+            </article>
+        `).join("");
+
+        lista.querySelectorAll("[data-agent-toggle]").forEach(botao => {
+            botao.addEventListener("click", () => alternarAgente(botao.dataset.agentToggle));
+        });
+    }
+
+    function montarAviso() {
         aviso = document.createElement("aside");
         aviso.className = "agents-signal";
         aviso.id = "goplay-agent-signal";
         aviso.hidden = true;
-        aviso.setAttribute("role", "alert");
-        aviso.setAttribute("aria-live", "assertive");
+        aviso.setAttribute("role", "status");
+        aviso.setAttribute("aria-live", "polite");
         aviso.innerHTML = `
             <div class="agents-signal__body">
                 <span class="agents-signal__avatar" data-signal-avatar aria-hidden="true"></span>
-                <p class="agents-signal__message">
-                    <strong class="agents-signal__agent" data-signal-agent></strong>
-                    <span> encontrou uma entrada para </span>
-                    <strong class="agents-signal__market" data-signal-market></strong>
-                    <span> no </span>
-                    <strong class="agents-signal__color" data-signal-color></strong>
-                    <span> com </span>
-                    <strong class="agents-signal__percentage" data-signal-percentage></strong>
-                    <span> de assertividade · </span>
-                    <strong class="agents-signal__market" data-signal-gale></strong>
-                </p>
+                <div class="agents-signal__copy">
+                    <strong data-signal-title></strong>
+                    <span data-signal-detail></span>
+                </div>
             </div>
             <span class="agents-signal__progress" aria-hidden="true"></span>
         `;
+        document.body.append(aviso);
+    }
 
-        document.body.append(launcher, painel, aviso);
-        launcher.addEventListener("click", alternarPainel);
-        painel.querySelector(".agents-panel__close").addEventListener("click", fecharPainel);
-        painel.querySelector("[data-agents-action='start']").addEventListener("click", iniciarTodas);
-        painel.querySelector("[data-agents-action='stop']").addEventListener("click", pararTodas);
-        painel.querySelectorAll("[data-agent-toggle]").forEach(button => {
-            button.addEventListener("click", () => alternarAgente(button.dataset.agentToggle));
+    function inicializar() {
+        const painel = document.getElementById("goplay-agents-panel");
+        lista = document.getElementById("agentsList");
+        controleAvisos = document.getElementById("agentsNotifyToggle");
+        if (!painel || !lista || !controleAvisos) return;
+
+        montarCartoes();
+        avisosAtivos = lerPreferenciaAvisos();
+        controleAvisos.checked = avisosAtivos;
+        controleAvisos.addEventListener("change", () => {
+            avisosAtivos = controleAvisos.checked;
+            salvarPreferenciaAvisos(avisosAtivos);
+            if (!avisosAtivos) ocultarAviso();
         });
-        document.addEventListener("click", fecharAoClicarFora);
-        document.addEventListener("keydown", event => {
-            if (event.key === "Escape" && painel.classList.contains("is-open")) fecharPainel();
-        });
+        montarAviso();
     }
 
-    function alternarPainel() {
-        const abrir = !painel.classList.contains("is-open");
-        painel.classList.toggle("is-open", abrir);
-        painel.setAttribute("aria-hidden", String(!abrir));
-        launcher.setAttribute("aria-expanded", String(abrir));
-        if (abrir) painel.querySelector(".agents-panel__close").focus();
+    function obterCartao(id) {
+        return lista?.querySelector(`[data-agent-card="${id}"]`) ?? null;
     }
 
-    function fecharPainel() {
-        // O X fecha somente o painel; os timers e agentes continuam ativos.
-        painel.classList.remove("is-open");
-        painel.setAttribute("aria-hidden", "true");
-        launcher.setAttribute("aria-expanded", "false");
-        launcher.focus();
+    function atualizarCartao(id) {
+        const estado = estados.get(id);
+        const cartao = obterCartao(id);
+        if (!estado || !cartao) return;
+
+        const botao = cartao.querySelector("[data-agent-toggle]");
+        const status = cartao.querySelector("[data-agent-status]");
+        cartao.classList.toggle("is-active", estado.ativo);
+        botao.textContent = estado.ativo ? "Parar" : "Iniciar";
+        botao.setAttribute("aria-pressed", String(estado.ativo));
+        status.textContent = !estado.ativo
+            ? "Inativo"
+            : estado.naFila
+            ? "Sinal demonstrativo na fila"
+            : estado.exibindo
+            ? "Exemplo exibido"
+            : "Demonstração ativa";
     }
 
-    function fecharAoClicarFora(event) {
-        if (!painel?.classList.contains("is-open")) return;
-        if (painel.contains(event.target) || launcher.contains(event.target)) return;
-        fecharPainel();
+    function definirArea(id, modo, porcentagem = null) {
+        const cartao = obterCartao(id);
+        const area = cartao?.querySelector("[data-agent-result]");
+        if (!area) return;
+
+        area.dataset.state = modo;
+        if (modo === "empty") {
+            area.innerHTML = "";
+        } else if (modo === "active") {
+            area.innerHTML = '<div class="agents-card__waiting"><span class="agents-card__pulse" aria-hidden="true"></span><span>MODO DEMONSTRATIVO ATIVO</span></div>';
+        } else {
+            area.innerHTML = `
+                <div class="agents-card__signal-copy">
+                    <span>SINAL DEMONSTRATIVO</span>
+                    <strong>PLAYER</strong>
+                    <b>${porcentagem}%</b>
+                    <small>percentual ilustrativo</small>
+                </div>
+            `;
+        }
     }
 
     function alternarAgente(id) {
@@ -142,7 +166,8 @@
         const estado = estados.get(id);
         if (!estado || estado.ativo) return;
         estado.ativo = true;
-        atualizarAgente(id);
+        definirArea(id, "active");
+        atualizarCartao(id);
         programarEntrada(id, true);
     }
 
@@ -150,58 +175,32 @@
         const estado = estados.get(id);
         if (!estado) return;
         estado.ativo = false;
-        clearTimeout(estado.timer);
+        if (estado.timer !== null) window.clearTimeout(estado.timer);
         estado.timer = null;
         fila = fila.filter(item => item.agenteId !== id);
         estado.naFila = false;
-        atualizarAgente(id);
-    }
-
-    function iniciarTodas() {
-        AGENTES.forEach(agente => iniciarAgente(agente.id));
-    }
-
-    function pararTodas() {
-        AGENTES.forEach(agente => pararAgente(agente.id));
-    }
-
-    function atualizarAgente(id) {
-        const estado = estados.get(id);
-        const card = painel?.querySelector(`[data-agent-card="${id}"]`);
-        if (!estado || !card) return;
-        const button = card.querySelector("[data-agent-toggle]");
-        const status = card.querySelector("[data-agent-status]");
-        card.classList.toggle("is-active", estado.ativo);
-        button.textContent = estado.ativo ? "Parar" : "Iniciar";
-        button.setAttribute("aria-pressed", String(estado.ativo));
-        status.textContent = !estado.ativo
-            ? "Desativado"
-            : estado.naFila
-            ? "Entrada na fila"
-            : estado.exibindo
-            ? "Entrada enviada"
-            : "Aguardando entrada";
+        if (entradaAtual?.agenteId !== id) {
+            estado.exibindo = false;
+            definirArea(id, "empty");
+        }
+        atualizarCartao(id);
     }
 
     function programarEntrada(id, primeira = false) {
         const estado = estados.get(id);
-        if (!estado?.ativo) return;
-        const intervalo = primeira
-            ? ATRASO_PRIMEIRA_ENTRADA_MINIMO + Math.floor(Math.random() * (ATRASO_PRIMEIRA_ENTRADA_MAXIMO - ATRASO_PRIMEIRA_ENTRADA_MINIMO + 1))
-            : INTERVALO_MINIMO + Math.floor(Math.random() * (INTERVALO_MAXIMO - INTERVALO_MINIMO + 1));
+        if (!estado?.ativo || estado.timer !== null || estado.naFila) return;
+        const espera = primeira
+            ? aleatorioEntre(ATRASO_INICIAL_MIN, ATRASO_INICIAL_MAX)
+            : aleatorioEntre(INTERVALO_AGENTE_MIN, INTERVALO_AGENTE_MAX);
+
         estado.timer = window.setTimeout(() => {
             estado.timer = null;
             if (!estado.ativo) return;
             estado.naFila = true;
-            fila.push({
-                agenteId: id,
-                lado: Math.random() < 0.5 ? "PLAYER" : "BANCA",
-                porcentagem: 88 + Math.floor(Math.random() * 10),
-                gale: Math.random() < 0.5 ? "SEM GALE" : "ATÉ G1"
-            });
-            atualizarAgente(id);
+            fila.push({ agenteId: id });
+            atualizarCartao(id);
             exibirProximaEntrada();
-        }, intervalo);
+        }, espera);
     }
 
     function exibirProximaEntrada() {
@@ -210,72 +209,70 @@
             const proxima = fila.shift();
             const estado = estados.get(proxima.agenteId);
             if (!estado?.ativo) continue;
-            mostrarEntrada(proxima);
+            mostrarEntrada(proxima.agenteId);
             return;
         }
     }
 
-    function mostrarEntrada(entrada) {
-        entradaAtual = entrada;
-        const estado = estados.get(entrada.agenteId);
-        const agente = AGENTES.find(item => item.id === entrada.agenteId);
-        const eBanca = entrada.lado === "BANCA";
-        estado.naFila = false;
-        estado.exibindo = true;
-        atualizarAgente(entrada.agenteId);
-
-        aviso.dataset.agentColor = entrada.agenteId;
-        aviso.querySelector("[data-signal-avatar]").innerHTML = ICONES_AGENTES[entrada.agenteId];
-        aviso.querySelector("[data-signal-agent]").textContent = agente.nome;
-        const cor = aviso.querySelector("[data-signal-color]");
-        cor.textContent = eBanca ? "vermelho" : "azul";
-        cor.classList.toggle("is-banca", eBanca);
-        cor.classList.toggle("is-player", !eBanca);
-        aviso.querySelector("[data-signal-market]").textContent = eBanca ? "BANKER (BANCA)" : "PLAYER";
-        aviso.querySelector("[data-signal-percentage]").textContent = `${entrada.porcentagem}%`;
-        aviso.querySelector("[data-signal-gale]").textContent = entrada.gale;
-
-        const progress = aviso.querySelector(".agents-signal__progress");
-        progress.style.animation = "none";
+    function exibirAviso(agente, porcentagem) {
+        if (!avisosAtivos || !aviso) return;
+        ocultarAviso();
+        aviso.dataset.agentColor = agente.id;
+        aviso.querySelector("[data-signal-avatar]").innerHTML = ICONES_AGENTES[agente.id];
+        aviso.querySelector("[data-signal-title]").textContent = `${agente.nome} · SINAL DEMONSTRATIVO`;
+        aviso.querySelector("[data-signal-detail]").textContent = `PLAYER · ${porcentagem}% (percentual ilustrativo)`;
+        const progresso = aviso.querySelector(".agents-signal__progress");
+        progresso.style.animation = "none";
         aviso.hidden = false;
         aviso.classList.remove("is-visible");
         void aviso.offsetWidth;
-        progress.style.animation = "";
+        progresso.style.animation = "";
         aviso.classList.add("is-visible");
+        timerAviso = window.setTimeout(ocultarAviso, DURACAO_AVISO);
+    }
 
-        timerNotificacao = window.setTimeout(() => {
-            aviso.classList.remove("is-visible");
-            aviso.hidden = true;
-            timerNotificacao = null;
-        }, DURACAO_NOTIFICACAO);
+    function ocultarAviso() {
+        if (timerAviso !== null) {
+            window.clearTimeout(timerAviso);
+            timerAviso = null;
+        }
+        if (!aviso) return;
+        aviso.classList.remove("is-visible");
+        aviso.hidden = true;
+    }
 
-        // Depois do aviso de 15s, aguarda mais 5–20s aleatórios antes da próxima entrada.
-        const intervaloProximaEntrada = INTERVALO_ENTRADAS_MINIMO
-            + Math.floor(Math.random() * (INTERVALO_ENTRADAS_MAXIMO - INTERVALO_ENTRADAS_MINIMO + 1));
-        const esperaFila = DURACAO_NOTIFICACAO + intervaloProximaEntrada;
-        timerEntrada = window.setTimeout(() => {
-            const agenteConcluido = entradaAtual?.agenteId;
+    function mostrarEntrada(id) {
+        const agente = AGENTES.find(item => item.id === id);
+        const estado = estados.get(id);
+        if (!agente || !estado) return;
+
+        const porcentagem = 88 + Math.floor(Math.random() * 10);
+        entradaAtual = { agenteId: id };
+        estado.naFila = false;
+        estado.exibindo = true;
+        definirArea(id, "signal", porcentagem);
+        atualizarCartao(id);
+        exibirAviso(agente, porcentagem);
+
+        window.setTimeout(() => {
+            estado.exibindo = false;
+            definirArea(id, estado.ativo ? "active" : "empty");
+            atualizarCartao(id);
+        }, DURACAO_AVISO);
+
+        const pausaAposAviso = aleatorioEntre(PAUSA_FILA_MIN, PAUSA_FILA_MAX);
+        timerProximaEntrada = window.setTimeout(() => {
             entradaAtual = null;
-            timerEntrada = null;
-            if (timerNotificacao) {
-                clearTimeout(timerNotificacao);
-                timerNotificacao = null;
-            }
-            aviso.classList.remove("is-visible");
-            aviso.hidden = true;
-            const estadoConcluido = estados.get(agenteConcluido);
-            if (estadoConcluido) {
-                estadoConcluido.exibindo = false;
-                atualizarAgente(agenteConcluido);
-                if (estadoConcluido.ativo) programarEntrada(agenteConcluido);
-            }
+            timerProximaEntrada = null;
+            const estadoConcluido = estados.get(id);
+            if (estadoConcluido?.ativo) programarEntrada(id);
             exibirProximaEntrada();
-        }, esperaFila);
+        }, DURACAO_AVISO + pausaAposAviso);
     }
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", criarInterface, { once: true });
+        document.addEventListener("DOMContentLoaded", inicializar, { once: true });
     } else {
-        criarInterface();
+        inicializar();
     }
 })();
