@@ -7,7 +7,7 @@
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const LOGO_SRC = "../img/gemini.png";
-  const END = 7400;
+  const END = 7445;
   const TAU = Math.PI * 2;
 
   let width = 1, height = 1, parts = [], stars = [];
