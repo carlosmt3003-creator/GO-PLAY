@@ -88,7 +88,8 @@
             avatar.innerHTML = robotIcon;
             const identity = createElement("div", "agents-card__identity");
             const title = createElement("h3", "", agent.name);
-            const count = createElement("p", "", `${agentMessages.length} mensagem${agentMessages.length === 1 ? "" : "s"} salva${agentMessages.length === 1 ? "" : "s"}`);
+            const countText = agentMessages.length === 1 ? "1 mensagem salva" : `${agentMessages.length} mensagens salvas`;
+            const count = createElement("p", "", countText);
             const choose = createElement("button", "agents-card__toggle", "Escrever");
             choose.type = "button";
             choose.setAttribute("aria-label", `Selecionar ${agent.name} para escrever uma mensagem`);
