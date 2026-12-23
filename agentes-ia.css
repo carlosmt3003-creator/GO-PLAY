@@ -180,6 +180,14 @@
     font-weight: 700;
     letter-spacing: .075em;
 }
+.agents-card__waiting-message {
+    color: #dbe8f7;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: .025em;
+    line-height: 1.45;
+}
+.agents-card__waiting-message.is-changing { animation: agents-message-in .38s ease both; }
 .agents-card__pulse {
     width: 7px;
     height: 7px;
@@ -258,6 +266,7 @@
 }
 
 @keyframes agents-pulse { 50% { opacity: .35; transform: scale(.8); } }
+@keyframes agents-message-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes agents-toast-progress { to { transform: scaleX(0); } }
 
 @media (max-width: 520px) {
@@ -270,6 +279,7 @@
 @media (prefers-reduced-motion: reduce) {
     .agents-card,
     .agents-card__pulse,
+    .agents-card__waiting-message,
     .agents-signal,
     .agents-signal__progress { animation: none !important; transition: none !important; }
 }

@@ -18,12 +18,23 @@
     const ATRASO_INICIAL_MAX = 20_000;
     const INTERVALO_AGENTE_MIN = 8_000;
     const INTERVALO_AGENTE_MAX = 20_000;
+    const INTERVALO_MENSAGEM_MIN = 3_400;
+    const INTERVALO_MENSAGEM_MAX = 4_800;
+    const MENSAGENS_ANALISE = [
+        "Estudando o gráfico e suas movimentações",
+        "Analisando o histórico de resultados",
+        "Verificando padrões e tendências recentes",
+        "Comparando estatísticas do jogo",
+        "Avaliando os indicadores do gráfico"
+    ];
     const DURACAO_AVISO = 15_000;
     const CHAVE_AVISOS = "goplay_agentes_avisos_topo";
 
     const estados = new Map(AGENTES.map(agente => [agente.id, {
         ativo: false,
-        exibindo: false
+        exibindo: false,
+        mensagemAtual: null,
+        timerMensagem: null
     }]));
 
     let lista;
@@ -140,7 +151,8 @@
         if (modo === "empty") {
             area.innerHTML = "";
         } else if (modo === "active") {
-            area.innerHTML = '<div class="agents-card__waiting"><span class="agents-card__pulse" aria-hidden="true"></span><span>Aguardando entrada</span></div>';
+            area.innerHTML = '<div class="agents-card__waiting"><span class="agents-card__pulse" aria-hidden="true"></span><span class="agents-card__waiting-message" data-agent-waiting-message></span></div>';
+            atualizarMensagemAnalise(id);
         } else {
             area.innerHTML = `
                 <div class="agents-card__signal-copy">
@@ -165,6 +177,7 @@
         if (!estado || estado.ativo) return;
         estado.ativo = true;
         definirArea(id, "active");
+        programarRotacaoMensagem(id);
         atualizarCartao(id);
         sincronizarFilaAleatoria();
         programarProximaEntrada();
@@ -174,6 +187,8 @@
         const estado = estados.get(id);
         if (!estado) return;
         estado.ativo = false;
+        if (estado.timerMensagem !== null) window.clearTimeout(estado.timerMensagem);
+        estado.timerMensagem = null;
         if (entradaAtual?.agenteId !== id) {
             estado.exibindo = false;
             definirArea(id, "empty");
@@ -185,6 +200,40 @@
             timerProximaEntrada = null;
             reiniciarSequenciaSeInativa();
         }
+    }
+
+    function atualizarMensagemAnalise(id) {
+        const estado = estados.get(id);
+        const elemento = obterCartao(id)?.querySelector("[data-agent-waiting-message]");
+        if (!estado || !elemento) return;
+
+        const mensagensUsadas = new Set(AGENTES
+            .filter(agente => agente.id !== id && estados.get(agente.id)?.ativo)
+            .map(agente => estados.get(agente.id)?.mensagemAtual)
+            .filter(Boolean));
+        let candidatas = MENSAGENS_ANALISE.filter(mensagem =>
+            mensagem !== estado.mensagemAtual && !mensagensUsadas.has(mensagem)
+        );
+        if (!candidatas.length) {
+            candidatas = MENSAGENS_ANALISE.filter(mensagem => mensagem !== estado.mensagemAtual);
+        }
+        estado.mensagemAtual = candidatas[Math.floor(Math.random() * candidatas.length)];
+        elemento.classList.remove("is-changing");
+        void elemento.offsetWidth;
+        elemento.textContent = estado.mensagemAtual;
+        elemento.classList.add("is-changing");
+    }
+
+    function programarRotacaoMensagem(id) {
+        const estado = estados.get(id);
+        if (!estado || !estado.ativo || estado.exibindo) return;
+        if (estado.timerMensagem !== null) window.clearTimeout(estado.timerMensagem);
+        estado.timerMensagem = window.setTimeout(() => {
+            estado.timerMensagem = null;
+            if (!estado.ativo || estado.exibindo) return;
+            atualizarMensagemAnalise(id);
+            programarRotacaoMensagem(id);
+        }, aleatorioEntre(INTERVALO_MENSAGEM_MIN, INTERVALO_MENSAGEM_MAX));
     }
 
     function algumAgenteAtivo() {
@@ -307,6 +356,8 @@
         ultimoAgenteId = id;
         primeiraEntradaExibida = true;
         estado.exibindo = true;
+        if (estado.timerMensagem !== null) window.clearTimeout(estado.timerMensagem);
+        estado.timerMensagem = null;
         definirArea(id, "signal", entrada, porcentagem, progressao);
         atualizarCartao(id);
         exibirAviso(agente, entrada, porcentagem, progressao);
@@ -314,6 +365,7 @@
         timerEntradaAtual = window.setTimeout(() => {
             estado.exibindo = false;
             definirArea(id, estado.ativo ? "active" : "empty");
+            if (estado.ativo) programarRotacaoMensagem(id);
             atualizarCartao(id);
             entradaAtual = null;
             timerEntradaAtual = null;
