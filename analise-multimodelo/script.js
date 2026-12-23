@@ -5,6 +5,7 @@
     const MAX_SENSORES = 30;
     const DURACAO_ANALISE = 6000;
     const DURACAO_AUDIO_FALLBACK = 10500;
+    const DURACAO_CLAUDE_AUDIO = 6426;
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
@@ -65,7 +66,8 @@
     let timelineTimeouts = [];
     let analysisResults = null;
     const scannerAudio = createAudio("../scanner-sound.mp3");
-    const claudeScannerAudio = createAudio("audios_juntos.mp3?v=2026122024");
+    const aiScannerAudio = createAudio("audios_juntos.mp3?v=2026122024");
+    const claudeScannerAudio = createAudio("claude/audio/claude-scanner-6s.mp3?v=202612231219");
     let reverseAudioContext = null;
     let reverseAudioBuffer = null;
     let reverseAudioSource = null;
@@ -256,6 +258,15 @@
         } catch (_) { /* O áudio não interrompe a prévia visual. */ }
     }
 
+    function playOtherAIScannerAudio() {
+        if (isAudioMuted() || !audioUnlocked) return;
+        try {
+            aiScannerAudio.currentTime = 0;
+            const promise = aiScannerAudio.play();
+            if (promise?.catch) promise.catch(() => {});
+        } catch (_) { /* Falhas de áudio não interrompem a análise visual. */ }
+    }
+
     function stopScanner() {
         audioCycle += 1;
         scannerAudio.onended = null;
@@ -264,6 +275,9 @@
         claudeScannerAudio.onended = null;
         try { claudeScannerAudio.pause(); claudeScannerAudio.currentTime = 0; }
         catch (_) { /* O áudio local pode ainda não ter carregado. */ }
+        aiScannerAudio.onended = null;
+        try { aiScannerAudio.pause(); aiScannerAudio.currentTime = 0; }
+        catch (_) { /* O áudio compartilhado pode ainda não ter carregado. */ }
         try { reverseAudioSource?.stop(); }
         catch (_) { /* A fonte invertida pode já ter terminado. */ }
         reverseAudioSource = null;
@@ -355,7 +369,7 @@
         }
         timelineTimeouts.push(window.setTimeout(
             finishAnalysis,
-            usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA
+            claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA)
         ));
     }
 
@@ -737,7 +751,8 @@
         unlockAudio();
         if (selectedValue === "all") {
             // O scanner compartilhado toca e encerra o áudio sincronizado.
-        } else if (["gpt", "claude", "gemini", "deepseek"].includes(selectedValue)) playClaudeScannerAudio();
+        } else if (selectedValue === "claude") playClaudeScannerAudio();
+        else if (["gpt", "gemini", "deepseek"].includes(selectedValue)) playOtherAIScannerAudio();
         else playScanner();
         startScannerTimeline();
     }
