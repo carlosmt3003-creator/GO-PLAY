@@ -8,6 +8,8 @@
     const DURACAO_CLAUDE_AUDIO = 6426;
     const DURACAO_GPT_AUDIO = 7236;
     const DURACAO_GEMINI_AUDIO = 7445;
+    const DURACAO_DEEPSEEK_AUDIO = 7236;
+    const DEEPSEEK_FALLBACK_DELAY = DURACAO_DEEPSEEK_AUDIO + 1000;
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25000, G1: 35000, G2: 35000 });
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
@@ -322,6 +324,7 @@
     }
 
     function syncAudioMuteButtons() {
+        elements.grid.dataset.audioMuted = String(isAudioMuted());
         if (elements.mute) {
             const enabled = !isAudioMuted();
             elements.mute.classList.toggle("is-audio-on", enabled);
@@ -338,7 +341,9 @@
         if (!running || resultActive || isAudioMuted() || !audioUnlocked) return;
         if (selectedStages.length > 1) {
             elements.grid.dispatchEvent(new CustomEvent("goplay:shared-scanner-play-audio"));
-        } else if (selectedStages.length === 1 && ["gpt", "claude", "gemini", "deepseek"].includes(selectedStages[0].id)) {
+        } else if (selectedStages.length === 1 && selectedStages[0].id === "deepseek") {
+            elements.grid.dispatchEvent(new CustomEvent("goplay:deepseek-scanner-resume-audio"));
+        } else if (selectedStages.length === 1 && ["gpt", "claude", "gemini"].includes(selectedStages[0].id)) {
             playClaudeScannerAudio();
         } else if (selectedStages.length === 1) {
             playScanner();
@@ -387,6 +392,7 @@
         const claudeVisualTest = activeModel.id === "claude";
         const gptVisualTest = activeModel.id === "gpt";
         const geminiVisualTest = activeModel.id === "gemini";
+        const deepseekVisualTest = activeModel.id === "deepseek";
         const usesClaudeAudio = ["gpt", "claude", "gemini", "deepseek", "all"].includes(activeModel.id);
         if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
         elements.grid.dataset.model = activeModel.id;
@@ -399,7 +405,7 @@
         }
         timelineTimeouts.push(window.setTimeout(
             finishAnalysis,
-            gptVisualTest ? DURACAO_GPT_AUDIO : (claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (geminiVisualTest ? DURACAO_GEMINI_AUDIO : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA)))
+            gptVisualTest ? DURACAO_GPT_AUDIO : (claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (geminiVisualTest ? DURACAO_GEMINI_AUDIO : (deepseekVisualTest ? DEEPSEEK_FALLBACK_DELAY : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA))))
         ));
     }
 
@@ -784,7 +790,9 @@
         } else if (selectedValue === "gpt") playGPTScannerAudio();
         else if (selectedValue === "claude") playClaudeScannerAudio();
         else if (selectedValue === "gemini") playGeminiScannerAudio();
-        else if (["deepseek"].includes(selectedValue)) playOtherAIScannerAudio();
+        else if (selectedValue === "deepseek") {
+            // A trilha exclusiva é controlada pelo scanner DeepSeek e sincronizada com a animação.
+        }
         else playScanner();
         startScannerTimeline();
     }

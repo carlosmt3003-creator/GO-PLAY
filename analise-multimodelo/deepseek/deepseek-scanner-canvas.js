@@ -8,11 +8,11 @@
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const LOGO_BASE = "../img/deepseek";
   const LOGO_EXTS = [".png", ".webp", ".svg", ".jpg", ".jpeg"];
-  const END = 7200;
+  const END = 7236;
   const TAU = Math.PI * 2;
 
   let width = 1, height = 1, particles = [], plankton = [];
-  let raf = 0, startedAt = 0, running = false, run = 0;
+  let raf = 0, startedAt = 0, running = false, run = 0, audioMuted = false, elapsed = 0;
   let art = null, points = [], box = { x: 0, y: 0, w: 1, h: 1 };
 
   const clamp = v => Math.min(1, Math.max(0, v));
@@ -98,7 +98,7 @@
 
   /* ---------- som ---------- */
 
-  const sound = new Audio("../audio/deepseek-scanner.mp3");
+  const sound = new Audio("./audio/deepseek-scanner.mp3");
   sound.preload = "auto";
   let unlocked = false;
   // celulares só liberam áudio depois de um toque
@@ -250,9 +250,11 @@
 
   function loop(now) {
     if (!running) return;
-    // o relógio do áudio comanda a animação; sem áudio, usa o do navegador
-    const t = !sound.paused && !sound.ended ? sound.currentTime * 1000 : Math.max(0, now - startedAt);
-    if (!sound.paused) startedAt = now - t;
+    // O relógio do áudio comanda a animação; ao silenciar, o relógio visual continua.
+    const audioPlaying = !audioMuted && !sound.paused && !sound.ended;
+    const t = audioPlaying ? sound.currentTime * 1000 : Math.max(elapsed, now - startedAt);
+    elapsed = t;
+    if (audioPlaying) startedAt = now - t;
     draw(t);
     if (t < END) raf = requestAnimationFrame(loop);
     else finish();
@@ -271,12 +273,30 @@
       finish();
       return;
     }
+    audioMuted = grid.dataset.audioMuted === "true";
+    elapsed = 0;
     sound.muted = false;
     sound.currentTime = 0;
-    await sound.play().catch(() => {});
+    if (!audioMuted) await sound.play().catch(() => {});
     if (id !== run || !running) return;
     startedAt = performance.now();
     raf = requestAnimationFrame(loop);
+  }
+
+  function pauseAudio() {
+    if (!running) return;
+    if (!sound.paused) elapsed = sound.currentTime * 1000;
+    audioMuted = true;
+    sound.pause();
+    startedAt = performance.now() - elapsed;
+  }
+
+  function resumeAudio() {
+    if (!running || !isActive() || REDUCED || elapsed >= END) return;
+    audioMuted = false;
+    sound.currentTime = Math.min(elapsed / 1000, Number.isFinite(sound.duration) ? sound.duration : END / 1000);
+    startedAt = performance.now() - elapsed;
+    sound.play().catch(() => { audioMuted = true; });
   }
 
   function stop() {
@@ -284,6 +304,9 @@
     running = false;
     cancelAnimationFrame(raf);
     sound.pause();
+    sound.currentTime = 0;
+    audioMuted = false;
+    elapsed = 0;
   }
 
   function sync() {
@@ -293,6 +316,9 @@
 
   new MutationObserver(sync)
     .observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
+
+  grid.addEventListener("goplay:shared-scanner-stop-audio", pauseAudio);
+  grid.addEventListener("goplay:deepseek-scanner-resume-audio", resumeAudio);
 
   new ResizeObserver(() => {
     if (running && art) build();
