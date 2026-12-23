@@ -7733,6 +7733,13 @@ body {
     box-shadow: 0 0 12px rgba(255, 105, 35, .1);
 }
 
+.horarios-panel .hr-label-quente {
+    border-color: #66501e;
+    background: #30250d;
+    color: #f5c75c;
+    box-shadow: none;
+}
+
 .horarios-panel .hr-tags {
     align-items: flex-end;
     gap: 7px;

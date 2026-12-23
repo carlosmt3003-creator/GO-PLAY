@@ -1547,8 +1547,10 @@ console.log("MEGA SIC - Interface inicializada.");
             inicios.push(horaInicio + minuto * 60000);
         }
 
-        // A seleção de horários quentes também é igual em todos os dispositivos.
-        const qtdQuentes = sortearEntreLocal(MIN_QUENTES, MAX_QUENTES);
+        // Reserve um horário sem destaque sempre que houver mais de um.
+        // O foguinho/partículas ficam exclusivos dos minutos MUITO QUENTES.
+        const maximoQuentes = Math.min(MAX_QUENTES, Math.max(MIN_QUENTES, qtd - 1));
+        const qtdQuentes = sortearEntreLocal(MIN_QUENTES, maximoQuentes);
         const pool = inicios.slice();
         const quentes = [];
         while (quentes.length < qtdQuentes && pool.length) {
@@ -1659,7 +1661,7 @@ console.log("MEGA SIC - Interface inicializada.");
 
         const rotulo = destaque
             ? `<span class="hr-label">${ICON_FOGO_PEQUENO} MUITO QUENTE</span>`
-            : "";
+            : `<span class="hr-label hr-label-quente">QUENTE</span>`;
 
         let tags = "";
         if (tipo === "proximo") {
