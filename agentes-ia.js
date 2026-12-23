@@ -16,28 +16,26 @@
 
     const ATRASO_INICIAL_MIN = 15_000;
     const ATRASO_INICIAL_MAX = 20_000;
-    const INTERVALO_AGENTE_MIN = 60_000;
-    const INTERVALO_AGENTE_MAX = 5 * 60_000;
-    const PAUSA_FILA_MIN = 5_000;
-    const PAUSA_FILA_MAX = 20_000;
+    const INTERVALO_AGENTE_MIN = 8_000;
+    const INTERVALO_AGENTE_MAX = 20_000;
     const DURACAO_AVISO = 15_000;
     const CHAVE_AVISOS = "goplay_agentes_avisos_topo";
 
     const estados = new Map(AGENTES.map(agente => [agente.id, {
         ativo: false,
-        naFila: false,
-        exibindo: false,
-        timer: null
+        exibindo: false
     }]));
 
     let lista;
     let controleAvisos;
     let aviso;
-    let fila = [];
     let entradaAtual = null;
     let timerProximaEntrada = null;
+    let timerEntradaAtual = null;
     let timerAviso = null;
     let avisosAtivos = true;
+    let indiceUltimoAgente = -1;
+    let primeiraEntradaExibida = false;
 
     function aleatorioEntre(minimo, maximo) {
         return minimo + Math.floor(Math.random() * (maximo - minimo + 1));
@@ -126,8 +124,6 @@
         botao.setAttribute("aria-pressed", String(estado.ativo));
         status.textContent = !estado.ativo
             ? "Inativo"
-            : estado.naFila
-            ? "Sinal demonstrativo na fila"
             : estado.exibindo
             ? "Exemplo exibido"
             : "Demonstração ativa";
@@ -168,50 +164,65 @@
         estado.ativo = true;
         definirArea(id, "active");
         atualizarCartao(id);
-        programarEntrada(id, true);
+        programarProximaEntrada();
     }
 
     function pararAgente(id) {
         const estado = estados.get(id);
         if (!estado) return;
         estado.ativo = false;
-        if (estado.timer !== null) window.clearTimeout(estado.timer);
-        estado.timer = null;
-        fila = fila.filter(item => item.agenteId !== id);
-        estado.naFila = false;
         if (entradaAtual?.agenteId !== id) {
             estado.exibindo = false;
             definirArea(id, "empty");
         }
         atualizarCartao(id);
-    }
 
-    function programarEntrada(id, primeira = false) {
-        const estado = estados.get(id);
-        if (!estado?.ativo || estado.timer !== null || estado.naFila) return;
-        const espera = primeira
-            ? aleatorioEntre(ATRASO_INICIAL_MIN, ATRASO_INICIAL_MAX)
-            : aleatorioEntre(INTERVALO_AGENTE_MIN, INTERVALO_AGENTE_MAX);
-
-        estado.timer = window.setTimeout(() => {
-            estado.timer = null;
-            if (!estado.ativo) return;
-            estado.naFila = true;
-            fila.push({ agenteId: id });
-            atualizarCartao(id);
-            exibirProximaEntrada();
-        }, espera);
-    }
-
-    function exibirProximaEntrada() {
-        if (entradaAtual) return;
-        while (fila.length) {
-            const proxima = fila.shift();
-            const estado = estados.get(proxima.agenteId);
-            if (!estado?.ativo) continue;
-            mostrarEntrada(proxima.agenteId);
-            return;
+        if (!algumAgenteAtivo() && !entradaAtual) {
+            if (timerProximaEntrada !== null) window.clearTimeout(timerProximaEntrada);
+            timerProximaEntrada = null;
+            reiniciarSequenciaSeInativa();
         }
+    }
+
+    function algumAgenteAtivo() {
+        return AGENTES.some(agente => estados.get(agente.id)?.ativo);
+    }
+
+    function escolherProximoAgente() {
+        const inicio = indiceUltimoAgente < 0
+            ? 0
+            : (indiceUltimoAgente + 1) % AGENTES.length;
+
+        for (let deslocamento = 0; deslocamento < AGENTES.length; deslocamento += 1) {
+            const indice = (inicio + deslocamento) % AGENTES.length;
+            const agente = AGENTES[indice];
+            if (estados.get(agente.id)?.ativo) return { agente, indice };
+        }
+        return null;
+    }
+
+    function reiniciarSequenciaSeInativa() {
+        if (algumAgenteAtivo() || entradaAtual) return;
+        indiceUltimoAgente = -1;
+        primeiraEntradaExibida = false;
+    }
+
+    function programarProximaEntrada() {
+        if (entradaAtual || timerProximaEntrada !== null || !algumAgenteAtivo()) return;
+
+        const espera = primeiraEntradaExibida
+            ? aleatorioEntre(INTERVALO_AGENTE_MIN, INTERVALO_AGENTE_MAX)
+            : aleatorioEntre(ATRASO_INICIAL_MIN, ATRASO_INICIAL_MAX);
+
+        timerProximaEntrada = window.setTimeout(() => {
+            timerProximaEntrada = null;
+            const proximo = escolherProximoAgente();
+            if (!proximo) {
+                reiniciarSequenciaSeInativa();
+                return;
+            }
+            mostrarEntrada(proximo.agente.id, proximo.indice);
+        }, espera);
     }
 
     function exibirAviso(agente, porcentagem) {
@@ -241,33 +252,29 @@
         aviso.hidden = true;
     }
 
-    function mostrarEntrada(id) {
+    function mostrarEntrada(id, indice) {
         const agente = AGENTES.find(item => item.id === id);
         const estado = estados.get(id);
         if (!agente || !estado) return;
 
         const porcentagem = 88 + Math.floor(Math.random() * 10);
         entradaAtual = { agenteId: id };
-        estado.naFila = false;
+        indiceUltimoAgente = indice;
+        primeiraEntradaExibida = true;
         estado.exibindo = true;
         definirArea(id, "signal", porcentagem);
         atualizarCartao(id);
         exibirAviso(agente, porcentagem);
 
-        window.setTimeout(() => {
+        timerEntradaAtual = window.setTimeout(() => {
             estado.exibindo = false;
             definirArea(id, estado.ativo ? "active" : "empty");
             atualizarCartao(id);
-        }, DURACAO_AVISO);
-
-        const pausaAposAviso = aleatorioEntre(PAUSA_FILA_MIN, PAUSA_FILA_MAX);
-        timerProximaEntrada = window.setTimeout(() => {
             entradaAtual = null;
-            timerProximaEntrada = null;
-            const estadoConcluido = estados.get(id);
-            if (estadoConcluido?.ativo) programarEntrada(id);
-            exibirProximaEntrada();
-        }, DURACAO_AVISO + pausaAposAviso);
+            timerEntradaAtual = null;
+            if (algumAgenteAtivo()) programarProximaEntrada();
+            else reiniciarSequenciaSeInativa();
+        }, DURACAO_AVISO);
     }
 
     if (document.readyState === "loading") {
