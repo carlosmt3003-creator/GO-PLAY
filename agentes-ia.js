@@ -235,33 +235,72 @@
     }
 
     function atualizarBloqueioAgentes() {
-        const bloqueado = Boolean(bloqueioAtivacaoGlobal);
+        const bloqueio = bloqueioAtivacaoGlobal;
+        const bloqueado = Boolean(bloqueio);
+        const carregando = bloqueio?.fase === "loading";
+        const liberando = bloqueio?.fase === "releasing";
         lista?.querySelectorAll("[data-agent-toggle]").forEach(botao => {
             botao.disabled = bloqueado;
-            botao.classList.toggle("is-global-start-locked", bloqueado);
+            botao.classList.toggle("is-global-start-locked", carregando);
+            botao.classList.toggle("is-global-start-releasing", liberando);
             botao.setAttribute("aria-disabled", String(bloqueado));
+            botao.setAttribute("aria-busy", String(carregando));
         });
     }
 
-    function liberarBloqueioAposRender(bloqueio) {
-        const liberar = () => {
-            if (bloqueioAtivacaoGlobal !== bloqueio) return;
-            bloqueioAtivacaoGlobal = null;
-            atualizarBloqueioAgentes();
-        };
+    function concluirBloqueioAgentes(bloqueio) {
+        if (bloqueioAtivacaoGlobal !== bloqueio) return;
+        bloqueioAtivacaoGlobal = null;
+        atualizarBloqueioAgentes();
+    }
 
-        if (typeof window.requestAnimationFrame !== "function") {
-            liberar();
+    function liberarBloqueioAposTransicao(bloqueio) {
+        if (bloqueioAtivacaoGlobal !== bloqueio) return;
+        bloqueio.fase = "releasing";
+        atualizarBloqueioAgentes();
+
+        const botoes = [...(lista?.querySelectorAll("[data-agent-toggle]") ?? [])];
+        if (!botoes.length) {
+            concluirBloqueioAgentes(bloqueio);
+            return;
+        }
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+            concluirBloqueioAgentes(bloqueio);
             return;
         }
 
+        let timerFallback = null;
+        const transicoesConcluidas = new Set();
+        const removerListeners = () => botoes.forEach(botao => {
+            botao.removeEventListener("transitionend", finalizarTransicao);
+        });
+        const finalizarBloqueio = () => {
+            removerListeners();
+            if (timerFallback !== null) window.clearTimeout(timerFallback);
+            concluirBloqueioAgentes(bloqueio);
+        };
+        const finalizarTransicao = evento => {
+            if (evento.target !== evento.currentTarget || evento.propertyName !== "opacity") return;
+            if (Number.parseFloat(window.getComputedStyle(evento.currentTarget).opacity) < 0.99) return;
+            transicoesConcluidas.add(evento.currentTarget);
+            if (transicoesConcluidas.size === botoes.length) finalizarBloqueio();
+        };
+        botoes.forEach(botao => botao.addEventListener("transitionend", finalizarTransicao));
+
         try {
-            window.requestAnimationFrame(() => {
-                try { window.requestAnimationFrame(liberar); }
-                catch (_) { liberar(); }
-            });
+            const estilo = window.getComputedStyle(botoes[0]);
+            const propriedades = estilo.transitionProperty.split(",").map(item => item.trim());
+            const duracoes = estilo.transitionDuration.split(",").map(item => item.trim());
+            const indice = propriedades.indexOf("opacity");
+            const duracao = indice < 0 ? "0s" : (duracoes[indice % duracoes.length] || "0s");
+            const duracaoMs = duracao.endsWith("ms") ? parseFloat(duracao) : parseFloat(duracao) * 1000;
+            if (!Number.isFinite(duracaoMs) || duracaoMs <= 0) {
+                finalizarBloqueio();
+                return;
+            }
+            timerFallback = window.setTimeout(finalizarBloqueio, duracaoMs + 120);
         } catch (_) {
-            liberar();
+            finalizarBloqueio();
         }
     }
 
@@ -269,20 +308,36 @@
         const estado = estados.get(id);
         if (!estado || estado.ativo || bloqueioAtivacaoGlobal) return;
 
-        const bloqueio = { agenteId: id };
+        const bloqueio = { agenteId: id, fase: "loading" };
         bloqueioAtivacaoGlobal = bloqueio;
         atualizarBloqueioAgentes();
 
-        try {
-            iniciarAgente(id);
-        } catch (erro) {
-            console.error(`Erro ao iniciar o agente ${id}:`, erro);
-            if (estado.ativo) {
-                try { pararAgente(id); }
-                catch (erroParada) { console.error(`Erro ao encerrar o agente ${id}:`, erroParada); }
+        const executarInicio = () => {
+            if (bloqueioAtivacaoGlobal !== bloqueio) return;
+            try {
+                iniciarAgente(id);
+            } catch (erro) {
+                console.error(`Erro ao iniciar o agente ${id}:`, erro);
+                if (estado.ativo) {
+                    try { pararAgente(id); }
+                    catch (erroParada) { console.error(`Erro ao encerrar o agente ${id}:`, erroParada); }
+                }
+            } finally {
+                liberarBloqueioAposTransicao(bloqueio);
             }
-        } finally {
-            liberarBloqueioAposRender(bloqueio);
+        };
+
+        if (typeof window.requestAnimationFrame !== "function") {
+            executarInicio();
+            return;
+        }
+        try {
+            window.requestAnimationFrame(() => {
+                try { window.requestAnimationFrame(executarInicio); }
+                catch (_) { executarInicio(); }
+            });
+        } catch (_) {
+            executarInicio();
         }
     }
 

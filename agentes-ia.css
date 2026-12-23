@@ -139,26 +139,32 @@
     min-width: 69px;
     min-height: 34px;
     padding: 0 10px;
-    border: 1px solid rgba(var(--agent-rgb), .48);
+    border: 1px solid rgba(86, 190, 137, .42);
     border-radius: 10px;
-    background: rgba(var(--agent-rgb), .12);
-    color: #f6fbff;
+    background: linear-gradient(145deg, #123e2d, #0a281d);
+    color: #d8f3e4;
     font: 700 10px Sora, system-ui, sans-serif;
     cursor: pointer;
-    transition: transform .15s ease, filter .15s ease, background .15s ease;
+    transition: opacity .18s ease, transform .15s ease, filter .15s ease, background .18s ease, border-color .18s ease;
 }
 .agents-card__toggle:hover { filter: brightness(1.2); transform: translateY(-1px); }
 .agents-card__toggle:active { transform: scale(.97); }
 .agents-card__toggle:focus-visible { outline: 2px solid rgb(var(--agent-rgb)); outline-offset: 3px; }
 .agents-card.is-active .agents-card__toggle {
-    border-color: rgba(255, 112, 126, .52);
-    background: rgba(255, 77, 97, .13);
-    color: #ffc4ca;
+    border-color: rgba(77, 185, 126, .52);
+    background: linear-gradient(145deg, #103725, #08251a);
+    color: #bde8ce;
 }
 .agents-card__toggle.is-global-start-locked,
-.agents-card__toggle:disabled {
+.agents-card__toggle:disabled:not(.is-global-start-releasing) {
     opacity: .42;
     filter: saturate(.55);
+    cursor: progress;
+    transform: none;
+}
+.agents-card__toggle:disabled.is-global-start-releasing {
+    opacity: 1;
+    filter: none;
     cursor: not-allowed;
     transform: none;
 }
@@ -285,6 +291,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .agents-card,
+    .agents-card__toggle,
     .agents-card__pulse,
     .agents-card__waiting-message,
     .agents-signal,
