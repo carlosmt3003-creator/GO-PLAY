@@ -175,6 +175,12 @@
     function iniciarAgente(id) {
         const estado = estados.get(id);
         if (!estado || estado.ativo) return;
+        const limites = window.GOPlayLimits;
+        if (typeof limites?.exigirSaldo !== "function") {
+            window.alert("Não foi possível verificar seu saldo. Atualize a página e tente novamente.");
+            return;
+        }
+        if (!limites.exigirSaldo(500, "ativar os Agentes de IA")) return;
         estado.ativo = true;
         definirArea(id, "active");
         programarRotacaoMensagem(id);
@@ -234,6 +240,22 @@
             atualizarMensagemAnalise(id);
             programarRotacaoMensagem(id);
         }, aleatorioEntre(INTERVALO_MENSAGEM_MIN, INTERVALO_MENSAGEM_MAX));
+    }
+
+    function pararTodosPorSaldoInsuficiente() {
+        if (timerProximaEntrada !== null) window.clearTimeout(timerProximaEntrada);
+        timerProximaEntrada = null;
+        AGENTES.forEach(({ id }) => {
+            const estado = estados.get(id);
+            if (!estado) return;
+            estado.ativo = false;
+            estado.exibindo = false;
+            if (estado.timerMensagem !== null) window.clearTimeout(estado.timerMensagem);
+            estado.timerMensagem = null;
+            definirArea(id, "empty");
+            atualizarCartao(id);
+        });
+        reiniciarSequenciaSeInativa();
     }
 
     function algumAgenteAtivo() {
@@ -348,6 +370,11 @@
         const agente = AGENTES.find(item => item.id === id);
         const estado = estados.get(id);
         if (!agente || !estado) return;
+
+        if (!window.GOPlayLimits?.consumir(3, `Entrada dos Agentes de IA (${agente.nome})`)) {
+            pararTodosPorSaldoInsuficiente();
+            return;
+        }
 
         const porcentagem = 88 + Math.floor(Math.random() * 10);
         const entrada = Math.random() < 0.5 ? "PLAYER" : "BANCA";

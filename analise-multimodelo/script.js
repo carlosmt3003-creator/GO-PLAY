@@ -707,6 +707,15 @@
             return;
         }
 
+        const limitApi = hostContext.window?.GOPlayLimits || window.GOPlayLimits;
+        if (!limitApi || typeof limitApi.consumir !== "function") {
+            window.alert("Não foi possível verificar seu saldo. Abra a análise pelo painel GO PLAY e tente novamente.");
+            return;
+        }
+        const cost = selectedValue === "all" ? 5 : 2;
+        const purpose = selectedValue === "all" ? "Análise com todas as IAs" : `Análise individual (${chosen[0].name})`;
+        if (!limitApi.consumir(cost, purpose)) return;
+
         analysisMode = mode;
         selectedStages = chosen;
         savePendingAnalysis(mode, chosen);

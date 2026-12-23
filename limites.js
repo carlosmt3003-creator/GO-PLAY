@@ -53,6 +53,16 @@
         "1hgzxpjvl4j": "U30",
         "11penhj4wlh": "U30",
         "19xbs1qr8d8": "U30",
+        "insd8tv1ps": "U30",
+        "110pxlhvjgr": "U30",
+        "ubl6ob2cz7": "U30",
+        "fqyu0p8k0l": "U30",
+        "242ay9iwszh": "U30",
+        "v75k9oe5j3": "U30",
+        "2c4a6pwt7u6": "U30",
+        "1nkwnc07ff2": "U30",
+        "1qab5dgytjo": "U30",
+        "o18bxp5yrp": "U30",
         "cwpcxfeask": "5",
         "gun01afguk": "5",
         "n06tn7jz92": "5",
@@ -443,26 +453,40 @@
         return state.stage >= CFG.refills.length && state.balance === 0;
     }
 
-    function consume() {
+    function consume(amount = 1, purpose = "Análise") {
         sync();
 
         // Plano ilimitado ativo: não desconta nada do saldo
         if (isUnlimited()) return true;
 
-        if (remainingTotal() <= 0) {
-            openModal("limit");
+        const cost = Math.max(1, Math.floor(Number(amount) || 1));
+        if (remainingTotal() < cost) {
+            openModal("need", { amount: cost, purpose });
             return false;
         }
 
         const profile = getDailyProfile();
-        if (state.balance > 0) state.balance -= 1;
-        else if (profile.rewardBalance > 0) profile.rewardBalance -= 1;
-        else state.bonus -= 1;
+        let left = cost;
+        const fromDaily = Math.min(state.balance, left);
+        state.balance -= fromDaily;
+        left -= fromDaily;
+        const fromLogin = Math.min(profile.rewardBalance, left);
+        profile.rewardBalance -= fromLogin;
+        left -= fromLogin;
+        state.bonus = Math.max(0, state.bonus - left);
 
         scheduleRefillIfNeeded();
         save();
         render();
         return true;
+    }
+
+    function requireBalance(amount, purpose = "Agentes de IA") {
+        sync();
+        const minimum = Math.max(1, Math.floor(Number(amount) || 1));
+        if (remainingTotal() >= minimum) return true;
+        openModal("need", { amount: minimum, purpose, threshold: true });
+        return false;
     }
 
     // Atualiza o estado com base no relógio (virada do dia e liberações)
@@ -650,6 +674,7 @@
     /* ---------- Modal ---------- */
 
     let modalMode = "limit";
+    let insufficientRequest = null;
     let lastFocus = null;
 
     function renderModal() {
@@ -659,6 +684,11 @@
         if (superPending) { setModalState("super"); return; }
 
         const remaining = remainingTotal();
+
+        if (modalMode === "need") {
+            setModalState(remaining >= insufficientRequest.amount ? "released" : "need");
+            return;
+        }
 
         // Se o saldo voltou enquanto o aviso estava aberto, avisa e libera
         if (modalMode === "limit" && remaining > 0) {
@@ -694,8 +724,10 @@
         }
 
         if (kind === "released") {
-            title.textContent = "Análises liberadas";
-            text.textContent = isUnlimited()
+            title.textContent = insufficientRequest?.threshold ? "Saldo mínimo atendido" : "Análises liberadas";
+            text.textContent = insufficientRequest?.threshold
+                ? `O saldo mínimo para ${insufficientRequest.purpose} foi atingido. Você já pode ativar os agentes.`
+                : isUnlimited()
                 ? "Seu plano ilimitado está ativo. Pode continuar."
                 : lastRefillNotice
                 ? `Você recebeu +${lastRefillNotice} análises. Pode continuar.`
@@ -707,6 +739,22 @@
         if (kind === "redeem") {
             title.textContent = "Resgatar código bônus";
             text.textContent = "Digite o código que você recebeu no WhatsApp para somar análises ao seu saldo.";
+            return;
+        }
+
+        if (kind === "need") {
+            const needed = insufficientRequest?.amount || 1;
+            const available = remainingTotal();
+            const shortfall = Math.max(0, needed - available);
+            if (insufficientRequest?.threshold) {
+                title.textContent = "Saldo mínimo necessário para ativar";
+                text.textContent = `Para ativar ${insufficientRequest.purpose}, é necessário manter pelo menos ${needed} análises no saldo. Você tem ${available}. Esse mínimo não será descontado.`;
+                progress.textContent = `Faltam ${shortfall} para atingir o mínimo`;
+            } else {
+                title.textContent = "Saldo insuficiente para esta análise";
+                text.textContent = `Esta função custa ${needed} análises e você tem ${available}. Peça um código pelo WhatsApp para continuar.`;
+                progress.textContent = `Faltam ${shortfall} análises`;
+            }
             return;
         }
 
@@ -735,15 +783,32 @@
         progress.textContent = `${releasedToday()} de ${TOTAL_DAILY} análises do dia já liberadas`;
     }
 
-    function openModal(mode) {
+    function openModal(mode, details = null) {
         const modal = $("limitModal");
         if (!modal) return;
 
         modalMode = mode;
+        insufficientRequest = mode === "need" ? {
+            amount: Math.max(1, Math.floor(Number(details?.amount) || 1)),
+            purpose: String(details?.purpose || "Análise"),
+            threshold: Boolean(details?.threshold)
+        } : null;
         lastRefillNotice = 0;
         lastFocus = document.activeElement;
         modal.hidden = false;
         document.body.classList.add("limit-open");
+
+        const support = $("limitWhatsApp");
+        if (support) {
+            let user = "";
+            try { user = (JSON.parse(localStorage.getItem("goplay_session")) || {}).username || ""; } catch {}
+            const message = insufficientRequest
+                ? insufficientRequest.threshold
+                    ? `Olá! Preciso aumentar meu saldo para ativar ${insufficientRequest.purpose} no GO PLAY. O requisito é manter pelo menos ${insufficientRequest.amount} análises, e tenho ${remainingTotal()} disponíveis.` + (user ? ` Meu usuário: ${user}` : "")
+                    : `Olá! Preciso de mais análises para usar ${insufficientRequest.purpose} no GO PLAY. São necessárias ${insufficientRequest.amount} análises e tenho ${remainingTotal()} disponíveis.` + (user ? ` Meu usuário: ${user}` : "")
+                : "Olá! Cheguei ao limite diário de análises no GO PLAY e quero receber um código bônus." + (user ? ` Meu usuário: ${user}` : "");
+            support.href = `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(message)}`;
+        }
 
         const input = $("limitCodeInput");
         const msg = $("limitCodeMsg");
@@ -763,6 +828,7 @@
         if (!modal || modal.hidden) return;
 
         superPending = false;
+        insufficientRequest = null;
         modal.classList.remove("is-open");
         modal.hidden = true;
         document.body.classList.remove("limit-open");
@@ -815,7 +881,8 @@
             if (result.ok) {
                 input.value = "";
                 setTimeout(() => {
-                    if (remainingTotal() > 0) closeModal();
+                    const required = modalMode === "need" ? insufficientRequest?.amount || 1 : 1;
+                    if (remainingTotal() >= required) closeModal();
                 }, 1800);
             }
         });
@@ -888,6 +955,7 @@
     window.GOPlayLimits = {
         consumir: consume,
         restantes: () => { sync(); return remainingTotal(); },
+        exigirSaldo: requireBalance,
         abrir: openModal,
         obterLoginDiario: getDailyLoginStatus,
         resgatarLoginDiario: claimDailyLogin

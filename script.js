@@ -1123,9 +1123,8 @@ async function generateDoublesDemo() {
         return;
     }
 
-    // Limite diário: cores e duplos dividem o mesmo saldo (limites.js).
-    // Sem saldo, consumir() abre o aviso e devolve false.
-    if (window.GOPlayLimits && !window.GOPlayLimits.consumir()) return;
+    // Duplos consome duas unidades do saldo compartilhado.
+    if (window.GOPlayLimits && !window.GOPlayLimits.consumir(2, "Análise de Duplos")) return;
 
     doublesRunning = true;
     startCooldown("doubles");
