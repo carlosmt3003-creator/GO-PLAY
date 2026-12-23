@@ -20,6 +20,7 @@
     const INTERVALO_AGENTE_MAX = 25_000;
     const INTERVALO_MENSAGEM_MIN = 3_400;
     const INTERVALO_MENSAGEM_MAX = 4_800;
+    const DURACAO_LOADING_INICIAL_MS = 1_000;
     const MENSAGENS_ANALISE = [
         "Estudando o gráfico e suas movimentações",
         "Analisando o histórico de resultados",
@@ -308,7 +309,11 @@
         const estado = estados.get(id);
         if (!estado || estado.ativo || bloqueioAtivacaoGlobal) return;
 
-        const bloqueio = { agenteId: id, fase: "loading" };
+        const bloqueio = {
+            agenteId: id,
+            fase: "loading",
+            inicioEmMs: window.performance?.now?.() ?? Date.now()
+        };
         bloqueioAtivacaoGlobal = bloqueio;
         atualizarBloqueioAgentes();
 
@@ -327,15 +332,10 @@
             }
         };
 
-        if (typeof window.requestAnimationFrame !== "function") {
-            executarInicio();
-            return;
-        }
         try {
-            window.requestAnimationFrame(() => {
-                try { window.requestAnimationFrame(executarInicio); }
-                catch (_) { executarInicio(); }
-            });
+            const agoraEmMs = window.performance?.now?.() ?? Date.now();
+            const tempoRestante = Math.max(0, DURACAO_LOADING_INICIAL_MS - (agoraEmMs - bloqueio.inicioEmMs));
+            window.setTimeout(executarInicio, tempoRestante);
         } catch (_) {
             executarInicio();
         }
