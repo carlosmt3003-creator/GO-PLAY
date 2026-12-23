@@ -13,7 +13,10 @@
     };
     const INTERVALO_MINIMO = 60_000;
     const INTERVALO_MAXIMO = 5 * 60_000;
-    const INTERVALO_ENTRADAS = 15_000;
+    const INTERVALO_ENTRADAS_MINIMO = 12_000;
+    const INTERVALO_ENTRADAS_MAXIMO = 20_000;
+    const ATRASO_PRIMEIRA_ENTRADA_MINIMO = 15_000;
+    const ATRASO_PRIMEIRA_ENTRADA_MAXIMO = 20_000;
     const DURACAO_NOTIFICACAO = 15_000;
     const estados = new Map(AGENTES.map(agente => [agente.id, {
         ativo: false,
@@ -66,7 +69,7 @@
                     </article>
                 `).join("")}
             </div>
-            <p class="agents-panel__footnote">O aviso fica no topo por 15 segundos; apenas uma entrada aparece por vez.</p>
+            <p class="agents-panel__footnote">A primeira entrada aparece após 15s; as próximas respeitam intervalos aleatórios, sem sobreposição.</p>
         `;
 
         aviso = document.createElement("aside");
@@ -184,7 +187,7 @@
         const estado = estados.get(id);
         if (!estado?.ativo) return;
         const intervalo = primeira
-            ? 1 + Math.floor(Math.random() * 15_000)
+            ? ATRASO_PRIMEIRA_ENTRADA_MINIMO + Math.floor(Math.random() * (ATRASO_PRIMEIRA_ENTRADA_MAXIMO - ATRASO_PRIMEIRA_ENTRADA_MINIMO + 1))
             : INTERVALO_MINIMO + Math.floor(Math.random() * (INTERVALO_MAXIMO - INTERVALO_MINIMO + 1));
         estado.timer = window.setTimeout(() => {
             estado.timer = null;
@@ -244,7 +247,10 @@
             timerNotificacao = null;
         }, DURACAO_NOTIFICACAO);
 
-        // Cada aviso permanece 15s; a fila só libera a entrada seguinte depois que ele fecha.
+        // Sorteia 12–20s entre entradas, mas nunca inicia a próxima antes de o aviso de 15s fechar.
+        const intervaloProximaEntrada = INTERVALO_ENTRADAS_MINIMO
+            + Math.floor(Math.random() * (INTERVALO_ENTRADAS_MAXIMO - INTERVALO_ENTRADAS_MINIMO + 1));
+        const esperaFila = Math.max(DURACAO_NOTIFICACAO, intervaloProximaEntrada);
         timerEntrada = window.setTimeout(() => {
             const agenteConcluido = entradaAtual?.agenteId;
             entradaAtual = null;
@@ -262,7 +268,7 @@
                 if (estadoConcluido.ativo) programarEntrada(agenteConcluido);
             }
             exibirProximaEntrada();
-        }, INTERVALO_ENTRADAS);
+        }, esperaFila);
     }
 
     if (document.readyState === "loading") {
