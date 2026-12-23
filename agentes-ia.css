@@ -199,7 +199,7 @@
 .agents-signal__color.is-player { color: #6db2ff; }
 .agents-signal__market { font-weight: 700; }
 .agents-signal__percentage { color: var(--menta); font: 700 1.4em "Chakra Petch", Sora, sans-serif; text-shadow: 0 0 16px rgba(93,255,192,.6); }
-.agents-signal__progress { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; transform-origin: left; background: linear-gradient(90deg, var(--ciano), var(--menta), var(--violeta)); animation: agents-contagem 5s linear both; }
+.agents-signal__progress { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; transform-origin: left; background: linear-gradient(90deg, var(--ciano), var(--menta), var(--violeta)); animation: agents-contagem 15s linear both; }
 
 body.qia-open .agents-launcher, body.qia-open .agents-panel { visibility: hidden; pointer-events: none; }
 

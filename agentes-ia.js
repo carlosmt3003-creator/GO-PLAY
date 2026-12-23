@@ -7,14 +7,14 @@
         { id: "orion", nome: "Orion" }
     ];
     const ICONES_AGENTES = {
-        nova: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3c1.4 8 5 11.6 13 13-8 1.4-11.6 5-13 13-1.4-8-5-11.6-13-13 8-1.4 11.6-5 13-13Z" fill="currentColor" fill-opacity=".18"/><circle cx="16" cy="16" r="2.4" fill="currentColor"/></svg>`,
-        apolo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="6.5" fill="currentColor" fill-opacity=".18"/><circle cx="16" cy="16" r="2.2" fill="currentColor"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l2.8 2.8M22.2 22.2 25 25M25 7l-2.8 2.8M9.8 22.2 7 25"/></svg>`,
-        orion: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l6 9 3 2 3 2 6 9M25 6l-6 12M13 14 7 26" stroke-opacity=".55"/><g fill="currentColor"><circle cx="7" cy="5" r="2.2"/><circle cx="25" cy="6" r="1.8"/><circle cx="13" cy="14" r="1.6"/><circle cx="16" cy="16" r="1.6"/><circle cx="19" cy="18" r="1.6"/><circle cx="7" cy="26" r="1.8"/><circle cx="25" cy="27" r="2.2"/></g></svg>`
+        nova: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V5"/><circle cx="16" cy="3.5" r="1.8" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
+        apolo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 9 8 4M21 9l3-5"/><g fill="currentColor"><circle cx="8" cy="4" r="1.5"/><circle cx="24" cy="4" r="1.5"/></g><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`,
+        orion: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9V7"/><path d="m16 1 1 2.4 2.5.4-1.9 1.7.5 2.5-2.1-1.3L13.9 8l.5-2.5-1.9-1.7 2.5-.4Z" fill="currentColor"/><path d="M5 14H3v6h2M27 14h2v6h-2M11 26v3M21 26v3"/><rect x="5.5" y="9" width="21" height="17" rx="7" fill="currentColor" fill-opacity=".22"/><rect x="8.5" y="12.5" width="15" height="7" rx="3.5" fill="#06101f" stroke="none"/><g fill="currentColor" stroke="none"><circle cx="12.5" cy="16" r="1.8"/><circle cx="19.5" cy="16" r="1.8"/></g><path d="M12.5 22.5q3.5 2 7 0"/></svg>`
     };
     const INTERVALO_MINIMO = 60_000;
     const INTERVALO_MAXIMO = 5 * 60_000;
     const INTERVALO_ENTRADAS = 15_000;
-    const DURACAO_NOTIFICACAO = 5_000;
+    const DURACAO_NOTIFICACAO = 15_000;
     const estados = new Map(AGENTES.map(agente => [agente.id, {
         ativo: false,
         naFila: false,
@@ -66,7 +66,7 @@
                     </article>
                 `).join("")}
             </div>
-            <p class="agents-panel__footnote">O aviso fica no topo por 5 segundos; as entradas seguem em intervalos de 15 segundos.</p>
+            <p class="agents-panel__footnote">O aviso fica no topo por 15 segundos; apenas uma entrada aparece por vez.</p>
         `;
 
         aviso = document.createElement("aside");
@@ -79,12 +79,14 @@
             <div class="agents-signal__body">
                 <p class="agents-signal__message">
                     <strong class="agents-signal__agent" data-signal-agent></strong>
-                    <span> achou uma entrada no </span>
-                    <strong class="agents-signal__color" data-signal-color></strong>
-                    <span>, </span>
+                    <span> encontrou uma entrada para </span>
                     <strong class="agents-signal__market" data-signal-market></strong>
+                    <span> no </span>
+                    <strong class="agents-signal__color" data-signal-color></strong>
                     <span> com </span>
                     <strong class="agents-signal__percentage" data-signal-percentage></strong>
+                    <span> de assertividade · </span>
+                    <strong class="agents-signal__market" data-signal-gale></strong>
                 </p>
             </div>
             <span class="agents-signal__progress" aria-hidden="true"></span>
@@ -138,7 +140,7 @@
         if (!estado || estado.ativo) return;
         estado.ativo = true;
         atualizarAgente(id);
-        programarEntrada(id);
+        programarEntrada(id, true);
     }
 
     function pararAgente(id) {
@@ -178,10 +180,12 @@
             : "Aguardando entrada";
     }
 
-    function programarEntrada(id) {
+    function programarEntrada(id, primeira = false) {
         const estado = estados.get(id);
         if (!estado?.ativo) return;
-        const intervalo = INTERVALO_MINIMO + Math.floor(Math.random() * (INTERVALO_MAXIMO - INTERVALO_MINIMO + 1));
+        const intervalo = primeira
+            ? 1 + Math.floor(Math.random() * 15_000)
+            : INTERVALO_MINIMO + Math.floor(Math.random() * (INTERVALO_MAXIMO - INTERVALO_MINIMO + 1));
         estado.timer = window.setTimeout(() => {
             estado.timer = null;
             if (!estado.ativo) return;
@@ -189,7 +193,8 @@
             fila.push({
                 agenteId: id,
                 lado: Math.random() < 0.5 ? "PLAYER" : "BANCA",
-                porcentagem: 88 + Math.floor(Math.random() * 9)
+                porcentagem: 88 + Math.floor(Math.random() * 10),
+                gale: Math.random() < 0.5 ? "SEM GALE" : "ATÉ G1"
             });
             atualizarAgente(id);
             exibirProximaEntrada();
@@ -221,8 +226,9 @@
         cor.textContent = eBanca ? "vermelho" : "azul";
         cor.classList.toggle("is-banca", eBanca);
         cor.classList.toggle("is-player", !eBanca);
-        aviso.querySelector("[data-signal-market]").textContent = eBanca ? "na banca" : "no player";
+        aviso.querySelector("[data-signal-market]").textContent = eBanca ? "BANKER (BANCA)" : "PLAYER";
         aviso.querySelector("[data-signal-percentage]").textContent = `${entrada.porcentagem}%`;
+        aviso.querySelector("[data-signal-gale]").textContent = entrada.gale;
 
         const progress = aviso.querySelector(".agents-signal__progress");
         progress.style.animation = "none";
@@ -238,7 +244,7 @@
             timerNotificacao = null;
         }, DURACAO_NOTIFICACAO);
 
-        // Mantém o intervalo de 15s entre entradas, embora o aviso desapareça aos 5s.
+        // Cada aviso permanece 15s; a fila só libera a entrada seguinte depois que ele fecha.
         timerEntrada = window.setTimeout(() => {
             const agenteConcluido = entradaAtual?.agenteId;
             entradaAtual = null;
