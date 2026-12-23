@@ -2,10 +2,19 @@
 
 (() => {
     const AGENTES = [
-        { id: "nova", nome: "Nova", inicial: "N" },
-        { id: "apolo", nome: "Apolo", inicial: "A" },
-        { id: "orion", nome: "Orion", inicial: "O" }
+        { id: "nova", nome: "Nova" },
+        { id: "apolo", nome: "Apolo" },
+        { id: "orion", nome: "Orion" }
     ];
+    const ICONE_ROBO = `
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M16 5V3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="16" cy="3" r="1.6" fill="currentColor" />
+            <rect x="5" y="8" width="22" height="16" rx="6" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.7" />
+            <circle cx="12" cy="15" r="1.5" fill="currentColor" />
+            <circle cx="20" cy="15" r="1.5" fill="currentColor" />
+            <path d="M12 19h8M10 24v3m12-3v3M5 13H3v6h2m22-6h2v6h-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>`;
     const INTERVALO_MINIMO = 60_000;
     const INTERVALO_MAXIMO = 5 * 60_000;
     const INTERVALO_ENTRADAS = 15_000;
@@ -55,7 +64,7 @@
             <div class="agents-list">
                 ${AGENTES.map(agente => `
                     <article class="agents-card" data-agent-card="${agente.id}">
-                        <span class="agents-card__avatar" aria-hidden="true">${agente.inicial}</span>
+                        <span class="agents-card__avatar" aria-hidden="true">${ICONE_ROBO}</span>
                         <div class="agents-card__identity"><h3>${agente.nome}</h3><p data-agent-status="${agente.id}">Desativado</p></div>
                         <button class="agents-card__toggle" type="button" data-agent-toggle="${agente.id}" aria-pressed="false">Iniciar</button>
                     </article>

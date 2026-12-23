@@ -8384,8 +8384,31 @@ body {
     border-radius: 12px;
     background: linear-gradient(145deg, rgba(46, 141, 178, .32), rgba(86, 67, 161, .28));
     color: #d5f8ff;
-    font-size: 15px;
-    font-weight: 900;
+}
+
+.agents-card__avatar svg {
+    display: block;
+    width: 26px;
+    height: 26px;
+    overflow: visible;
+}
+
+.agents-card[data-agent-card="nova"] .agents-card__avatar {
+    border-color: rgba(93, 244, 151, .45);
+    background: linear-gradient(145deg, rgba(40, 173, 105, .3), rgba(16, 100, 72, .22));
+    color: #67f3a0;
+}
+
+.agents-card[data-agent-card="orion"] .agents-card__avatar {
+    border-color: rgba(255, 131, 197, .48);
+    background: linear-gradient(145deg, rgba(193, 70, 146, .3), rgba(113, 48, 122, .24));
+    color: #ff91cf;
+}
+
+.agents-card[data-agent-card="apolo"] .agents-card__avatar {
+    border-color: rgba(255, 216, 104, .5);
+    background: linear-gradient(145deg, rgba(185, 139, 35, .31), rgba(119, 84, 23, .24));
+    color: #ffdc72;
 }
 
 .agents-card__identity {
