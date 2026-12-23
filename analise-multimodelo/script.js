@@ -47,10 +47,10 @@
     if (!elements.host || !elements.generate || !elements.grid) return;
 
     const models = [
-        { id: "deepseek", name: "V4-Pro", icon: "../img/deepseek.png" },
-        { id: "gpt", name: "GPT-6.3 Astra", icon: "../img/gpt.png" },
-        { id: "claude", name: "Fable 5.2", icon: "../img/claude.png" },
-        { id: "gemini", name: "4 Carbon", icon: "../img/gemini.png" }
+        { id: "deepseek", name: "V4-Pro", icon: "../img/deepseek.webp" },
+        { id: "gpt", name: "GPT-6.3 Astra", icon: "../img/gpt.webp" },
+        { id: "claude", name: "Fable 5.2", icon: "../img/claude.webp" },
+        { id: "gemini", name: "4 Carbon", icon: "../img/gemini.webp" }
     ];
     const hostContext = getHostContext();
     const cooldownMemory = {};
@@ -195,7 +195,7 @@
     }
 
     function createAudio(filename) {
-        const item = new Audio(filename.startsWith("../") ? filename : `./audio/${filename}`);
+        const item = new Audio(filename.startsWith("../") ? filename : filename.includes("/") ? `./${filename}` : `./audio/${filename}`);
         item.preload = "auto";
         item.loop = false;
         item.volume = 0.38;
@@ -560,7 +560,7 @@
         syncHostModelIcon(checked?.value);
         const canRun = Boolean(!resultActive && allModelsAvailable(mode));
         elements.generate.disabled = running || resultActive || !canRun;
-        elements.generate.innerHTML = "<span class='generate-button__models' aria-hidden='true'><img src='../img/gpt.png' alt=''><img src='../img/claude.png' alt=''><img src='../img/gemini.png' alt=''><img src='../img/deepseek.png' alt=''></span><span class='generate-button__label'>ANALISAR COM TODAS AS IAs</span>";
+        elements.generate.innerHTML = "<span class='generate-button__models' aria-hidden='true'><img src='../img/gpt.webp' alt=''><img src='../img/claude.webp' alt=''><img src='../img/gemini.webp' alt=''><img src='../img/deepseek.webp' alt=''></span><span class='generate-button__label'>ANALISAR COM TODAS AS IAs</span>";
         refreshCooldownBorders();
     }
 

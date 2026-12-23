@@ -1,5 +1,9 @@
 "use strict";
 
+const SCANNER_SOUND_BASE = document.currentScript && document.currentScript.src
+    ? document.currentScript.src.replace(/scanner-sound\.js(\?.*)?$/, "")
+    : "";
+
 const scannerSound = (() => {
     const MASTER_AUDIO_STORAGE_KEY = "goplay_master_audio_muted";
     let audio = null;
@@ -16,7 +20,7 @@ const scannerSound = (() => {
 
     function loadAudio() {
         if (!audio) {
-            audio = new Audio("scanner-sound.mp3");
+            audio = new Audio(SCANNER_SOUND_BASE + "scanner-sound.mp3");
             audio.loop = false;
             audio.preload = "auto";
             audio.load();

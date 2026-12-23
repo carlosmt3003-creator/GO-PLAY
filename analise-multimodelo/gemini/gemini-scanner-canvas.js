@@ -6,7 +6,7 @@
   if (!grid || !ctx) return;
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const LOGO_SRC = "../img/gemini.png";
+  const LOGO_SRC = "../img/gemini.webp";
   const END = 7445;
   const TAU = Math.PI * 2;
 
@@ -90,7 +90,7 @@
 
   /* ---------- som ---------- */
 
-  const sound = new Audio("../audio/gemini-scanner.mp3");
+  const sound = new Audio("./audio/gemini-scanner.mp3");
   sound.preload = "auto";
   let unlocked = false;
   // celulares só liberam áudio depois de um toque

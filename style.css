@@ -1,13 +1,3 @@
-/* =====================================================
-   GO PLAY — PAINEL DE ANÁLISES
-   CSS ORGANIZADO E SEMÂNTICO
-===================================================== */
-
-
-/* =====================================================
-   1. VARIÁVEIS E CONFIGURAÇÕES GERAIS
-===================================================== */
-
 :root {
     --background: #030906;
     --panel: #090f0c;
@@ -66,11 +56,6 @@ input {
     display: none !important;
 }
 
-
-/* =====================================================
-   2. CABEÇALHO PRINCIPAL
-===================================================== */
-
 .header {
     display: flex;
     align-items: center;
@@ -125,12 +110,6 @@ input {
     letter-spacing: 2px;
 }
 
-
-
-/* =====================================================
-   3. AVISO DE ACESSO
-===================================================== */
-
 .access-message {
     display: flex;
     align-items: center;
@@ -171,11 +150,6 @@ input {
     background: #200d0d;
     color: #ff8585;
 }
-
-
-/* =====================================================
-   4. ESTRUTURA DOS PAINÉIS
-===================================================== */
 
 .analysis-grid {
     display: grid;
@@ -226,9 +200,6 @@ input {
     letter-spacing: 1.5px;
 }
 
-
-/* CABEÇALHOS DOS PAINÉIS */
-
 .panel-heading.section-header {
     display: flex;
     align-items: center;
@@ -271,11 +242,6 @@ input {
     object-fit: contain;
 }
 
-
-/* =====================================================
-   5. AVISOS E ALERTAS VISUAIS
-===================================================== */
-
 .warning {
     display: flex;
     align-items: flex-start;
@@ -300,11 +266,6 @@ input {
     font-weight: 550;
     line-height: 1.65;
 }
-
-
-/* =====================================================
-   6. ANÁLISE DE CORES
-===================================================== */
 
 .color-results {
     display: grid;
@@ -441,9 +402,6 @@ input {
     gap: 16px;
 }
 
-
-/* DESTAQUE DO MAIOR PERCENTUAL */
-
 .color-card.highest-percent {
     z-index: 3;
     filter: brightness(1.08);
@@ -469,9 +427,6 @@ input {
         0 0 48px rgba(255, 42, 104, .32);
     border-color: #ff2a68;
 }
-
-
-/* CÁPSULA "APOSTA" — só no JOGADOR e na BANCA */
 
 .color-card.highest-percent::after {
     content: "✧ APOSTA";
@@ -513,56 +468,6 @@ input {
     content: none !important;
 }
 
-
-/* BARRA DE MULTIPLICADOR */
-
-.ca-multiplier {
-    margin: 6px 0 34px;
-    padding: 0;
-}
-
-.ca-multiplier.is-visible {
-    animation: multiplier-reveal .42s ease-out both;
-}
-
-.ca-multiplier[hidden] {
-    display: none !important;
-}
-
-.ca-multiplier-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-}
-
-.ca-multiplier-heading > span {
-    color: #ffcf3a;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 1.8px;
-}
-
-.ca-multiplier-heading > strong {
-    font-size: 13px;
-    font-weight: 900;
-    letter-spacing: 1.6px;
-    text-transform: uppercase;
-    color: #6b7280;
-}
-
-.ca-multiplier-heading > strong[data-state="low"] {
-    color: #ff4d6d;
-}
-
-.ca-multiplier-heading > strong[data-state="medium"] {
-    color: #ff9a3c;
-}
-
-.ca-multiplier-heading > strong[data-state="high"] {
-    color: #22c55e;
-}
-
 .ca-multiplier-track {
     width: 100%;
     height: 14px;
@@ -583,12 +488,6 @@ input {
         box-shadow .35s ease;
 }
 
-.ca-multiplier-fill[data-state="empty"] {
-    width: 0% !important;
-    background: #6b7280;
-    box-shadow: none;
-}
-
 .ca-multiplier-fill[data-state="low"] {
     width: 33% !important;
     background: linear-gradient(90deg, #8b0f1b, #ef4444);
@@ -601,16 +500,6 @@ input {
     box-shadow: 0 0 14px rgba(245, 158, 11, .55);
 }
 
-.ca-multiplier-fill[data-state="high"] {
-    width: 100% !important;
-    background: linear-gradient(90deg, #0f7a3d, #22c55e);
-    box-shadow: 0 0 14px rgba(34, 197, 94, .55);
-}
-
-.ca-multiplier-value {
-    display: none;
-}
-
 @keyframes liquid-surface {
     0%, 100% { transform: translateX(-2%) scaleX(.98); opacity: .48; }
     50% { transform: translateX(2%) scaleX(1.02); opacity: .72; }
@@ -619,75 +508,6 @@ input {
 @keyframes multiplier-reveal {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
-}
-
-
-/* CARD ANÁLISE DA IA */
-
-.ca-ai-card {
-    margin-top: 22px;
-    padding: 26px 22px 30px;
-    border: 1.5px solid #2b2450;
-    border-radius: 22px;
-    background: #0a0a1a;
-    box-shadow:
-        0 0 0 1px rgba(124, 92, 255, .05),
-        0 0 24px rgba(124, 92, 255, .18),
-        0 0 60px rgba(124, 92, 255, .10);
-    text-align: center;
-}
-
-.ca-ai-header {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 22px;
-}
-
-.ca-ai-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 18px;
-    border: 1px solid rgba(124, 92, 255, .35);
-    border-radius: 999px;
-    background: rgba(124, 92, 255, .06);
-    color: #cfc5ff;
-    font-size: 11px;
-    font-weight: 900;
-    letter-spacing: 2.2px;
-    box-shadow: inset 0 0 12px rgba(124, 92, 255, .18);
-}
-
-.ca-ai-badge svg {
-    color: #9b8bff;
-}
-
-.ca-ai-result {
-    margin: 0 0 4px;
-    font-size: clamp(22px, 3vw, 30px);
-    font-weight: 900;
-    letter-spacing: -.4px;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-    text-shadow: none;
-}
-
-.ca-ai-result.player {
-    color: #4a9bff !important;
-}
-
-.ca-ai-result.tie {
-    color: #22c55e !important;
-}
-
-.ca-ai-result.banker {
-    color: #ff4776 !important;
-}
-
-.ca-ai-result.neutral {
-    color: #cfc5ff !important;
 }
 
 .ca-ai-result .ca2-with {
@@ -704,73 +524,6 @@ input {
     color: #8890a3;
     font-size: 12px;
 }
-/* RODAPÉ DO CARD IA */
-.ca-ai-details {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap; /* Permite quebrar linha no celular se precisar */
-    gap: 12px 20px;  /* Espaço entre as linhas e colunas */
-    margin-top: 26px;
-}
-
-.ca2-detail-label {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 900;
-    letter-spacing: .5px;
-    line-height: 1.2;
-}
-
-.ca2-detail-value {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 900;
-    letter-spacing: .5px;
-    line-height: 1.2;
-}
-
-.ca2-detail-value .ca-g1 {
-    color: #f4b921;
-    font-size: 20px;
-    font-weight: 900;
-    letter-spacing: 1px;
-    text-shadow: 0 0 14px rgba(244, 185, 33, .35);
-}
-
-.ca2-detail-value .ca2-detail-mid {
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 900;
-    letter-spacing: 1px;
-    text-align: center;
-    white-space: nowrap; /* Impede que "COM PROTEÇÃO DE" quebre ao meio */
-}
-
-.ca2-detail-protection {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    margin-top: 14px; /* Alinha o EMPATE com a base do G1 */
-}
-
-.ca2-detail-protection .ca-protection {
-    color: #22c55e;
-    font-size: 16px;
-    font-weight: 900;
-    letter-spacing: 1.4px;
-    text-shadow: 0 0 14px rgba(34, 197, 94, .35);
-}
-
-/* ANIMAÇÃO DO RESULTADO */
 
 .color-card.updated {
     animation: caResultGlow .75s ease;
@@ -781,9 +534,6 @@ input {
     55%  { transform: scale(1.015); }
     100% { transform: scale(1); }
 }
-
-
-/* RESPONSIVO DO PAINEL DE CORES */
 
 @media (max-width: 600px) {
     .color-results {
@@ -878,11 +628,6 @@ input {
     }
 }
 
-
-/* =====================================================
-   7. BOTÕES PRINCIPAIS
-===================================================== */
-
 .main-button {
     width: 100%;
     min-height: 65px;
@@ -918,20 +663,10 @@ input {
     transform: none;
 }
 
-.purple-button {
-    background: linear-gradient(110deg, #4325d9, #655dff);
-    box-shadow: 0 8px 28px #5940ed30;
-}
-
 .orange-button {
     background: linear-gradient(110deg, #c94d00, #ff9c00);
     box-shadow: 0 8px 28px #ff900025;
 }
-
-
-/* =====================================================
-   8. RESUMO DA ANÁLISE
-===================================================== */
 
 .summary {
     padding: 19px;
@@ -941,25 +676,6 @@ input {
     background: #111715;
     text-align: center;
     animation: appear .4s ease;
-}
-
-.summary-title {
-    margin-bottom: 10px;
-    color: var(--gold);
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: 2px;
-}
-
-.summary-result {
-    font-size: 19px;
-    font-weight: 900;
-}
-
-.summary-description {
-    margin-top: 8px;
-    color: #a0aaa5;
-    font-size: 12px;
 }
 
 @keyframes appear {
@@ -973,16 +689,11 @@ input {
     }
 }
 
-
-/* =====================================================
-   9. RESPONSABILIDADE
-===================================================== */
-
 .responsibility {
     display: flex;
     align-items: center;
     gap: 13px;
-    margin-top: 35px !important; /* Força o espaço e sobrepõe regras menores */
+    margin-top: 35px !important; 
     padding: 17px;
     border: 1px solid #70501a;
     border-radius: 15px;
@@ -1019,11 +730,6 @@ input {
     font-size: 10px;
     letter-spacing: 1.2px;
 }
-
-
-/* =====================================================
-   10. PAINEL DE DUPLOS — BORDA ANIMADA
-===================================================== */
 
 .doubles-panel {
     --glow-orange: #ff9700;
@@ -1079,11 +785,6 @@ input {
     to   { transform: rotate(360deg); }
 }
 
-
-/* =====================================================
-   11. DADOS — ESTRUTURA E APARÊNCIA
-===================================================== */
-
 .dice-area {
     position: relative;
     display: grid;
@@ -1096,13 +797,13 @@ input {
 
 .dice {
     position: relative;
-    width: 92px; /* Aumentado de 76px para 92px */
-    height: 92px; /* Aumentado de 76px para 92px */
+    width: 92px; 
+    height: 92px; 
     display: grid;
     place-items: center;
     overflow: hidden;
     border: 4px solid #fff0c5;
-    border-radius: 20px; /* Ajustado para manter a proporção */
+    border-radius: 20px; 
     background: #fff;
     box-shadow:
         0 0 22px #ff9b2f,
@@ -1159,9 +860,6 @@ input {
     box-shadow: 0 0 20px #ff273d;
 }
 
-
-/* PONTOS DOS DADOS */
-
 .dice .dots {
     position: absolute;
     inset: 0;
@@ -1213,9 +911,6 @@ input {
     transform: translateY(-50%);
 }
 
-
-/* FACE 6 */
-
 .dice[data-dice="5"] .d3 {
     top: 50%;
     left: 12px;
@@ -1230,9 +925,6 @@ input {
     transform: translateY(-50%);
 }
 
-
-/* FACE 1 */
-
 .dice[data-dice="0"] .dots {
     display: flex;
     align-items: center;
@@ -1245,17 +937,12 @@ input {
     transform: translate(-50%, -50%);
 }
 
-/* =====================================================
-   12. SCANNER PROFISSIONAL DOS DUPLOS
-===================================================== */
-
 .dice-area {
     position: relative;
     overflow: hidden;
     isolation: isolate;
 }
 
-/* Feixe vertical: esquerda → direita → esquerda */
 .dice-area.scanning::after {
     content: "";
     position: absolute;
@@ -1276,8 +963,7 @@ input {
 
     animation: doublesScannerLine 1.6s cubic-bezier(.45, 0, .55, 1) 1 forwards;
 }
-/* Aura larga que acompanha o feixe */
-/* Aura fina acompanhando a linha */
+
 .dice-area.scanning::before {
     content: "";
     position: absolute;
@@ -1300,7 +986,6 @@ input {
     animation: doublesScannerAura 1.6s cubic-bezier(.45, 0, .55, 1) 1 forwards;
 }
 
-/* Vai para a direita e volta para a esquerda */
 @keyframes doublesScannerLine {
     0% {
         left: -4px;
@@ -1353,7 +1038,6 @@ input {
     }
 }
 
-/* Brilho controlado nos dados durante a leitura */
 .dice-area.scanning .dice {
     filter: brightness(1.12) saturate(1.08);
     transition: filter .25s ease, box-shadow .25s ease;
@@ -1373,7 +1057,6 @@ input {
         inset 0 0 18px rgba(255, 89, 40, .22);
 }
 
-/* Some quando a leitura termina */
 .dice-area.scanned::before,
 .dice-area.scanned::after {
     display: none !important;
@@ -1386,7 +1069,6 @@ input {
         animation-duration: .01ms;
     }
 }
-/* CAIXA DO SCANNER (opcional, se usada) */
 
 .scanner-box {
     padding: 17px;
@@ -1422,9 +1104,7 @@ input {
     margin-top: 10px;
     color: var(--muted);
     font-size: 11px;
-}/* =====================================================
-   13. CENTRAL DE NAVEGAÇÃO
-===================================================== */
+}
 
 .browser-panel {
     width: 100%;
@@ -1460,53 +1140,6 @@ input {
     color: var(--green);
     font-size: 27px;
 }
-
-
-/* FORMULÁRIO DE URL */
-
-.url-form {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-.url-form input {
-    flex: 1;
-    min-width: 0;
-    height: 52px;
-    padding: 0 16px;
-    border: 1px solid #303d37;
-    border-radius: 12px;
-    outline: none;
-    background: #121918;
-    color: white;
-    font-family: inherit;
-    font-size: 13px;
-}
-
-.url-form input:focus {
-    border-color: var(--green);
-    box-shadow: 0 0 0 3px #13c98515;
-}
-
-.url-form button {
-    width: 105px;
-    border: 0;
-    border-radius: 12px;
-    background: #087d54;
-    color: white;
-    font-size: 11px;
-    font-weight: 900;
-    cursor: pointer;
-    transition: .2s ease;
-}
-
-.url-form button:hover {
-    background: #0a9867;
-}
-
-
-/* IFRAME */
 
 .iframe-platform-picker {
     display: flex;
@@ -1622,11 +1255,6 @@ input {
     line-height: 1.6;
 }
 
-
-/* =====================================================
-   14. ALÇA LATERAL DO IFRAME
-===================================================== */
-
 .iframe-stage {
     position: relative;
     display: block;
@@ -1671,8 +1299,6 @@ input {
     -webkit-tap-highlight-color: transparent;
 }
 
-
-
 .iframe-drag-handle:active,
 .iframe-drag-handle.dragging {
     cursor: grabbing;
@@ -1689,11 +1315,6 @@ input {
     white-space: nowrap;
 }
 
-
-/* =====================================================
-   15. HORÁRIOS PROGRAMADOS
-===================================================== */
-
 .horarios-panel {
     margin-top: 6px;
 }
@@ -1703,9 +1324,6 @@ input {
     flex-direction: column;
     gap: 14px;
 }
-
-
-/* CABEÇALHO DOS HORÁRIOS */
 
 .hr-topo {
     display: flex;
@@ -1735,9 +1353,6 @@ input {
     font-size: 12px;
     font-weight: 600;
 }
-
-
-/* DADOS DECORATIVOS */
 
 .hr-dados {
     position: relative;
@@ -1789,9 +1404,6 @@ input {
         radial-gradient(circle at 25% 75%, #17171a 2.4px, transparent 2.9px),
         radial-gradient(circle at 75% 75%, #17171a 2.4px, transparent 2.9px);
 }
-
-
-/* RELÓGIO E AJUDA */
 
 .hr-topo-direita {
     display: flex;
@@ -1852,9 +1464,6 @@ input {
     display: block;
 }
 
-
-/* DIVISÓRIA */
-
 .hr-divider {
     display: flex;
     align-items: center;
@@ -1885,9 +1494,6 @@ input {
     letter-spacing: 2px;
     box-shadow: 0 4px 14px #0006;
 }
-
-
-/* CARTÕES DE HORÁRIOS */
 
 .hr-card {
     display: grid;
@@ -1970,9 +1576,6 @@ input {
     color: #19c987;
 }
 
-
-/* DESTAQUE LARANJA */
-
 .hr-card.hot {
     border-color: #c25a10;
     background: linear-gradient(145deg, #2a1206, #150a05);
@@ -2008,9 +1611,6 @@ input {
     color: #ffb020;
 }
 
-
-/* ETIQUETA ESPECIAL */
-
 .hr-label {
     display: inline-flex;
     align-items: center;
@@ -2043,10 +1643,6 @@ input {
     font-size: 12px;
     text-align: center;
 }
-
-/* =====================================================
-   BLOQUEIO DOS HORÁRIOS
-===================================================== */
 
 .hr-proximos {
     position: relative;
@@ -2105,10 +1701,6 @@ input {
     text-shadow: 0 1px 6px #000;
 }
 
-/* =====================================================
-   16. RODAPÉ
-===================================================== */
-
 footer {
     padding: 25px 10px 8px;
     color: #647068;
@@ -2121,11 +1713,6 @@ footer {
 footer span {
     color: var(--green);
 }
-
-
-/* =====================================================
-   17. GESTÃO QIA — ESTRUTURA PRINCIPAL
-===================================================== */
 
 .qia-launcher {
     position: fixed;
@@ -2211,9 +1798,6 @@ body.qia-open .qia-launcher {
     }
 }
 
-
-/* CABEÇALHO QIA */
-
 .qia-header {
     display: flex;
     align-items: center;
@@ -2248,9 +1832,6 @@ body.qia-open .qia-launcher {
     font-size: 22px;
     cursor: pointer;
 }
-
-
-/* CARTÕES DE INDICADORES */
 
 .qia-grid {
     display: grid;
@@ -2298,9 +1879,6 @@ body.qia-open .qia-launcher {
     color: #84918a;
 }
 
-
-/* SEÇÕES */
-
 .qia-section {
     padding: 21px;
     margin-bottom: 18px;
@@ -2313,9 +1891,6 @@ body.qia-open .qia-launcher {
     margin: 0 0 18px;
     font-size: 16px;
 }
-
-
-/* FORMULÁRIOS */
 
 .qia-form-grid {
     display: grid;
@@ -2358,9 +1933,6 @@ body.qia-open .qia-launcher {
     box-shadow: 0 0 0 3px #5940ed26;
 }
 
-
-/* BOTÕES QIA */
-
 .qia-actions {
     display: flex;
     flex-wrap: wrap;
@@ -2396,9 +1968,6 @@ body.qia-open .qia-launcher {
     color: #ffaaaa;
 }
 
-
-/* PROGRESSO */
-
 .qia-progress {
     width: 100%;
     height: 9px;
@@ -2430,8 +1999,6 @@ body.qia-open .qia-launcher {
     line-height: 1.5;
 }
 
-/* ALERTA DE STOP WIN / STOP LOSS */
-
 .qia-alert {
     display: flex;
     flex-direction: column;
@@ -2459,8 +2026,6 @@ body.qia-open .qia-launcher {
     background: #200d0d;
     color: #ff8f8f;
 }
-
-/* CABEÇALHO DA SEÇÃO COM FILTROS */
 
 .qia-section-head {
     display: flex;
@@ -2521,11 +2086,6 @@ body.qia-open .qia-launcher {
     color: #ff8f8f;
 }
 
-
-/* =====================================================
-   18. GESTÃO QIA — GRÁFICO
-===================================================== */
-
 .qia-chart {
     width: 100%;
     min-height: 210px;
@@ -2546,11 +2106,6 @@ body.qia-open .qia-launcher {
     color: #84918a;
     font-size: 13px;
 }
-
-
-/* =====================================================
-   19. GESTÃO QIA — TABELA
-===================================================== */
 
 .qia-table-wrap {
     width: 100%;
@@ -2719,11 +2274,6 @@ body.qia-open .qia-launcher {
     cursor: pointer;
 }
 
-
-/* =====================================================
-   20. GESTÃO QIA — NOTIFICAÇÕES
-===================================================== */
-
 .qia-notice {
     position: fixed;
     right: 24px;
@@ -2746,11 +2296,6 @@ body.qia-open .qia-launcher {
     opacity: 1;
     transform: translateY(0);
 }
-
-
-/* =====================================================
-   21. GESTÃO QIA — MODAL DE CONFIRMAÇÃO
-===================================================== */
 
 .qia-confirm-overlay {
     position: fixed;
@@ -2839,11 +2384,6 @@ body.qia-open .qia-launcher {
     }
 }
 
-
-/* =====================================================
-   22. TABLETS — ATÉ 1050PX
-===================================================== */
-
 @media (max-width: 1050px) {
     body {
         padding: 22px 16px;
@@ -2867,11 +2407,6 @@ body.qia-open .qia-launcher {
     }
 }
 
-
-/* =====================================================
-   23. TABLETS E QIA — ATÉ 850PX
-===================================================== */
-
 @media (max-width: 850px) {
     .qia-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2882,11 +2417,6 @@ body.qia-open .qia-launcher {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
-
-
-/* =====================================================
-   24. CELULARES — ATÉ 600PX
-===================================================== */
 
 @media (max-width: 600px) {
 
@@ -3199,11 +2729,6 @@ body.qia-open .qia-launcher {
     }
 }
 
-
-/* =====================================================
-   25. GESTÃO QIA — CELULARES
-===================================================== */
-
 @media (max-width: 520px) {
     .qia-panel {
         padding: 18px 13px;
@@ -3248,11 +2773,6 @@ body.qia-open .qia-launcher {
         width: 100%;
     }
 }
-
-
-/* =====================================================
-   26. HORÁRIOS — CELULARES PEQUENOS
-===================================================== */
 
 @media (max-width: 480px) {
     .hr-card {
@@ -3314,11 +2834,6 @@ body.qia-open .qia-launcher {
     }
 }
 
-
-/* =====================================================
-   27. CELULARES MUITO PEQUENOS
-===================================================== */
-
 @media (max-width: 360px) {
     .tie {
         width: 105px;
@@ -3337,11 +2852,6 @@ body.qia-open .qia-launcher {
         height: 680px;
     }
 }
-
-
-/* =====================================================
-   28. ACESSIBILIDADE E MOVIMENTOS
-===================================================== */
 
 button:focus-visible,
 input:focus-visible {
@@ -3363,33 +2873,24 @@ input:focus-visible {
         animation: none;
     }
 }
-/* =====================================================
-   CORREÇÃO: ALINHAMENTO DOS PAINÉIS (EVITAR VÃO VAZIO)
-   ===================================================== */
 
-/* Faz os painéis distribuírem o conteúdo verticalmente */
 .analysis-grid > .panel {
     display: flex;
     flex-direction: column;
 }
 
-/* Aviso de responsabilidade (18+) sempre colado no fundo */
 .analysis-grid > .panel > .responsibility {
     margin-top: auto;
 }
 
-/* O botão de gerar análise dos duplos fica no final do conteúdo,
-   deixando o espaço vazio (se houver) ir para o meio */
 .doubles-panel #doublesButton {
     margin-top: 10px; 
-    /* Se você quiser que o botão desça até o final em vez do aviso, 
-       troque o margin-top acima por margin-top: auto; e remova o auto do responsibility acima */
+    
 }.analysis-grid > .panel {
     display: flex;
     flex-direction: column;
 }
 
-/* Empurra todo o conteúdo (dados + botão) para o centro */
 .doubles-panel .dice-area {
     margin-top: auto;
 }
@@ -3397,11 +2898,6 @@ input:focus-visible {
 .doubles-panel #doublesButton {
     margin-bottom: auto;
 }
-/* =====================================================
-   SCANNER VERTICAL AZUL CIANO
-   DE CIMA PARA BAIXO
-   SOMENTE NOS TRÊS RESULTADOS
-===================================================== */
 
 .color-results {
     position: relative;
@@ -3414,7 +2910,6 @@ input:focus-visible {
     z-index: 1;
 }
 
-/* Linha principal do scanner */
 .color-results.scanning::after {
     content: "";
     position: absolute;
@@ -3435,7 +2930,7 @@ input:focus-visible {
 
     animation: colorScannerLine 1.6s cubic-bezier(.45, 0, .55, 1) 1 forwards;
 }
-/* Aura estreita que acompanha a linha */
+
 .color-results.scanning::before {
     content: "";
     position: absolute;
@@ -3457,20 +2952,18 @@ input:focus-visible {
     filter: blur(5px);
     animation: colorScannerAura 1.6s cubic-bezier(.45, 0, .55, 1) 1 forwards;
 }
-/* Brilho discreto nos três cards durante a leitura */
+
 .color-results.scanning .color-card {
     filter: brightness(1.05);
     transition: filter 0.25s ease;
 }
 
-/* Remove o efeito ao finalizar */
 .color-results.scanned::before,
 .color-results.scanned::after {
     display: none;
     animation: none;
 }
 
-/* Sobe e retorna para baixo */
 @keyframes colorScannerLine {
     0% {
         top: 100%;
@@ -3529,9 +3022,6 @@ input:focus-visible {
         animation-duration: .01ms;
     }
 }
-/* =====================================================
-   BOTÃO INSTALAR APP
-===================================================== */
 
 .install-app-button {
     display: inline-flex;
@@ -3576,7 +3066,6 @@ input:focus-visible {
     line-height: 1;
 }
 
-/* Quando o site já estiver instalado, o JavaScript adicionará esta classe */
 .install-app-button.is-installed {
     display: none;
 }
@@ -3657,7 +3146,6 @@ input:focus-visible {
 .global-audio-toggle .audio-toggle__icon { font-size: 16px; line-height: 1; }
 .global-audio-toggle .audio-toggle__label { line-height: 1; }
 
-/* Ajuste do cabeçalho em celulares */
 @media (max-width: 700px) {
     .header {
         flex-wrap: wrap;
@@ -3690,9 +3178,7 @@ input:focus-visible {
         min-height: 38px;
     }
 
-}/* =====================================================
-   INSTALAÇÃO DO APP — BOTÃO E BARRA DE CARREGAMENTO
-===================================================== */
+}
 
 .install-app-button {
     display: inline-flex;
@@ -3743,10 +3229,6 @@ input:focus-visible {
 .install-app-button.is-installed {
     display: none;
 }
-
-/* =====================================================
-   TELA DE CARREGAMENTO DA INSTALAÇÃO
-===================================================== */
 
 .install-loading[hidden] {
     display: none;
@@ -3819,10 +3301,6 @@ input:focus-visible {
     line-height: 1.5;
 }
 
-/* =====================================================
-   AJUSTE PARA CELULARES
-===================================================== */
-
 @media (max-width: 700px) {
     .header {
         flex-wrap: wrap;
@@ -3840,9 +3318,6 @@ input:focus-visible {
         min-height: 48px;
     }
 }
-/* =====================================================
-   DADOS FINAIS — LAYOUT IGUAL À REFERÊNCIA
-===================================================== */
 
 .dice-area {
     position: relative;
@@ -3856,7 +3331,6 @@ input:focus-visible {
     overflow: hidden;
 }
 
-/* Cada dado com sua porcentagem */
 .dice-item {
     position: relative;
     z-index: 2;
@@ -3868,7 +3342,6 @@ input:focus-visible {
     min-width: 0;
 }
 
-/* Tamanho final dos dados */
 .dice-area .dice {
     width: 66px;
     height: 66px;
@@ -3879,7 +3352,6 @@ input:focus-visible {
         0 0 24px rgba(255, 166, 0, 0.20);
 }
 
-/* Dados claros com líquido verde */
 .dice-area .white-dice {
     border-color: #fff1b8;
     background: linear-gradient(
@@ -3894,7 +3366,6 @@ input:focus-visible {
         0 0 34px rgba(255, 157, 0, 0.42);
 }
 
-/* Líquido verde dos dados claros */
 .dice-area .white-dice .liquid {
     background: linear-gradient(
         to top,
@@ -3906,7 +3377,6 @@ input:focus-visible {
         0 0 14px rgba(19, 216, 141, 0.88);
 }
 
-/* Dados escuros */
 .dice-area .black-dice {
     border-color: #ff526d;
     background:
@@ -3917,7 +3387,6 @@ input:focus-visible {
         inset 0 0 12px #000;
 }
 
-/* Líquido vermelho dos dados escuros */
 .dice-area .black-dice .liquid {
     background: linear-gradient(
         to top,
@@ -3929,7 +3398,6 @@ input:focus-visible {
         0 0 16px rgba(255, 39, 61, 0.95);
 }
 
-/* Pontos menores */
 .dice-area .dot {
     width: 7px;
     height: 7px;
@@ -3967,7 +3435,6 @@ input:focus-visible {
     right: 9px;
 }
 
-/* Porcentagem abaixo de cada dado */
 .dice-percent {
     min-width: 42px;
     color: #f4f6f5;
@@ -3979,17 +3446,14 @@ input:focus-visible {
     text-shadow: 0 1px 7px #000;
 }
 
-/* Porcentagens verdes nos dados claros */
 .dice-item:nth-child(n + 4) .dice-percent{
     color: #7fffc5;
 }
 
-/* Porcentagens vermelhas nos dados escuros */
 .dice-item:nth-child(n + 4) .dice-percent {
     color: #ff7180;
 }
 
-/* Brilho final depois da análise */
 .dice-area.scanned .dice-item {
     animation: diceFinalReveal 0.65s ease both;
 }
@@ -4031,7 +3495,6 @@ input:focus-visible {
     }
 }
 
-/* Ajuste para celular */
 @media (max-width: 600px) {
     .dice-area {
         gap: 16px 12px;
@@ -4074,9 +3537,7 @@ input:focus-visible {
     .dice-percent {
         font-size: 8px;
     }
-}/* =====================================================
-   CORES DAS PORCENTAGENS DOS DADOS
-===================================================== */
+}
 
 .dice-percent {
     color: #f4f6f5;
@@ -4102,9 +3563,7 @@ input:focus-visible {
     text-shadow:
         0 0 6px rgba(255, 49, 86, 0.75),
         0 1px 7px #000;
-}/* =====================================================
-   ANÁLISE DE IA DOS DUPLOS
-===================================================== */
+}
 
 .doubles-ai-summary {
     position: relative;
@@ -4246,41 +3705,13 @@ input:focus-visible {
     .doubles-ai-subtitle {
         font-size: 9px;
     }
-}.novidade-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 8px;
-    border: 1px solid rgba(19, 201, 133, 0.4);
-    border-radius: 6px;
-    background: rgba(19, 201, 133, 0.12);
-    color: #13c985;
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    white-space: nowrap;
 }
-
-
-/* ==========================================================================
-   ANÁLISE CERTEIRA — GO PLAY
-   1) Variáveis       2) Widget e botão     3) Painel
-   4) Lista de IAs    5) Estados das IAs    6) Botão, progresso e texto
-   7) Resultado       8) Animações          9) Responsivo e movimento reduzido
-   ========================================================================== */
-
-/* --------------------------------------------------------------------------
-   1) Variáveis
-/* =========================================================
-   ANÁLISE CERTEIRA · CSS COMPLETO
-   ========================================================= */
 
 @property --cz-angle {
     syntax: "<angle>";
     inherits: false;
     initial-value: 0deg;
 }
-
-/* ---------- BASE ---------- */
 
 .certeira-widget {
     --cz-text: #eaf0f8;
@@ -4301,15 +3732,11 @@ input:focus-visible {
     -webkit-font-smoothing: antialiased;
 }
 
-
-
 .certeira-widget *,
 .certeira-widget *::before,
 .certeira-widget *::after {
     box-sizing: border-box;
 }
-
-/* ---------- FEIXE DE LUZ (anel + glow) REUTILIZÁVEL ---------- */
 
 .certeira-widget .certeira-float-button::before,
 .certeira-widget .certeira-panel::before,
@@ -4368,8 +3795,6 @@ input:focus-visible {
     animation: czSpin var(--cz-speed, 4s) linear infinite;
 }
 
-/* ---------- BOTÃO FLUTUANTE ---------- */
-
 .certeira-widget .certeira-float-button {
     --cz-r: 999px;
     --cz-ring: 1.5px;
@@ -4407,8 +3832,6 @@ input:focus-visible {
         0 10px 28px rgba(0, 0, 0, 0.5);
     transition: transform 0.2s ease, box-shadow 0.25s ease;
 }
-
-
 
 .certeira-widget .certeira-float-button::marker { content: ""; }
 .certeira-widget .certeira-float-button::-webkit-details-marker { display: none; }
@@ -4461,8 +3884,6 @@ input:focus-visible {
     animation: czIconSpin 3.2s linear infinite;
 }
 
-/* ---------- PAINEL ---------- */
-
 .certeira-widget .certeira-panel {
     --cz-ring: 1.5px;
     --cz-c1: rgba(25, 245, 161, 0.55);
@@ -4492,7 +3913,7 @@ input:focus-visible {
     transform-origin: center;
     animation: czPanelIn 0.38s cubic-bezier(0.2, 0.85, 0.25, 1) both;
 }
-/* Painel aberto: o botão some e o fundo escurece */
+
 .certeira-widget[open] > .certeira-float-button {
     display: none;
 }
@@ -4513,7 +3934,6 @@ input:focus-visible {
     to   { opacity: 1; }
 }
 
-/* Botão X */
 .certeira-widget .certeira-status {
     margin-left: auto;
 }
@@ -4545,55 +3965,6 @@ input:focus-visible {
 .certeira-widget .certeira-close:active {
     transform: scale(0.9);
 }
-/* ---------- CABEÇALHO ---------- */
-
-.certeira-widget .certeira-header {
-    position: relative;
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 18px 14px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0));
-    border-bottom: 1px solid var(--cz-line);
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-.certeira-widget .certeira-header::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--cz-green), var(--cz-orange), transparent);
-    background-size: 200% 100%;
-    opacity: 0.85;
-    animation: czScan 4s linear infinite;
-}
-
-.certeira-widget .certeira-header strong {
-    display: block;
-    font-size: 17px;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    background: linear-gradient(90deg, #fff, #bff8e2 55%, #ffd2a6);
-    -webkit-background-clip: text;
-            background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.certeira-widget .certeira-header > div > span {
-    display: block;
-    margin-top: 5px;
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--cz-muted);
-}
 
 .certeira-widget .certeira-status {
     position: relative;
@@ -4620,8 +3991,6 @@ input:focus-visible {
     background: var(--cz-green);
     animation: czPulse 1.8s ease-out infinite;
 }
-
-/* ---------- CONTEÚDO ---------- */
 
 .certeira-widget .certeira-content {
     flex: 1 1 auto;
@@ -4655,8 +4024,6 @@ input:focus-visible {
     margin: 16px 0;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
 }
-
-/* ---------- CAIXAS DAS IAs ---------- */
 
 .certeira-widget .certeira-ai-list {
     display: grid;
@@ -4728,77 +4095,9 @@ input:focus-visible {
     transition: filter 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease;
 }
 
-.certeira-widget .certeira-ai-logos {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 30px;
-}
-
-.certeira-widget .certeira-ai-option .certeira-ai-logos img {
-    width: 24px;
-    height: 24px;
-    padding: 3px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
-    filter: none;
-    opacity: 1;
-}
-
-.certeira-widget .certeira-ai-info {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-    margin-top: auto;
-}
-
-.certeira-widget .certeira-ai-info strong {
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: var(--cz-text);
-}
-
-.certeira-widget .certeira-ai-info small {
-    font-size: 10.5px;
-    letter-spacing: 0.02em;
-    color: var(--cz-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.certeira-widget .certeira-ai-all-option .certeira-ai-info small {
-    line-height: 1.35;
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-}
-
-/* bolinha de seleção */
-.certeira-widget .certeira-ai-info::after {
-    content: "";
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.18);
-    transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
-}
-
 .certeira-widget .certeira-ai-option input:checked ~ img {
     filter: none;
     opacity: 1;
-}
-
-.certeira-widget .certeira-ai-option input:checked ~ .certeira-ai-info::after {
-    border-color: var(--ai-main);
-    background: radial-gradient(circle, var(--ai-main) 0 38%, transparent 42%);
-    box-shadow: 0 0 10px var(--ai-main);
 }
 
 .certeira-widget .certeira-ai-option:has(input:checked) {
@@ -4813,7 +4112,6 @@ input:focus-visible {
     }
 }
 
-/* legenda da etapa (criada pelo JS) */
 .certeira-widget .certeira-ai-stage {
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -4825,7 +4123,6 @@ input:focus-visible {
     animation: czFade 0.4s ease both;
 }
 
-/* caixa ATIVA durante a análise */
 .certeira-widget .certeira-ai-option.certeira-ai-active {
     border-color: transparent;
     background: var(--ai-bg);
@@ -4838,7 +4135,7 @@ input:focus-visible {
     opacity: 1;
     box-shadow: 0 0 18px rgba(255, 255, 255, 0.16);
 }
-/* IA já analisada: continua acesa e "em pé" até o fim do tempo */
+
 .certeira-widget .certeira-ai-option.certeira-ai-done {
     border-color: var(--ai-main);
     background: linear-gradient(160deg, var(--ai-bg), rgba(255, 255, 255, 0.02));
@@ -4854,68 +4151,12 @@ input:focus-visible {
     box-shadow: 0 0 16px rgba(255, 255, 255, 0.14);
 }
 
-.certeira-widget .certeira-ai-option.certeira-ai-done .certeira-ai-info small {
-    display: none;
-}
-
-/* bolinha marcada na que está sendo analisada e nas já analisadas */
-.certeira-widget .certeira-ai-option.certeira-ai-active .certeira-ai-info::after,
-.certeira-widget .certeira-ai-option.certeira-ai-done .certeira-ai-info::after {
-    border-color: var(--ai-main);
-    background: radial-gradient(circle, var(--ai-main) 0 38%, transparent 42%);
-    box-shadow: 0 0 10px var(--ai-main);
-}
-
-.certeira-widget .certeira-ai-option.certeira-ai-active .certeira-ai-info small {
-    display: none;
-}
-
 .certeira-widget.is-running .certeira-ai-option {
     pointer-events: none;
 }
 
 .certeira-widget.is-running .certeira-ai-option:not(.certeira-ai-active):not(.certeira-ai-done) {
     opacity: 0.45;
-}
-
-
-/* ---------- BOTÃO GERAR ANÁLISE ---------- */
-
-.certeira-widget .certeira-generate {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: block;
-    width: 100%;
-    min-height: 54px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 16px;
-    font: 800 13.5px/1 var(--cz-font);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #04130c;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    background: linear-gradient(120deg, #19f5a1 0%, #5df0b8 35%, #ffb066 75%, #ff9a3c 100%);
-    box-shadow:
-        0 10px 26px rgba(25, 245, 161, 0.28),
-        0 4px 14px rgba(255, 154, 60, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.55);
-    transition: transform 0.2s ease, box-shadow 0.25s ease;
-}
-
-.certeira-widget .certeira-generate::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: -60%;
-    width: 40%;
-    height: 100%;
-    pointer-events: none;
-    background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.6), transparent);
-    transform: skewX(-20deg);
-    animation: czShine 3.6s ease-in-out infinite;
 }
 
 @media (hover: hover) {
@@ -4926,56 +4167,6 @@ input:focus-visible {
             0 6px 18px rgba(255, 154, 60, 0.26),
             inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
-}
-
-.certeira-widget .certeira-generate:not(:disabled):active {
-    transform: scale(0.98);
-}
-
-/* bloqueado / finalizado */
-.certeira-widget .certeira-generate:disabled {
-    cursor: not-allowed;
-    color: #7d8899;
-    background: linear-gradient(145deg, #1a212d, #12171f);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-}
-
-.certeira-widget .certeira-generate:disabled::before {
-    display: none;
-}
-
-/* analisando */
-.certeira-widget.is-running .certeira-generate:disabled {
-    color: #c8fbe6;
-    background: linear-gradient(110deg,
-        rgba(25, 245, 161, 0.18),
-        rgba(255, 154, 60, 0.24),
-        rgba(25, 245, 161, 0.18));
-    background-size: 220% 100%;
-    box-shadow:
-        inset 0 0 0 1px rgba(25, 245, 161, 0.35),
-        0 0 26px rgba(25, 245, 161, 0.14);
-    animation: czFlow 1.8s linear infinite;
-}
-
-/* ---------- STATUS E PROGRESSO ---------- */
-
-.certeira-widget .certeira-result {
-    margin-top: 12px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    border: 1px solid var(--cz-line);
-    background: rgba(255, 255, 255, 0.035);
-    font-size: 12.5px;
-    line-height: 1.4;
-    text-align: center;
-    color: var(--cz-muted);
-    transition: color 0.3s ease, border-color 0.3s ease;
-}
-
-.certeira-widget.is-running .certeira-result {
-    color: #bff8e2;
-    border-color: rgba(25, 245, 161, 0.28);
 }
 
 .certeira-widget .certeira-progress {
@@ -5006,90 +4197,6 @@ input:focus-visible {
     animation: czShimmer 1.4s linear infinite;
 }
 
-/* ---------- RESULTADO ---------- */
-
-.certeira-widget .certeira-demo-result {
-    margin-top: 14px;
-    padding: 14px;
-    border-radius: 20px;
-    border: 1px solid var(--cz-line);
-    background: rgba(255, 255, 255, 0.03);
-}
-
-.certeira-widget .certeira-demo-result.certeira-result-show {
-    animation: czPop 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
-}
-
-.certeira-widget .certeira-signal-label {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 12px;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--cz-muted);
-}
-
-.certeira-widget .certeira-signal-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--cz-green);
-    animation: czPulse 1.8s ease-out infinite;
-}
-
-.certeira-widget .certeira-result-card {
-    --cz-r: 18px;
-    --cz-ring: 2px;
-    --cz-speed: 3.2s;
-    --cz-gr: 10px;
-    --cz-glow: 0.6;
-
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
-    border-radius: 18px;
-    background:
-        linear-gradient(135deg, rgba(var(--rc-rgb), 0.22), rgba(var(--rc-rgb), 0.06) 60%),
-        #0a0e15;
-}
-
-.certeira-widget .certeira-result-card[hidden] {
-    display: none !important;
-}
-
-.certeira-widget .certeira-result-card.player {
-    --rc: #4d94ff; --rc-soft: #a9cdff; --rc-dark: #1e57c9; --rc-rgb: 77, 148, 255;
-    --cz-c1: #4d94ff; --cz-c2: #a9cdff;
-}
-
-.certeira-widget .certeira-result-card.banker {
-    --rc: #ff5262; --rc-soft: #ffb0b8; --rc-dark: #c21f33; --rc-rgb: 255, 82, 98;
-    --cz-c1: #ff5262; --cz-c2: #ffb0b8;
-}
-
-.certeira-widget .certeira-result-icon {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-    font-size: 24px;
-    font-weight: 800;
-    color: #fff;
-    background: linear-gradient(145deg, var(--rc-soft), var(--rc) 45%, var(--rc-dark));
-    box-shadow:
-        0 8px 22px rgba(var(--rc-rgb), 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
 .certeira-widget .certeira-result-copy {
     display: flex;
     flex-direction: column;
@@ -5114,69 +4221,6 @@ input:focus-visible {
     text-shadow: 0 0 18px rgba(var(--rc-rgb), 0.6);
 }
 
-.certeira-widget .certeira-result-arrow {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    font-size: 16px;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    animation: czArrow 1.8s ease-in-out infinite;
-}
-
-.certeira-widget .certeira-result-entry {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    margin-top: 14px;
-    padding: 11px 12px;
-    border-radius: 12px;
-    font-size: 12.5px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    color: #8ff5d2;
-    background: rgba(25, 245, 161, 0.08);
-    border: 1px solid rgba(25, 245, 161, 0.25);
-}
-
-.certeira-widget .certeira-entry-check {
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    font-size: 12px;
-    font-weight: 800;
-    color: #04130c;
-    background: var(--cz-green);
-    box-shadow: 0 0 12px rgba(25, 245, 161, 0.55);
-}
-
-/* o JS cria um texto duplicado: escondido porque o HTML já tem o seu */
-.certeira-widget .certeira-demo-result .certeira-entry {
-    display: none;
-}
-
-/* ---------- RODAPÉ ---------- */
-
-.certeira-widget .certeira-footer {
-    flex: 0 0 auto;
-    padding: 12px 16px;
-    text-align: center;
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    color: #667286;
-    background: rgba(0, 0, 0, 0.28);
-    border-top: 1px solid var(--cz-line);
-}
-
-/* ---------- ALARME: LETRAS VERMELHAS ---------- */
-
 .certeira-widget.certeira-alert .certeira-float-button,
 .certeira-widget.certeira-alert .certeira-float-button *,
 .certeira-widget.certeira-alert .certeira-header > div > span,
@@ -5189,13 +4233,6 @@ input:focus-visible {
     text-shadow: 0 0 8px rgba(255, 42, 42, 0.55);
     transition: color 0.2s ease, text-shadow 0.2s ease;
 }
-
-.certeira-widget.certeira-alert .certeira-header strong {
-    -webkit-text-fill-color: #ff2a2a !important;
-    text-shadow: 0 0 8px rgba(255, 42, 42, 0.55);
-}
-
-/* ---------- ANIMAÇÕES ---------- */
 
 @keyframes czSpin       { to { --cz-angle: 360deg; } }
 @keyframes czIconSpin   { to { transform: rotate(360deg); } }
@@ -5244,8 +4281,6 @@ input:focus-visible {
     50%      { transform: translate(2px, -2px); }
 }
 
-/* ---------- CELULAR ---------- */
-
 @media (max-width: 420px) {
    
 
@@ -5277,18 +4312,8 @@ input:focus-visible {
     .certeira-widget .certeira-die i { width: 6px; height: 6px; }
 }
 
-/* ---------- DADOS (2 dados) ---------- */
-
-.certeira-widget .certeira-dice {
-    --die: 40px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 4px 4px 6px;
-}
-
 .certeira-widget .certeira-die {
-    /* pontinhos brancos: um por posição da face */
+    
     --pr: calc(var(--die) * 0.105);
     --tl: radial-gradient(circle var(--pr) at 27% 27%, #fff 80%, transparent 100%);
     --tr: radial-gradient(circle var(--pr) at 73% 27%, #fff 80%, transparent 100%);
@@ -5318,18 +4343,16 @@ input:focus-visible {
         0 0 18px rgba(var(--rc-rgb), 0.4);
 }
 
-/* leve inclinação, cada dado para um lado */
 .certeira-widget .certeira-die:nth-child(1) { rotate: -9deg; translate: 0 2px; }
 .certeira-widget .certeira-die:nth-child(2) { rotate: 8deg;  translate: 0 -2px; }
 
-/* camada dos pontinhos (brilho suave e lento) */
 .certeira-widget .certeira-die::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
     background-repeat: no-repeat;
-    background-image: var(--tl), var(--mc), var(--br);   /* sem data-v: face 3 */
+    background-image: var(--tl), var(--mc), var(--br);   
     animation: czPipGlow 2.8s ease-in-out infinite;
 }
 
@@ -5340,12 +4363,10 @@ input:focus-visible {
 .certeira-widget .certeira-die[data-v="5"]::after { background-image: var(--tl), var(--tr), var(--mc), var(--bl), var(--br); }
 .certeira-widget .certeira-die[data-v="6"]::after { background-image: var(--tl), var(--tr), var(--ml), var(--mr), var(--bl), var(--br); }
 
-/* os <i> que o JS cria não são mais usados */
 .certeira-widget .certeira-die i {
     display: none;
 }
 
-/* dado girando */
 .certeira-widget .certeira-die.is-rolling {
     animation: czDieRoll 0.38s linear infinite;
 }
@@ -5365,7 +4386,7 @@ input:focus-visible {
         right: 14px;
         bottom: calc(78px + env(safe-area-inset-bottom, 0px));
     }
-}/* Navegador integrado: exibe só a página do iframe */
+}
 .browser-panel {
     width: 100%;
     max-width: none;
@@ -5422,12 +4443,11 @@ input:focus-visible {
         min-height: 420px;
     }
 }
-/* Mantém a área da página sem moldura */
+
 .iframe-stage {
     position: relative;
 }
 
-/* Alça vertical sobre a lateral direita do iframe */
 .iframe-drag-handle {
     position: absolute;
     top: 50%;
@@ -5480,9 +4500,6 @@ input:focus-visible {
         font-size: 9px;
     }
 }
-.iframe-drag-handle .drag-label {
-    display: none !important;
-}
 .iframe-stage {
     height: min(88vh, 1000px);
     min-height: 640px;
@@ -5495,12 +4512,6 @@ input:focus-visible {
         min-height: 500px;
     }
 }
-
-/* =====================================================
-   BARRA "DESLIZE POR AQUI" — LATERAL DIREITA DO IFRAME
-   O iframe e a barra ficam lado a lado (sem sobreposição).
-   A barra acompanha a altura do iframe e fica sempre visível.
-===================================================== */
 
 .iframe-stage {
     display: flex !important;
@@ -5565,31 +4576,6 @@ input:focus-visible {
     white-space: nowrap;
 }
 
-.iframe-drag-handle .drag-arrows {
-    flex: 0 0 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.iframe-drag-handle .drag-arrows i {
-    display: block;
-    width: 8px;
-    height: 8px;
-    margin-bottom: -2px;
-    border-top: 2px solid currentColor;
-    border-left: 2px solid currentColor;
-    opacity: .9;
-}
-
-.iframe-drag-handle .drag-arrows-up i {
-    transform: rotate(45deg);
-}
-
-.iframe-drag-handle .drag-arrows-down i {
-    transform: rotate(225deg);
-}
-
 .iframe-stage .iframe-drag-handle:active,
 .iframe-stage .iframe-drag-handle.dragging {
     background: rgba(3, 9, 6, 1);
@@ -5619,12 +4605,6 @@ input:focus-visible {
         height: 7px;
     }
 }
-
-
-/* =====================================================
-   BARRA "DESLIZE POR AQUI" — ESTILO DA REFERÊNCIA
-   Faixa fina, sem caixa, texto branco na vertical (de baixo para cima)
-===================================================== */
 
 .iframe-stage {
     gap: 2px;
@@ -5679,7 +4659,6 @@ input:focus-visible {
         letter-spacing: 1.5px;
     }
 }
-/* AUMENTA DE LEVE A ALTURA DO IFRAME */
 
 .iframe-stage {
     height: min(96vh, 1100px);
@@ -5691,7 +4670,7 @@ input:focus-visible {
         height: 98svh;
         min-height: 540px;
     }
-}/* BARRA "DESLIZE POR AQUI": SÓ NO TELEFONE */
+}
 
 .iframe-stage .iframe-drag-handle {
     display: none !important;
@@ -5701,7 +4680,7 @@ input:focus-visible {
     .iframe-stage .iframe-drag-handle {
         display: flex !important;
     }
-}/* BARRA "DESLIZE POR AQUI": TELEFONE (versão reforçada) */
+}
 
 .iframe-stage .iframe-drag-handle {
     display: none !important;
@@ -5714,7 +4693,6 @@ input:focus-visible {
     }
 }
 
-/* Layout final do navegador: plataforma no topo e iframe ocupando o restante. */
 html,
 body {
     max-width: 100%;
@@ -5796,7 +4774,6 @@ body {
     overscroll-behavior: contain;
 }
 
-/* O conteúdo é externo: o navegador deve controlar a rolagem nativa dele. */
 .iframe-stage .iframe-container {
     touch-action: auto !important;
     -webkit-overflow-scrolling: touch;
@@ -5825,7 +4802,6 @@ body {
     }
 }
 
-/* O texto passa a ser escrito pelo CSS, sem depender do HTML */
 .iframe-stage .iframe-drag-handle .drag-text,
 .iframe-stage .iframe-drag-handle .drag-arrows {
     display: none !important;
@@ -5851,9 +4827,6 @@ body {
     }
 }
 
-/* =====================================================
-   MEGA SIC BAC — SCANNER DE CORES (escopo local)
-===================================================== */
 .color-panel .color-results {
     gap: clamp(8px, 2vw, 18px);
     margin-bottom: 18px;
@@ -5910,8 +4883,6 @@ body {
     box-shadow: 0 0 16px #ff315070;
 }
 .color-panel .color-card.tie.highest-percent::after { display: none; content: none; }
-
-.color-panel .ca-multiplier-heading > span { color: #ffd54a; }
 .color-panel .ca-ai-card {
     border-color: #2b2450; background: linear-gradient(145deg, #0c0b17, #090a0d);
     box-shadow: 0 0 22px #7c5cff14;
@@ -5931,14 +4902,6 @@ body {
     .color-panel .color-card.tie { width: min(100%, 105px); }
     .color-panel .color-card span { font-size: 8px; }
 }
-
-/* =====================================================
-   SCANNER DE CORES — IDÊNTICO AO VÍDEO (megasicscanner)
-   Fases: VERIFICANDO (botão) → grade + feixe + caixa central
-   → resultado com revelação em blur
-===================================================== */
-
-.color-stage { position: relative; margin-bottom: 10px; }
 
 .color-scanner[hidden] { display: none !important; }
 
@@ -5968,7 +4931,6 @@ body {
             mask-image: radial-gradient(ellipse at 50% 50%, #000 28%, transparent 78%);
 }
 
-/* Feixe bidirecional: desce pelos cartões e retorna suavemente ao topo */
 .cs-beam {
     position: absolute;
     left: 0;
@@ -5985,7 +4947,6 @@ body {
     animation: csBeam 1.9s cubic-bezier(.45, .05, .55, .95) .06s 1 both;
 }
 
-/* Caixa central */
 .cs-box {
     position: relative;
     z-index: 2;
@@ -6030,7 +4991,6 @@ body {
     animation: csText 1.2s ease-in-out infinite;
 }
 
-/* Botão cinza enquanto analisa */
 .color-panel.is-scanning #colorButton,
 .color-panel.is-scanning #colorButton:disabled {
     opacity: 1;
@@ -6043,12 +5003,9 @@ body {
     letter-spacing: 2px;
 }
 
-/* Cartões ficam apagados por trás do scanner */
 .color-panel .color-results { transition: opacity .3s ease, filter .3s ease; }
 .color-panel.scan-active .color-results { opacity: .22; filter: blur(1.5px); }
-.color-panel.scan-active .ca-multiplier { opacity: .68; }
 
-/* Revelação do resultado */
 .color-results.cs-reveal { animation: csReveal .55s ease-out both; }
 
 @keyframes csIn { from { opacity: 0; } to { opacity: 1; } }
@@ -6096,9 +5053,6 @@ body {
     .cs-beam, .cs-logo, .cs-rays, .cs-status { animation-duration: .01ms; }
 }
 
-/* =====================================================
-   AJUSTES: EMPATE REDONDO + LÍQUIDO MAIS RÁPIDO
-===================================================== */
 .color-panel .color-card.tie {
     border-radius: 50%;
     overflow: hidden;
@@ -6111,10 +5065,6 @@ body {
 .color-panel .ca-card-fill {
     transition: height .55s cubic-bezier(.22, 1, .36, 1);
 }
-
-/* =====================================================
-   SCANNER DOS DUPLOS — IGUAL AO DAS CORES, EM AMARELO ALARANJADO
-===================================================== */
 
 .dice-stage { position: relative; }
 .doubles-panel .dice-stage { margin-top: auto; }
@@ -6169,10 +5119,6 @@ body {
 .doubles-panel .dice-area { transition: opacity .3s ease, filter .3s ease; }
 .doubles-panel.scan-active .dice-area { opacity: .22; filter: blur(1.5px); }
 .dice-area.cs-reveal { animation: csReveal .55s ease-out both; }
-
-/* =====================================================
-   DUPLOS — VISUAL MAIS BONITO NO PC
-===================================================== */
 
 .dice-area .liquid { transition: height 1.2s cubic-bezier(.22, 1, .36, 1); }
 
@@ -6264,7 +5210,7 @@ body {
     .doubles-ai-result span { font-size: 14px; }
     .doubles-ai-footer strong { font-size: 24px; }
 }
-/* BOTÕES CINZA ENQUANTO ESTÃO BLOQUEADOS */
+
 .main-button:disabled,
 .main-button:disabled:hover {
     opacity: 1;
@@ -6275,9 +5221,7 @@ body {
     border-color: #38383e;
     background: #2a2a2f;
     box-shadow: none;
-}/* ==========================================
-   GO PLAY — SUPORTE WHATSAPP
-========================================== */
+}
 
 .whatsapp-support {
     display: flex;
@@ -6308,12 +5252,6 @@ body {
     font-size: 20px;
 }
 
-/* =====================================================
-   29. ANÁLISE CERTEIRA — ALINHADA COM O VISUAL DO SITE
-   (sobrescreve as cores e formas do widget para usar
-    a mesma paleta verde-escuro / roxo do painel)
-===================================================== */
-
 .certeira-widget {
     --cz-text: var(--text, #f1f5f2);
     --cz-muted: var(--muted, #84918a);
@@ -6323,7 +5261,6 @@ body {
     --cz-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-/* botão flutuante: mesma família do botão do painel */
 .certeira-widget .certeira-float-button {
     --cz-c1: rgba(19, 201, 133, .9);
     --cz-c2: #a995ff;
@@ -6340,7 +5277,6 @@ body {
     box-shadow: 0 0 14px rgba(19, 201, 133, .4), inset 0 1px 0 rgba(255, 255, 255, .45);
 }
 
-/* painel */
 .certeira-widget .certeira-panel {
     --cz-c1: rgba(19, 201, 133, .55);
     --cz-c2: rgba(101, 92, 255, .8);
@@ -6374,11 +5310,6 @@ body {
     font-weight: 800;
 }
 
-.certeira-widget .certeira-header > div > span {
-    font-weight: 800;
-    letter-spacing: 1.6px;
-}
-
 .certeira-widget .certeira-status {
     color: var(--green, #13c985);
     background: rgba(19, 201, 133, .10);
@@ -6394,11 +5325,6 @@ body {
     border-color: var(--panel-border, #242f29);
 }
 
-.certeira-widget .certeira-divider {
-    background: linear-gradient(90deg, transparent, var(--panel-border, #242f29), transparent);
-}
-
-/* caixas das IAs */
 .certeira-widget .certeira-ai-option {
     border-radius: var(--radius-md, 17px);
     border-color: var(--panel-border, #242f29);
@@ -6409,46 +5335,11 @@ body {
     background: var(--panel-soft, #0d1511);
 }
 
-/* botão gerar: igual ao botão roxo do painel de cores */
-.certeira-widget .certeira-generate {
-    border: 1px solid #ffffff20;
-    border-radius: 15px;
-    color: #fff;
-    letter-spacing: 2px;
-    background: linear-gradient(110deg, #4325d9, #655dff);
-    box-shadow: 0 8px 28px #5940ed40, inset 0 1px 0 rgba(255, 255, 255, .25);
-}
-
 @media (hover: hover) {
     .certeira-widget .certeira-generate:not(:disabled):hover {
         filter: brightness(1.14);
         box-shadow: 0 12px 32px #5940ed55, inset 0 1px 0 rgba(255, 255, 255, .3);
     }
-}
-
-.certeira-widget .certeira-generate:disabled {
-    color: var(--muted, #84918a);
-    background: var(--panel-soft, #0d1511);
-    box-shadow: inset 0 0 0 1px var(--panel-border, #242f29);
-}
-
-.certeira-widget.is-running .certeira-generate:disabled {
-    color: #d8fff0;
-    background: linear-gradient(110deg,
-        rgba(19, 201, 133, .18), rgba(101, 92, 255, .28), rgba(19, 201, 133, .18));
-    background-size: 220% 100%;
-    box-shadow: inset 0 0 0 1px rgba(19, 201, 133, .35), 0 0 26px rgba(19, 201, 133, .14);
-}
-
-/* status e progresso */
-.certeira-widget .certeira-result {
-    border-color: var(--panel-border, #242f29);
-    background: var(--panel, #090f0c);
-}
-
-.certeira-widget.is-running .certeira-result {
-    color: #b6f5dc;
-    border-color: rgba(19, 201, 133, .3);
 }
 
 .certeira-widget .certeira-progress {
@@ -6460,61 +5351,11 @@ body {
     box-shadow: 0 0 12px rgba(89, 64, 237, .6);
 }
 
-/* resultado: mesmas cores de JOGADOR e BANCA do painel */
-.certeira-widget .certeira-demo-result {
-    border-color: var(--panel-border, #242f29);
-    background: var(--panel, #090f0c);
-}
-
-.certeira-widget .certeira-result-card {
-    background:
-        linear-gradient(135deg, rgba(var(--rc-rgb), .22), rgba(var(--rc-rgb), .05) 60%),
-        #080809;
-}
-
-.certeira-widget .certeira-result-card.player {
-    --rc: #2f7bff; --rc-soft: #a9cdff; --rc-dark: #1553c4; --rc-rgb: 47, 123, 255;
-    --cz-c1: #2f7bff; --cz-c2: #a9cdff;
-}
-
-.certeira-widget .certeira-result-card.banker {
-    --rc: #ff2a68; --rc-soft: #ffb0c4; --rc-dark: #b5123f; --rc-rgb: 255, 42, 104;
-    --cz-c1: #ff2a68; --cz-c2: #ffb0c4;
-}
-
-.certeira-widget .certeira-result-entry {
-    color: #7ff0c5;
-    background: rgba(19, 201, 133, .08);
-    border-color: rgba(19, 201, 133, .3);
-}
-
-.certeira-widget .certeira-entry-check {
-    background: var(--green, #13c985);
-    box-shadow: 0 0 12px rgba(19, 201, 133, .55);
-}
-
-.certeira-widget .certeira-footer {
-    color: var(--muted, #84918a);
-    background: rgba(0, 0, 0, .35);
-    border-top-color: var(--panel-border, #242f29);
-    font-weight: 800;
-    letter-spacing: 1.4px;
-}
-
-/* Os dois botões flutuantes (Certeira e Gestão) ficam alinhados
-   na mesma coluna, com espaço entre eles */
 .certeira-widget { right: 24px; }
 
 @media (max-width: 520px) {
     .certeira-widget { right: 14px; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
 }
-
-
-/* =====================================================
-   30. CORREÇÃO — FACE 6 DO DADO (DUPLOS)
-   A bolinha d6 herdava "left" das regras gerais e ficava
-   em cima da d3 (lado esquerdo). Aqui ela vai pro lado direito.
-===================================================== */
 
 .dice-area .dice[data-dice="5"] .d6 {
     left: auto;
@@ -6531,10 +5372,6 @@ body {
     }
 }
 
-
-/* =====================================================
-   GO PLAY — HORÁRIOS: VISUAL DE REFERÊNCIA
-===================================================== */
 .horarios-panel { overflow: hidden; }
 .hr-tabs {
     display: flex;
@@ -6632,7 +5469,6 @@ body {
     box-shadow: 0 0 12px #ed315622;
 }
 
-/* Os quentes usam sempre a mesma caixa âmbar, como na referência. */
 .hr-card.hot {
     border: 1px solid #b97820;
     border-radius: 0;
@@ -6673,7 +5509,6 @@ body {
     box-shadow: 0 2px 8px #0004;
 }
 
-/* Brasinhas discretas sob o conteúdo: aparecem só nos cartões quentes. */
 .hr-particles {
     position: absolute;
     z-index: 1;
@@ -6728,12 +5563,6 @@ body {
     .hr-card { animation: none; }
 }
 
-
-/* =====================================================
-   GO PLAY — AJUSTE FINAL DOS CARTÕES E DAS BRASINHAS
-   Normais: quase pretos. Quentes: âmbar com fogo.
-===================================================== */
-
 .horarios-panel .hr-tab-panel .hr-list {
     display: grid;
     gap: 10px;
@@ -6774,7 +5603,6 @@ body {
     color: #d7d1c6;
 }
 
-/* Todos os cartões quentes usam exatamente a mesma paleta. */
 .horarios-panel .hr-card.hot {
     border: 1px solid #b97820;
     border-radius: 0;
@@ -6810,7 +5638,6 @@ body {
     color: #ffe09a;
 }
 
-/* As partículas ficam atrás do texto e só são inseridas nos cartões .hot. */
 .horarios-panel .hr-card .hr-particles {
     position: absolute;
     z-index: 1;
@@ -6857,7 +5684,6 @@ body {
     100% { transform: translate3d(-5px, -76px, 0) scale(.25); opacity: 0; }
 }
 
-/* Conteúdo sempre acima das partículas. */
 .horarios-panel .hr-card > :not(.hr-particles) {
     position: relative;
     z-index: 2;
@@ -6881,18 +5707,14 @@ body {
         opacity: .18;
     }
 }
-/* Caixas normais */
+
 .hr-card:not(.hot) {
     border-radius: 16px !important;
 }
 
-/* Caixas muito quentes */
 .hr-card.hot {
     border-radius: 16px !important;
 }
-/* =====================================================
-   AVISO DE ALTA DEMANDA
-===================================================== */
 
 .demand-notice {
     position: relative;
@@ -7009,11 +5831,7 @@ body {
         font-size: 12px;
     }
 }
-/* =====================================================
-   ANÁLISE DE CORES: PREENCHIMENTO LISO (SEM LINHA BRANCA)
-===================================================== */
 
-/* 1. Card: fundo sólido escuro, recorta o fill na forma do card */
 .color-panel .color-results .color-card {
     position: relative !important;
     overflow: hidden !important;
@@ -7022,7 +5840,6 @@ body {
     isolation: isolate;
 }
 
-/* 2. Mata brilhos/reflexos do próprio card e de elementos irmãos */
 .color-panel .color-results .color-card::before,
 .color-panel .color-results .color-card::after,
 .color-panel .color-results .ca-card-glow,
@@ -7036,12 +5853,10 @@ body {
     box-shadow: none !important;
 }
 
-/* 3. Bordas por tipo */
 .color-panel .color-results .color-card.player { border: 2px solid #2455a4 !important; box-shadow: none !important; }
 .color-panel .color-results .color-card.tie    { border: 2px solid #16845b !important; box-shadow: none !important; }
 .color-panel .color-results .color-card.banker { border: 2px solid #d4234f !important; box-shadow: none !important; }
 
-/* 4. Fill: liso, colado embaixo, SEM raio próprio (o card recorta) */
 .color-panel .color-results .ca-card-fill {
     position: absolute !important;
     left: 0 !important;
@@ -7071,7 +5886,6 @@ body {
     background: linear-gradient(180deg, #e81650 0%, #bd003d 100%) !important;
 }
 
-/* 5. Sem pseudo-elementos no fill */
 .color-panel .color-results .ca-card-fill::before,
 .color-panel .color-results .ca-card-fill::after {
     display: none !important;
@@ -7082,7 +5896,6 @@ body {
     animation: none !important;
 }
 
-/* 6. Glow externo só na Banca vencedora */
 .color-panel .color-results .color-card.player.highest-percent,
 .color-panel .color-results .color-card.tie.highest-percent {
     box-shadow: none !important;
@@ -7092,14 +5905,12 @@ body {
     box-shadow: 0 0 25px rgba(255, 42, 104, .62) !important;
 }
 
-/* 7. Texto acima do fill */
 .color-panel .color-results .ca-card-content {
     position: relative !important;
     z-index: 2 !important;
     text-align: center;
 }
 
-/* 8. Cápsula APOSTA somente na maior porcentagem */
 .color-panel .color-results .color-card.highest-percent::after {
     display: block !important;
     content: "✧ APOSTA" !important;
@@ -7127,14 +5938,13 @@ body {
     background: #e81650 !important;
 }
 
-/* ϟ giratório dos botões de análise (a velocidade é controlada no script.js) */
 .main-button .btn-bolt {
     display: inline-block;
     line-height: 1;
     transform-origin: 50% 50%;
     will-change: transform;
 }
-/* Pontos verdes apenas nos botões durante a análise */
+
 .main-button .btn-label {
     font-size: inherit;
 }
@@ -7204,10 +6014,6 @@ body {
     color: #13C985;
     text-shadow: none;
 }
-
-/* =================================
-   NOTIFICAÇÕES GO PLAY
-================================= */
 
 .notification-area {
     width: 100%;
@@ -7282,39 +6088,15 @@ body {
     }
 }
 
-
-/* Opção de execução conjunta e seleção única de IA */
 .certeira-widget .certeira-ai-all-option {
     grid-column: 1 / -1;
     min-height: 76px;
     flex-direction: row;
     align-items: center;
 }
-.certeira-widget .certeira-all-icon {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
-    border-radius: 11px;
-    color: #c4b5fd;
-    background: rgba(101, 92, 255, .18);
-    font-size: 24px;
-}
 .certeira-widget .certeira-ai-option:has(input:checked) {
     border-color: var(--ai-main, #a78bfa);
     box-shadow: 0 0 0 1px var(--ai-main, #a78bfa), 0 0 22px rgba(101, 92, 255, .16);
-}
-
-
-/* Apresentação dos detalhes da análise: blocos separados e empilhados */
-.ca-ai-details {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    width: min(100%, 360px);
-    margin: 24px auto 0;
-    text-align: center;
 }
 .ca-ai-details .ca-ai-detail {
     display: flex;
@@ -7383,13 +6165,10 @@ body {
     .ca-ai-details .ca-protection { min-height: 38px; font-size: 19px; }
 }
 
-
 .notification-area[hidden] {
     display: none !important;
 }
 
-
-/* Movimento refinado e coordenado da Análise Certeira */
 .certeira-widget .certeira-ai-option {
     transition:
         transform .58s cubic-bezier(.22, 1, .36, 1),
@@ -7446,10 +6225,6 @@ body {
     animation: czShimmer 2.5s ease-in-out infinite;
 }
 
-.certeira-widget.is-running .certeira-generate:disabled {
-    animation: czGenerateFlow 3.8s ease-in-out infinite;
-}
-
 .certeira-widget.is-running .certeira-float-button {
     --cz-speed: 6.5s;
 }
@@ -7460,21 +6235,6 @@ body {
 
 .certeira-widget .certeira-demo-result.certeira-result-show {
     animation: czResultReveal .68s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-.certeira-widget .certeira-result-card {
-    --cz-ring: 1.5px;
-    --cz-speed: 6.5s;
-    --cz-gr: 8px;
-}
-
-.certeira-widget .certeira-result-arrow {
-    animation: czResultArrow 3s ease-in-out infinite;
-}
-
-.certeira-widget .certeira-signal-dot,
-.certeira-widget .certeira-entry-check {
-    animation: czStatusBreathe 2.8s ease-in-out infinite;
 }
 
 @keyframes czAiActiveGlow {
@@ -7552,8 +6312,6 @@ body {
     }
 }
 
-
-/* Minutos Quentes: status exclusivo do horário em andamento e frequência histórica. */
 .horarios-panel .hr-tag {
     border-radius: 999px;
 }
@@ -7589,10 +6347,6 @@ body {
     }
 }
 
-/* =====================================================
-   MINUTOS QUENTES — IDENTIDADE VISUAL PREMIUM
-   Escopo restrito ao módulo; não altera o tema global do GoPlay.
-===================================================== */
 .horarios-panel {
     color: #d6b88d;
     background: #0d0d0d;
@@ -7894,16 +6648,8 @@ body {
     }
 }
 
-/* Mega Sic: números instantâneos e preenchimento suave, conforme a referência. */
 .color-panel .ca-card-fill {
     transition: height 1.15s cubic-bezier(.18, .82, .24, 1);
-}
-
-.color-panel .ca-multiplier-fill {
-    transition:
-        width .75s cubic-bezier(.22, 1, .36, 1),
-        background .35s ease,
-        box-shadow .35s ease;
 }
 
 .color-panel.resetting-results .ca-card-fill,
@@ -7923,8 +6669,6 @@ body {
     }
 }
 
-
-/* Integração isolada da Análise Multimodelo no painel autenticado. */
 .certeira-widget .certeira-panel {
     width: min(480px, calc(100vw - 24px));
     height: min(820px, calc(100dvh - 28px));
@@ -7960,11 +6704,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .certeira-widget .certeira-panel { animation: none; }
 }
-
-
-/* =====================================================
-   22. GESTÃO QIA — PROTEÇÃO, SINCRONIZAÇÃO E CICLOS
-===================================================== */
 
 .qia-cloud-section,
 .qia-cycle-history-section {
@@ -8163,8 +6902,6 @@ body {
     }
 }
 
-
-/* Análise Certeira integrada ao fluxo da página, abaixo dos duplos. */
 .certeira-widget.certeira-inline {
     position: relative;
     inset: auto;

@@ -21,7 +21,7 @@
 
   IAS.forEach(ia => {
     ia.img = new Image();
-    ia.img.src = `../img/${ia.name}.png`;
+    ia.img.src = `../img/${ia.name}.webp`;
   });
 
   // Mesma duração do MP3 (5,9 s).

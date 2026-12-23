@@ -1,4 +1,3 @@
-/* Estilos exclusivos do Football Blitz. */
 .game-selector__option { cursor: pointer; }
 .game-selector__option:focus-visible { outline: 2px solid #79e8a9; outline-offset: 2px; }
 .game-selector__option:disabled { cursor: wait; opacity: .58; filter: saturate(.72); }
@@ -42,7 +41,6 @@ html[data-game-mode="football"] .color-panel .color-card.tie.highest-percent { b
 html[data-game-mode="football"] .color-panel .color-card.banker.highest-percent { border-color: #70b5ff; box-shadow: 0 0 19px rgba(75, 155, 255, .45), 0 0 36px rgba(75, 155, 255, .2); }
 html[data-game-mode="football"] .color-panel .color-card.tie .ca-card-fill::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 14px; background: linear-gradient(to bottom, rgba(255,255,255,.28), transparent); pointer-events: none; }
 
-/* O rótulo APOSTA usa a cor do cartão apontado. */
 html[data-game-mode="football"] .color-panel .color-card.player.highest-percent::after {
     color: #241803; background: #ffd16e; border-color: #ffe2a1;
     box-shadow: 0 0 16px rgba(255, 193, 70, .42);
@@ -52,14 +50,8 @@ html[data-game-mode="football"] .color-panel .color-card.banker.highest-percent:
     box-shadow: 0 0 16px rgba(75, 155, 255, .42);
 }
 
-/* Correção da descida do líquido e do limite do scanner: ele cobre apenas os cartões. */
 html[data-game-mode="football"] .color-panel .ca-card-fill {
     transition: height .7s cubic-bezier(.22, 1, .36, 1) !important;
-}
-html[data-game-mode="football"] .color-panel .color-stage {
-    position: relative;
-    isolation: isolate;
-    margin-bottom: 14px;
 }
 html[data-game-mode="football"] .color-panel .color-scanner {
     inset: 0;
@@ -80,19 +72,7 @@ html[data-game-mode="football"] #colorWinner.player span { color: #ffd16e !impor
 html[data-game-mode="football"] #colorWinner.banker,
 html[data-game-mode="football"] #colorWinner.banker span { color: #70b5ff !important; text-shadow: 0 0 18px rgba(75, 155, 255, .25); }
 html[data-game-mode="football"] .certeira-status { color: #ffd28d; }
-html[data-game-mode="football"] .certeira-dice { display: none; }
-html[data-game-mode="football"] .certeira-result-card.player {
-    --rc: #e8a42e; --rc-soft: #ffe3a1; --rc-dark: #b87912; --rc-rgb: 232, 164, 46;
-    --cz-c1: #e8a42e; --cz-c2: #ffe3a1;
-    border-color: rgba(255, 184, 46, .5);
-}
-html[data-game-mode="football"] .certeira-result-card.banker {
-    --rc: #2c79e4; --rc-soft: #9ccaff; --rc-dark: #1350af; --rc-rgb: 44, 121, 228;
-    --cz-c1: #2c79e4; --cz-c2: #9ccaff;
-    border-color: rgba(54, 133, 255, .5);
-}
 
-/* Transição mantém o iframe atual montado, sem trocar sua URL. */
 .fb-mode-transition { position: fixed; z-index: 99999; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(2, 7, 4, .88); opacity: 0; pointer-events: none; transition: opacity .28s ease; backdrop-filter: blur(12px); }
 .fb-mode-transition.is-active { opacity: 1; pointer-events: auto; }
 .fb-mode-transition__card { width: min(470px, 100%); padding: 27px; border: 1px solid rgba(81, 208, 135, .24); border-radius: 20px; background: linear-gradient(145deg, #111f16, #0a120d); box-shadow: 0 24px 70px rgba(0,0,0,.45), 0 0 36px rgba(37, 188, 100, .09); transform: translateY(10px) scale(.985); transition: transform .42s cubic-bezier(.2,.75,.25,1); }

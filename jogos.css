@@ -52,19 +52,11 @@ h1, h2, p { margin-top: 0; }
 .cover-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform .5s cubic-bezier(.2,.7,.2,1), filter .3s; }
 .game-card--available:hover .cover-image { transform: scale(1.035); }
 .availability { position: absolute; z-index: 1; top: 15px; left: 15px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid rgba(66,229,140,.26); border-radius: 999px; background: rgba(5,17,10,.84); color: #aff7cb; font-size: 10px; font-weight: 800; letter-spacing: .09em; backdrop-filter: blur(10px); }
-.availability--soon { border-color: rgba(255,255,255,.16); background: rgba(13,17,15,.86); color: #e0e4e1; }
-.availability--test { border-color: rgba(255,178,77,.42); background: rgba(35,24,10,.9); color: #ffd28d; }
-.game-card--soon .cover-image { filter: saturate(.78) brightness(.75); }
-.game-card--test { border-color: rgba(255,178,77,.36); }
-.game-card--test:hover, .game-card--test:focus-visible { border-color: rgba(255,178,77,.78); box-shadow: 0 22px 55px rgba(0,0,0,.3), 0 0 26px rgba(255,178,77,.12); }
-.cover-lock { position: absolute; z-index: 1; right: 16px; bottom: 14px; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; background: rgba(9,16,12,.72); color: #eef2ef; backdrop-filter: blur(8px); }
-.cover-lock svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .card-content { display: flex; flex: 1; flex-direction: column; padding: 20px 22px 22px; }
 .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .card-kicker { margin: 0 0 6px; color: #90a79a; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
 .card-heading h2 { margin: 0; font: 700 clamp(19px, 2.6vw, 24px)/1.2 'Space Grotesk', sans-serif; letter-spacing: -.025em; }
 .arrow-icon, .soon-icon { display: grid; width: 37px; height: 37px; flex: 0 0 auto; place-items: center; border: 1px solid var(--line); border-radius: 11px; color: var(--green); font-size: 19px; }
-.soon-icon { color: #aeb8b1; font-size: 16px; }
 .card-description { min-height: 42px; margin: 13px 0 19px; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .card-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); color: var(--green-bright); font-size: 13px; font-weight: 700; }
 .card-cta span { font-size: 18px; transition: transform .2s; }

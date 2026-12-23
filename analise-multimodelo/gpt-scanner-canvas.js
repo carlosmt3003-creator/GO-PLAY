@@ -6,7 +6,7 @@
   if (!grid || !ctx) return;
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const LOGO_SRC = "../img/gpt.png";
+  const LOGO_SRC = "../img/gpt.webp";
   const END = 7236;
   const TAU = Math.PI * 2;
 
@@ -104,7 +104,7 @@
 
   /* ---------- som ---------- */
 
-  const sound = new Audio("../audio/gpt-scanner.mp3");
+  const sound = new Audio("./audio/gpt-scanner.mp3");
   sound.preload = "auto";
   let unlocked = false;
   // celulares só liberam áudio depois de um toque

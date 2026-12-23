@@ -6,7 +6,7 @@
   if (!grid || !ctx) return;
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const LOGO_SRC = "../img/claude.png";
+  const LOGO_SRC = "../img/claude.webp";
   const SETTLED = 6400;
   const TAU = Math.PI * 2;
 

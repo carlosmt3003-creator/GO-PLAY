@@ -7,7 +7,7 @@
 
   const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const LOGO_BASE = "../img/deepseek";
-  const LOGO_EXTS = [".png", ".webp", ".svg", ".jpg", ".jpeg"];
+  const LOGO_EXTS = [".webp", ".png", ".svg", ".jpg", ".jpeg"];
   const END = 7236;
   const TAU = Math.PI * 2;
 
