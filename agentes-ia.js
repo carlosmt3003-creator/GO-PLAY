@@ -8,7 +8,8 @@
     ];
     const INTERVALO_MINIMO = 60_000;
     const INTERVALO_MAXIMO = 5 * 60_000;
-    const DURACAO_ENTRADA = 15_000;
+    const INTERVALO_ENTRADAS = 15_000;
+    const DURACAO_NOTIFICACAO = 5_000;
     const estados = new Map(AGENTES.map(agente => [agente.id, {
         ativo: false,
         naFila: false,
@@ -19,6 +20,7 @@
     let fila = [];
     let entradaAtual = null;
     let timerEntrada = null;
+    let timerNotificacao = null;
     let launcher;
     let painel;
     let aviso;
@@ -59,7 +61,7 @@
                     </article>
                 `).join("")}
             </div>
-            <p class="agents-panel__footnote">Cada entrada fica disponível por 15 segundos.</p>
+            <p class="agents-panel__footnote">O aviso fica no topo por 5 segundos; as entradas seguem em intervalos de 15 segundos.</p>
         `;
 
         aviso = document.createElement("aside");
@@ -70,9 +72,15 @@
         aviso.setAttribute("aria-live", "assertive");
         aviso.innerHTML = `
             <div class="agents-signal__body">
-                <span class="agents-signal__agent" data-signal-agent></span>
-                <span class="agents-signal__entry" data-signal-entry></span>
-                <strong class="agents-signal__percentage" data-signal-percentage></strong>
+                <p class="agents-signal__message">
+                    <strong class="agents-signal__agent" data-signal-agent></strong>
+                    <span> achou uma entrada no </span>
+                    <strong class="agents-signal__color" data-signal-color></strong>
+                    <span>, </span>
+                    <strong class="agents-signal__market" data-signal-market></strong>
+                    <span> com </span>
+                    <strong class="agents-signal__percentage" data-signal-percentage></strong>
+                </p>
             </div>
             <span class="agents-signal__progress" aria-hidden="true"></span>
         `;
@@ -100,6 +108,7 @@
     }
 
     function fecharPainel() {
+        // O X fecha somente o painel; os timers e agentes continuam ativos.
         painel.classList.remove("is-open");
         painel.setAttribute("aria-hidden", "true");
         launcher.setAttribute("aria-expanded", "false");
@@ -160,7 +169,7 @@
             : estado.naFila
             ? "Entrada na fila"
             : estado.exibindo
-            ? "Entrada exibida"
+            ? "Entrada enviada"
             : "Aguardando entrada";
     }
 
@@ -197,12 +206,19 @@
         entradaAtual = entrada;
         const estado = estados.get(entrada.agenteId);
         const agente = AGENTES.find(item => item.id === entrada.agenteId);
+        const eBanca = entrada.lado === "BANCA";
         estado.naFila = false;
         estado.exibindo = true;
         atualizarAgente(entrada.agenteId);
+
         aviso.querySelector("[data-signal-agent]").textContent = agente.nome;
-        aviso.querySelector("[data-signal-entry]").textContent = `ENTRADA NO ${entrada.lado}`;
+        const cor = aviso.querySelector("[data-signal-color]");
+        cor.textContent = eBanca ? "vermelho" : "azul";
+        cor.classList.toggle("is-banca", eBanca);
+        cor.classList.toggle("is-player", !eBanca);
+        aviso.querySelector("[data-signal-market]").textContent = eBanca ? "na banca" : "no player";
         aviso.querySelector("[data-signal-percentage]").textContent = `${entrada.porcentagem}%`;
+
         const progress = aviso.querySelector(".agents-signal__progress");
         progress.style.animation = "none";
         aviso.hidden = false;
@@ -211,10 +227,21 @@
         progress.style.animation = "";
         aviso.classList.add("is-visible");
 
+        timerNotificacao = window.setTimeout(() => {
+            aviso.classList.remove("is-visible");
+            aviso.hidden = true;
+            timerNotificacao = null;
+        }, DURACAO_NOTIFICACAO);
+
+        // Mantém o intervalo de 15s entre entradas, embora o aviso desapareça aos 5s.
         timerEntrada = window.setTimeout(() => {
             const agenteConcluido = entradaAtual?.agenteId;
             entradaAtual = null;
             timerEntrada = null;
+            if (timerNotificacao) {
+                clearTimeout(timerNotificacao);
+                timerNotificacao = null;
+            }
             aviso.classList.remove("is-visible");
             aviso.hidden = true;
             const estadoConcluido = estados.get(agenteConcluido);
@@ -224,7 +251,7 @@
                 if (estadoConcluido.ativo) programarEntrada(agenteConcluido);
             }
             exibirProximaEntrada();
-        }, DURACAO_ENTRADA);
+        }, INTERVALO_ENTRADAS);
     }
 
     if (document.readyState === "loading") {

@@ -8455,32 +8455,29 @@ body {
 .agents-signal.is-visible { transform: translate(-50%, 0); opacity: 1; }
 
 .agents-signal__body {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 4px 14px;
-    padding: 13px 16px 15px;
+    padding: 13px 16px 16px;
+}
+
+.agents-signal__message {
+    margin: 0;
+    color: #eef8ff;
+    font-size: clamp(12px, 3.5vw, 14px);
+    font-weight: 650;
+    line-height: 1.5;
 }
 
 .agents-signal__agent {
-    grid-column: 1 / -1;
-    color: #94e8fa;
-    font-size: 9px;
+    color: #9aeaff;
     font-weight: 900;
-    letter-spacing: .16em;
-    text-transform: uppercase;
 }
 
-.agents-signal__entry {
-    color: #f5fbff;
-    font-size: clamp(13px, 3.5vw, 16px);
-    font-weight: 900;
-    letter-spacing: .055em;
-}
+.agents-signal__color.is-banca { color: #ff7888; }
+.agents-signal__color.is-player { color: #79baff; }
+.agents-signal__market { color: #f2f8ff; font-weight: 850; }
 
 .agents-signal__percentage {
     color: #8ff0c8;
-    font-size: 23px;
+    font-size: 1.12em;
     font-weight: 950;
     text-shadow: 0 0 16px rgba(82, 246, 189, .32);
 }
@@ -8494,7 +8491,7 @@ body {
     transform: scaleX(1);
     transform-origin: left center;
     background: linear-gradient(90deg, #52ddf4, #73f2c4, #8576ff);
-    animation: agents-signal-countdown 15s linear both;
+    animation: agents-signal-countdown 5s linear both;
 }
 
 body.qia-open .agents-launcher,
@@ -8537,5 +8534,5 @@ body.qia-open .agents-panel { visibility: hidden; pointer-events: none; }
     .agents-panel,
     .agents-signal { transition: none; }
     .agents-panel.is-open { animation: none; }
-    .agents-signal__progress { animation-duration: 15s; }
+    .agents-signal__progress { animation-duration: 5s; }
 }
