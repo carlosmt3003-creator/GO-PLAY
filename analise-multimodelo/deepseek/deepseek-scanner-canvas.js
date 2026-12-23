@@ -94,6 +94,24 @@
     shine.height = art.height;
   }
 
+  let parts = [], size = { w: 1, h: 1, R: 1 };
+
+  /* ---------- som ---------- */
+
+  const sound = new Audio("../audio/deepseek-scanner.mp3");
+  sound.preload = "auto";
+  let unlocked = false;
+  // celulares só liberam áudio depois de um toque
+  document.addEventListener("pointerdown", () => {
+    if (unlocked || running) return;
+    sound.muted = true;
+    sound.play().then(() => {
+      if (!running) sound.pause();
+      sound.muted = false;
+      unlocked = true;
+    }).catch(() => { sound.muted = false; });
+  }, { capture: true, passive: true });
+
   /* ---------- cena ---------- */
 
   function build() {
@@ -106,40 +124,18 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const ratio = art.width / art.height;
-    const h = Math.min(height * 0.55, (width * 0.62) / ratio);
-    box = { w: h * ratio, h, x: (width - h * ratio) / 2, y: (height - h) / 2 };
+    const h = Math.min(height * 0.5, (width * 0.5) / ratio);
+    size = { w: h * ratio, h, R: Math.min(height * 0.36, width * 0.34) };
 
-    const cols = width < 500 ? 36 : 56;
-    const rows = 20;
-    const total = cols * rows;
-    const chosen = Array.from({ length: total }, (_, i) =>
-      points[Math.floor(((i * 0.618034) % 1) * points.length)]
-    ).sort((a, b) => a.x - b.x);
-
-    particles = [];
-    for (let c = 0; c < cols; c++) {
-      chosen.slice(c * rows, (c + 1) * rows)
-        .sort((a, b) => a.y - b.y)
-        .forEach((pt, r) => {
-          const angle = Math.random() * TAU;
-          const dist = Math.max(width, height) * (0.45 + Math.random() * 0.5);
-          particles.push({
-            hx: box.x + pt.x * box.w,
-            hy: box.y + pt.y * box.h,
-            sx: width / 2 + Math.cos(angle) * dist,
-            sy: height / 2 + Math.sin(angle) * dist,
-            u: c / (cols - 1),
-            v: r / (rows - 1),
-            delay: Math.random(),
-            tone: Math.random() < 0.6 ? 0 : Math.random() < 0.75 ? 1 : 2
-          });
-        });
-    }
-
-    plankton = Array.from({ length: 45 }, () => ({
-      x: Math.random() * width, y: Math.random() * height,
-      r: 0.5 + Math.random() * 1.5, s: 4 + Math.random() * 12
-    }));
+    const total = width < 500 ? 600 : 960;
+    parts = Array.from({ length: total }, (_, i) => {
+      const pt = points[Math.floor(((i * 0.618034) % 1) * points.length)];
+      return {
+        hx: (pt.x - 0.5) * size.w, hy: (pt.y - 0.5) * size.h,
+        u: (i / total) * TAU * 3, ring: i % 3, arm: i % 6,
+        along: (i * 0.618034) % 1, delay: Math.random(), tone: i % 7 === 0 ? 2 : i % 2, col: (i * 7) % 40
+      };
+    });
   }
 
   function dot(x, y, r, tone, alpha) {
@@ -148,106 +144,91 @@
     ctx.drawImage(sprites[tone], x - r * 3, y - r * 3, r * 6, r * 6);
   }
 
+  function arc(radius, alpha, from = 0, len = TAU) {
+    if (alpha <= 0.01) return;
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.strokeStyle = "#60a5fa";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, radius, from, from + len);
+    ctx.stroke();
+  }
+
   function background(t) {
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    const sea = ctx.createLinearGradient(0, 0, 0, height);
-    sea.addColorStop(0, "#02040c");
-    sea.addColorStop(1, "#061433");
-    ctx.fillStyle = sea;
+    ctx.fillStyle = "#030a1c";
     ctx.fillRect(0, 0, width, height);
-
-    const life = phase(t, 0, 900) * (1 - phase(t, 6200, END));
-    const halo = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, width * 0.55);
-    halo.addColorStop(0, `rgba(77,107,254,${0.28 * life})`);
+    const halo = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.max(width, height) * 0.55);
+    halo.addColorStop(0, `rgba(77,107,254,${0.3 * (1 - phase(t, 6900, END))})`);
     halo.addColorStop(1, "rgba(77,107,254,0)");
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, width, height);
-
     ctx.globalCompositeOperation = "lighter";
-    for (const p of plankton) {
-      const y = (((p.y - (t / 1000) * p.s) % height) + height) % height;
-      dot(p.x + Math.sin(t / 900 + p.y) * 4, y, p.r, 1, 0.35 * life);
-    }
   }
 
-  function rings(t) {
-    for (let k = 0; k < 3; k++) {
-      const p = phase(t, 1500 + k * 350, 2900 + k * 350);
-      if (p <= 0 || p >= 1) continue;
-      ctx.globalAlpha = (1 - p) * 0.45;
-      ctx.strokeStyle = "#60a5fa";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(width / 2, height / 2, box.h * 0.4 + outCubic(p) * width * 0.5, 0, TAU);
-      ctx.stroke();
+  // mar de dados em perspectiva com sonar -> redemoinho que volta ao ícone
+  function swarm(t) {
+    if (t < 1500 || t > 6600) return;
+    const cx = width / 2, cy = height / 2;
+    const beam = t > 3000 && t < 5000 ? mix(-0.2, 1.2, inOut((phase(t, 3000, 5000) * 2) % 1)) : -9;
+    for (const p of parts) {
+      const out = inOut(phase(t, 1500 + p.delay * 300, 2500 + p.delay * 400));
+      const u = p.col / 39, v = p.along;
+      const swell = Math.sin(u * 8 - t / 300 + v * 5) + 0.5 * Math.sin(u * 17 + t / 250);
+      let x = mix(p.hx, (u - 0.5) * width * (0.75 + 0.6 * v), out);
+      let y = mix(p.hy, height * (Math.pow(v, 1.4) * 0.6 - 0.18) + swell * height * 0.06 * (0.4 + v), out);
+      let r = mix(1.2, 0.5 + v * 1.6, out), alpha = 0.3 + v * 0.6, tone = p.tone;
+      const scan = Math.exp(-Math.pow((u - beam) / 0.06, 2));
+      if (scan > 0.3) { tone = 2; r *= 1 + scan * 0.8; alpha = 1; y -= scan * 18; }
+      const pool = inOut(phase(t, 5000 + p.delay * 300, 5700 + p.delay * 200));
+      if (pool > 0) {
+        const pull = 1 - inOut(phase(t, 5700, 6600));
+        const a = p.delay * TAU + p.along * 5 + t / 240;
+        const d = p.along * size.R * 1.4 * pull;
+        x = mix(x, Math.cos(a) * d, pool);
+        y = mix(y, Math.sin(a) * d * 0.6, pool);
+      }
+      dot(cx + x, cy + y, r, tone, alpha * (1 - phase(t, 6400, 6600)));
     }
   }
 
   function logo(t, still) {
-    const show = still ? 1 : phase(t, 1100, 1900) * (1 - phase(t, 3000, 3450));
+    const first = 1 - phase(t, 1500, 2000);
+    const back = phase(t, 6450, 6700) * (1 - phase(t, 7000, END));
+    const show = still ? 1 : Math.max(first, back);
     if (show <= 0) return;
     const g = shine.getContext("2d");
     g.globalCompositeOperation = "source-over";
     g.clearRect(0, 0, shine.width, shine.height);
     g.drawImage(art, 0, 0);
-
-    const s = mix(-0.4, 1.4, inOut(phase(t, 1900, 2900))) * shine.width;
-    const band = g.createLinearGradient(s - 90, 0, s + 90, 60);
+    const s = mix(-0.4, 1.4, inOut(phase(t, 300, 1300))) * shine.width;
+    const band = g.createLinearGradient(s - 90, 0, s + 90, 70);
     band.addColorStop(0, "rgba(255,255,255,0)");
-    band.addColorStop(0.5, "rgba(255,255,255,0.85)");
+    band.addColorStop(0.5, "rgba(255,255,255,0.9)");
     band.addColorStop(1, "rgba(255,255,255,0)");
     g.globalCompositeOperation = "source-atop";
     g.fillStyle = band;
     g.fillRect(0, 0, shine.width, shine.height);
 
-    const k = 1 + 0.03 * phase(t, 1100, 3000) + 0.12 * phase(t, 3000, 3450);
-    const w = box.w * k, h = box.h * k;
+    const k = mix(0.9, 1, outCubic(phase(t, 0, 700)));
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = show;
     ctx.shadowColor = "rgba(77,107,254,0.95)";
-    ctx.shadowBlur = 32;
-    ctx.drawImage(shine, (width - w) / 2, (height - h) / 2, w, h);
+    ctx.shadowBlur = 34;
+    ctx.drawImage(shine, (width - size.w * k) / 2, (height - size.h * k) / 2, size.w * k, size.h * k);
     ctx.shadowBlur = 0;
-    ctx.globalCompositeOperation = "lighter";
-  }
-
-  function swarm(t) {
-    const beam = mix(-0.2, 1.2, phase(t, 4400, 5900));
-    const hidden = phase(t, 1300, 2000) * (1 - phase(t, 2900, 3200));
-
-    for (const p of particles) {
-      const gather = outCubic(phase(t, p.delay * 500, 900 + p.delay * 600));
-      const morph = inOut(phase(t, 3000 + p.u * 350, 4100 + p.u * 350 + p.delay * 250));
-      const sink = inOut(phase(t, 5900 + p.delay * 300 + (1 - p.v) * 200, END - 100));
-
-      // entrada em espiral até formar a imagem
-      const twist = (1 - gather) * 2.2;
-      const dx = mix(p.sx, p.hx, gather) - width / 2;
-      const dy = mix(p.sy, p.hy, gather) - height / 2;
-      let x = width / 2 + dx * Math.cos(twist) - dy * Math.sin(twist);
-      let y = height / 2 + dx * Math.sin(twist) + dy * Math.cos(twist);
-
-      // oceano em perspectiva
-      const swell = Math.sin(p.u * 8 - t / 380 + p.v * 4) + 0.5 * Math.sin(p.u * 17 + t / 290);
-      const ox = width / 2 + (p.u - 0.5) * width * (0.8 + 0.7 * p.v);
-      const oy = height * (0.36 + 0.54 * Math.pow(p.v, 1.4)) + swell * height * 0.045 * (0.4 + p.v);
-
-      const scan = Math.exp(-Math.pow((p.u - beam) / 0.07, 2)) * morph;
-      const burst = Math.sin(morph * Math.PI);
-      x = mix(x, ox, morph) + Math.cos(p.delay * TAU) * burst * 55;
-      y = mix(y, oy, morph) + Math.sin(p.delay * TAU) * burst * 55 - scan * 14 + sink * height * 0.6;
-
-      const r = mix(1.3, 0.6 + p.v * 1.7, morph) * (1 + scan * 0.8);
-      const alpha = gather * (1 - sink) * (1 - hidden * 0.9) * mix(0.9, 0.35 + p.v * 0.55, morph) + scan * 0.6 * (1 - sink);
-      dot(x, y, r, scan > 0.35 ? 2 : p.tone, alpha);
-    }
   }
 
   function draw(t) {
     background(t);
     if (t >= END) return;
-    rings(t);
+    const boot = (1 - phase(t, 1500, 1800)) * 0.7;
+    for (let i = 0; i < 6; i++) arc(size.h * 0.72, boot, i * TAU / 6 + t / 500, 0.7 * outCubic(phase(t, i * 100, 600 + i * 100)));
+    for (const s of [300, 1000, 1500, 6500]) {
+      const p = phase(t, s, s + 700);
+      if (p > 0 && p < 1) arc(size.h * 0.4 + outCubic(p) * width * 0.5, (1 - p) * 0.6);
+    }
     swarm(t);
     logo(t, false);
     ctx.globalAlpha = 1;
@@ -263,12 +244,15 @@
     if (!running) return;
     running = false;
     cancelAnimationFrame(raf);
+    raf = 0;
     grid.dispatchEvent(new CustomEvent("goplay:deepseek-animation-ended"));
   }
 
   function loop(now) {
     if (!running) return;
-    const t = Math.max(0, now - startedAt);
+    // o relógio do áudio comanda a animação; sem áudio, usa o do navegador
+    const t = !sound.paused && !sound.ended ? sound.currentTime * 1000 : Math.max(0, now - startedAt);
+    if (!sound.paused) startedAt = now - t;
     draw(t);
     if (t < END) raf = requestAnimationFrame(loop);
     else finish();
@@ -282,11 +266,15 @@
     if (!art) prepare(img);
     build();
     if (REDUCED) {
-      background(1000);
-      logo(1000, true);
+      background(0);
+      logo(0, true);
       finish();
       return;
     }
+    sound.muted = false;
+    sound.currentTime = 0;
+    await sound.play().catch(() => {});
+    if (id !== run || !running) return;
     startedAt = performance.now();
     raf = requestAnimationFrame(loop);
   }
@@ -295,6 +283,7 @@
     run++;
     running = false;
     cancelAnimationFrame(raf);
+    sound.pause();
   }
 
   function sync() {
@@ -306,7 +295,7 @@
     .observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
 
   new ResizeObserver(() => {
-    if (running && art && startedAt) build();
+    if (running && art) build();
   }).observe(grid);
 
   sync();
