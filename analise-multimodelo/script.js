@@ -78,7 +78,6 @@
     const scannerAudio = createAudio("../scanner-sound.mp3");
     const aiScannerAudio = createAudio("audios_juntos.mp3?v=2026122024");
     const claudeScannerAudio = createAudio("claude/audio/claude-scanner-6s.mp3?v=202612231219");
-    const gptScannerAudio = createAudio("gpt-scanner.mp3?v=202612231240");
     const geminiScannerAudio = createAudio("gemini-scanner.mp3?v=202612231244");
     let reverseAudioContext = null;
     let reverseAudioBuffer = null;
@@ -279,15 +278,6 @@
         } catch (_) { /* Falhas de áudio não interrompem a análise visual. */ }
     }
 
-    function playGPTScannerAudio() {
-        if (isAudioMuted() || !audioUnlocked) return;
-        try {
-            gptScannerAudio.currentTime = 0;
-            const promise = gptScannerAudio.play();
-            if (promise?.catch) promise.catch(() => {});
-        } catch (_) { /* Falhas de áudio não interrompem a animação do GPT. */ }
-    }
-
     function playGeminiScannerAudio() {
         if (isAudioMuted() || !audioUnlocked) return;
         try {
@@ -308,9 +298,6 @@
         aiScannerAudio.onended = null;
         try { aiScannerAudio.pause(); aiScannerAudio.currentTime = 0; }
         catch (_) { /* O áudio compartilhado pode ainda não ter carregado. */ }
-        gptScannerAudio.onended = null;
-        try { gptScannerAudio.pause(); gptScannerAudio.currentTime = 0; }
-        catch (_) { /* O áudio do GPT pode ainda não ter carregado. */ }
         geminiScannerAudio.onended = null;
         try { geminiScannerAudio.pause(); geminiScannerAudio.currentTime = 0; }
         catch (_) { /* O áudio do Gemini pode ainda não ter carregado. */ }
@@ -349,7 +336,9 @@
             elements.grid.dispatchEvent(new CustomEvent("goplay:shared-scanner-play-audio"));
         } else if (selectedStages.length === 1 && selectedStages[0].id === "deepseek") {
             elements.grid.dispatchEvent(new CustomEvent("goplay:deepseek-scanner-resume-audio"));
-        } else if (selectedStages.length === 1 && ["gpt", "claude", "gemini"].includes(selectedStages[0].id)) {
+        } else if (selectedStages.length === 1 && selectedStages[0].id === "gpt") {
+            elements.grid.dispatchEvent(new CustomEvent("goplay:gpt-scanner-play-audio"));
+        } else if (selectedStages.length === 1 && ["claude", "gemini"].includes(selectedStages[0].id)) {
             playClaudeScannerAudio();
         } else if (selectedStages.length === 1) {
             playScanner();
@@ -1019,7 +1008,9 @@
         unlockAudio();
         if (selectedValue === "all") {
             // O scanner compartilhado toca e encerra o áudio sincronizado.
-        } else if (selectedValue === "gpt") playGPTScannerAudio();
+        } else if (selectedValue === "gpt") {
+            // O scanner GPT enviado controla o próprio áudio e usa-o como relógio.
+        }
         else if (selectedValue === "claude") playClaudeScannerAudio();
         else if (selectedValue === "gemini") playGeminiScannerAudio();
         else if (selectedValue === "deepseek") {
