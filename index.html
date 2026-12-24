@@ -55,6 +55,7 @@
     <script src="goplay-intro.js?v=3" defer></script>
     <link rel="shortcut icon" href="dados.png" type="image/x-icon">
 <link rel="stylesheet" href="premium.css?v=1">
+  <link rel="stylesheet" href="android-updater.css?v=1">
 </head>
 
 
@@ -348,6 +349,8 @@
 
             </div>
 
+            <div class="goplay-app-download" style="padding:12px 0;text-align:center"><button type="button" id="goplayAppButton" class="install-app-button"><span class="install-icon">↓</span><span data-app-label>BAIXAR APLICATIVO</span></button></div>
+
             <footer class="login-footer">
                 <span>GO PLAY © 2026</span>
                 <span>TODOS OS DIREITOS RESERVADOS</span>
@@ -487,5 +490,18 @@
     <script src="shortcut-protection.js?v=202612231805"></script>
 
 <script src="premium.js?v=1" defer></script>
+
+<div class="android-update-dialog" id="androidUpdateDialog" hidden aria-hidden="true">
+  <section class="android-update-card" role="dialog" aria-modal="true" aria-labelledby="androidUpdateHeading">
+    <button type="button" class="android-update-close" id="androidUpdateClose" aria-label="Fechar">×</button>
+    <h2 id="androidUpdateHeading">Atualização do GO PLAY</h2>
+    <span class="android-update-version" id="androidUpdateVersion">Versão mais recente</span>
+    <ul class="android-update-notes" id="androidUpdateNotes"></ul>
+    <div class="android-update-progress" id="androidUpdateProgress" role="progressbar" aria-label="Progresso do download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span id="androidUpdateProgressBar"></span></div>
+    <p class="android-update-status" id="androidUpdateStatus" role="status" aria-live="polite">Verificando versão disponível…</p>
+    <button type="button" class="android-update-action" id="androidUpdateAction" hidden>BAIXAR ATUALIZAÇÃO</button>
+  </section>
+</div>
+<script src="android-updater.js?v=1" defer></script>
 </body>
 </html>

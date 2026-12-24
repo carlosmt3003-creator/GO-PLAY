@@ -1,0 +1,14 @@
+{
+  "packageId": "br.com.gouveiafrontier.goplay",
+  "versionName": "1.1.0",
+  "versionCode": 2,
+  "apkUrl": "https://gouveiafrontier.com.br/downloads/goplay-1.1.0.apk",
+  "sha256": "fff8a78b95acb9842520d86c0da19a4fa4689c1ebf1cd9c8cee3a7227fd7e884",
+  "releaseDate": "2026-12-24",
+  "notes": [
+    "Versão Android de produção com atualização dentro do aplicativo.",
+    "Download HTTPS com validação SHA-256, identificador do pacote e código de versão.",
+    "Interface GoPlay preservada; confirme a instalação no diálogo oficial do Android."
+  ],
+  "mandatory": false
+}
