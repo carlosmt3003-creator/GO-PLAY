@@ -76,7 +76,7 @@ function setGlobalAudioMuted(value, persist = true) {
     syncMasterAudioButton();
     if (typeof scannerSound !== "undefined" && typeof scannerSound.setMuted === "function") {
         scannerSound.setMuted(masterAudioMuted);
-        if (!masterAudioMuted && (colorRunning || doublesRunning)) scannerSound.start(() => {});
+        if (!masterAudioMuted && colorRunning) scannerSound.start(() => {});
     }
     if (masterAudioMuted && audioContext?.suspend) {
         const suspended = audioContext.suspend();
@@ -1151,17 +1151,6 @@ async function generateDoublesDemo() {
         }
 
         const doublesPanel = document.querySelector(".doubles-panel");
-        const diceScanner = document.getElementById("diceScanner");
-        const diceScannerStatus = document.getElementById("diceScannerStatus");
-
-        /* Mesmos textos e tempos do scanner de cores (~2,05s = duração do áudio) */
-        const scannerStages = [
-            { text: "ANALISANDO DADOS RECENTES", ms: 350 },
-            { text: "CALCULANDO PROBABILIDADES", ms: 600 },
-            { text: "PROCESSANDO DADOS DA MESA", ms: 400 },
-            { text: "IA AVALIANDO TENDÊNCIA",    ms: 700 }
-        ];
-
         const setDoublesButton = (text) => {
             doublesButtonStatus = text;
             setButtonLabel(doublesButton, "scan", text);
@@ -1169,43 +1158,12 @@ async function generateDoublesDemo() {
 
         diceArea.classList.remove("cs-reveal");
         doublesPanel?.classList.add("is-scanning");
-
-        /* Fase 1: botão cinza "VERIFICANDO..." */
-        setDoublesButton("VERIFICANDO");
-
-        /* Som começa já no clique: a parte forte do áudio cai quando o scanner aparece */
-        if (typeof scannerSound !== "undefined" && typeof scannerSound.start === "function") {
-            try { scannerSound.start(() => {}); }
-            catch (erro) { console.warn("Erro ao iniciar o som:", erro); }
-        }
-
-        await sleep(550);
-
-        /* Fase 2: grade + feixe + caixa central (amarelo alaranjado) */
         setDoublesButton("ANALISANDO");
-        doublesPanel?.classList.add("scan-active");
-
-        if (diceScanner) {
-            diceScanner.hidden = false;
-            diceScanner.setAttribute("aria-busy", "true");
+        if (typeof window.runDuplosScannerAnimation !== "function") {
+            throw new Error("Controlador do scanner Duplos não carregou.");
         }
-
-        for (const stage of scannerStages) {
-            if (diceScannerStatus) diceScannerStatus.textContent = stage.text;
-            await sleep(stage.ms);
-        }
-
-        if (diceScanner) {
-            diceScanner.hidden = true;
-            diceScanner.setAttribute("aria-busy", "false");
-        }
-        doublesPanel?.classList.remove("scan-active");
-
-        /* Fase 3: resultado saindo do blur */
-        diceArea.classList.add("scanned");
-        void diceArea.offsetWidth;
-        diceArea.classList.add("cs-reveal");
-        setTimeout(() => diceArea.classList.remove("cs-reveal"), 700);
+        const scannerCompleted = await window.runDuplosScannerAnimation();
+        if (!scannerCompleted) throw new Error("Não foi possível iniciar o scanner Duplos.");
 
         fillDice();
 
@@ -1219,9 +1177,6 @@ async function generateDoublesDemo() {
         console.error("Erro na animação:", error);
         window.dispatchEvent(new CustomEvent("goplay:analysis-reset"));
     } finally {
-        if (typeof scannerSound !== "undefined" && typeof scannerSound.stop === "function") {
-            try { scannerSound.stop(); } catch {}
-        }
         // Garante que o scanner sumiu no final
         if (diceArea) diceArea.classList.add("scanned");
         stopDiceScanner();

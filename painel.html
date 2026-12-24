@@ -75,6 +75,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612231805">
+    <link rel="stylesheet" href="assets/scanner-duplos/scanner-duplos-v2.css?v=202612240729">
     <link rel="stylesheet" href="agentes-ia.css?v=202612231832">
     <link rel="stylesheet" href="game-selector.css?v=1">
     <link rel="stylesheet" href="football-blitz.css?v=202612231805">
@@ -345,27 +346,25 @@
 
                 <div class="dice-stage" id="diceStage">
 
-                <div class="color-scanner cs-amber" id="diceScanner" hidden aria-live="polite" aria-busy="false">
-                    <div class="cs-grid" aria-hidden="true"></div>
-                    <div class="cs-beam" aria-hidden="true"></div>
-
-                    <div class="cs-box">
-                        <span class="cs-logo" aria-hidden="true">
-                            <svg viewBox="0 0 32 32" width="32" height="32" fill="none"
-                                 stroke="#fff" stroke-width="1.5" stroke-linecap="round">
-                                <g class="cs-rays">
-                                    <path d="M16 6.5v19"/><path d="M6.5 16h19"/>
-                                    <path d="M9.3 9.3l13.4 13.4"/><path d="M22.7 9.3L9.3 22.7"/>
-                                    <path d="M12 7.5l8 17"/><path d="M20 7.5l-8 17"/>
-                                    <path d="M7.5 12l17 8"/><path d="M7.5 20l17-8"/>
-                                </g>
-                            </svg>
-                        </span>
-                        <div class="cs-status-line">
-                            <strong class="cs-status" id="diceScannerStatus">ANALISANDO</strong>
-                            <span class="analyzing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                        </div>
+                <div class="color-scanner" id="diceScanner" hidden aria-live="polite" aria-busy="false">
+                  <div class="cs-grid" aria-hidden="true"></div>
+                  <div class="cs-nodes" aria-hidden="true"></div>
+                  <div class="cs-beam" aria-hidden="true"></div>
+                  <i class="cs-corner tl"></i><i class="cs-corner tr"></i><i class="cs-corner bl"></i><i class="cs-corner br"></i>
+                  <div class="cs-box">
+                    <div class="cs-core" aria-hidden="true">
+                      <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke-linecap="round">
+                        <circle cx="32" cy="32" r="29" stroke="rgba(255,178,60,.16)" stroke-width="2"/>
+                        <circle class="cs-progress" cx="32" cy="32" r="29" stroke="#ffb02e" stroke-width="2.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 32 32)"/>
+                        <circle class="cs-orbit" cx="32" cy="32" r="23" stroke="rgba(255,190,80,.6)" stroke-width="1" stroke-dasharray="3 7"/>
+                        <circle cx="32" cy="32" r="16" fill="#d9652f"/>
+                        <path class="cs-rays" stroke="#fff" stroke-width="1.4" d="M32 22v20M22 32h20M25 25l14 14M39 25L25 39"/>
+                        <path class="cs-check" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" d="M24.5 32.5l5.5 5.5 10-11.5" opacity="0"/>
+                      </svg>
                     </div>
+                    <strong class="cs-status" id="diceScannerStatus">ANALISANDO</strong>
+                    <div class="cs-steps" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+                  </div>
                 </div>
 
                 <div class="dice-area" id="diceArea">
@@ -784,6 +783,7 @@
 <script src="limites.js?v=7"></script>
 <script src="login-diario.js?v=3"></script>
 <script src="agentes-ia.js?v=202612231832"></script>
+<script src="assets/scanner-duplos/scanner-duplos-v2.js?v=202612240736"></script>
 <script src="script.js?v=202612231805"></script>
 <script src="qia-cloud-sync.js?v=2026122101"></script>
 <script src="football-blitz.js?v=202612230940"></script>

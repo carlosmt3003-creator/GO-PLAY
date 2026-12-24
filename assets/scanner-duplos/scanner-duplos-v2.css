@@ -1,0 +1,31 @@
+/* Scanner Duplos v2 — identidade âmbar. Os movimentos são controlados pelo JS. */
+.dice-stage{position:relative}
+.color-scanner[hidden]{display:none!important}
+.color-scanner{position:absolute;inset:0;z-index:10;display:grid;place-items:center;overflow:hidden;border-radius:18px;
+  background:radial-gradient(ellipse at 50% 50%,rgba(255,150,20,.24),rgba(110,60,8,.24) 42%,transparent 78%),rgba(8,7,5,.9)}
+.cs-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,175,50,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(255,175,50,.15) 1px,transparent 1px);
+  background-size:22px 22px;background-position:center;-webkit-mask-image:radial-gradient(ellipse,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse,#000 30%,transparent 80%)}
+.cs-nodes{position:absolute;inset:0}
+.cs-nodes i{position:absolute;width:5px;height:5px;margin:-2px;border-radius:1px;background:#ffd27a;box-shadow:0 0 9px 2px rgba(255,170,40,.7);opacity:0}
+.cs-beam{position:absolute;left:0;right:0;top:0;height:2px;z-index:1;background:linear-gradient(90deg,transparent,#ffb02e 15%,#fff0cf 50%,#ffb02e 85%,transparent);
+  box-shadow:0 0 10px 2px rgba(255,170,40,.8),0 0 34px 10px rgba(255,140,20,.35)}
+.cs-beam::after{content:"";position:absolute;left:0;right:0;height:46px;bottom:2px;background:linear-gradient(transparent,rgba(255,165,35,.22))}
+.cs-beam.up::after{bottom:auto;top:2px;transform:scaleY(-1)}
+.cs-corner{position:absolute;width:20px;height:20px;border:2px solid #ffb02e;filter:drop-shadow(0 0 5px rgba(255,170,40,.8));z-index:3}
+.cs-corner.tl{top:9px;left:9px;border-width:2px 0 0 2px;border-top-left-radius:9px}
+.cs-corner.tr{top:9px;right:9px;border-width:2px 2px 0 0;border-top-right-radius:9px}
+.cs-corner.bl{bottom:9px;left:9px;border-width:0 0 2px 2px;border-bottom-left-radius:9px}
+.cs-corner.br{bottom:9px;right:9px;border-width:0 2px 2px 0;border-bottom-right-radius:9px}
+.cs-box{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(290px,calc(100% - 28px));box-sizing:border-box;padding:18px 12px 16px;
+  border:1px solid rgba(255,178,60,.32);border-radius:20px;background:rgba(12,9,5,.93);box-shadow:0 0 34px 6px rgba(255,150,20,.22),inset 0 0 22px rgba(190,110,20,.16)}
+.cs-core,.cs-core svg{width:64px;height:64px}
+.cs-orbit,.cs-rays{transform-origin:32px 32px}
+.cs-status{color:#f2b84a;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:1.4px;text-align:center;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 12px rgba(255,170,40,.4)}
+.cs-steps{display:flex;gap:5px;width:150px}
+.cs-steps i{flex:1;height:3px;border-radius:3px;overflow:hidden;background:rgba(255,178,60,.18)}
+.cs-steps b{display:block;height:100%;width:100%;background:#ffb02e;transform-origin:left;transform:scaleX(0)}
+.doubles-panel .dice-area{transition:opacity .2s ease,filter .2s ease}
+.doubles-panel.scan-active .dice-area{opacity:.18;filter:blur(2px)}
+.dice-area.cs-reveal{animation:csReveal .4s ease-out both}
+@keyframes csReveal{from{opacity:.2;filter:blur(8px);transform:scale(.96)}to{opacity:1;filter:blur(0);transform:none}}
+@media (max-width:360px){.cs-status{font-size:10px;letter-spacing:.8px}}
