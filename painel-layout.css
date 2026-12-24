@@ -1,0 +1,36 @@
+/* Layout do painel: hierarquia mobile first. Para desfazer, remova o link em painel.html. */
+body main.container{display:flex;flex-direction:column}
+body main.container>*{order:10}
+body main.container>.header{order:1}
+body main.container>.access-message{order:2}
+body main.container>.limit-bar{order:3}
+body main.container>.agents-inline{order:4}
+body main.container>.analysis-grid{order:5}
+body main.container>.daily-login-card{order:6}
+body main.container>footer{order:20}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body .demand-notice{font-size:.8rem;line-height:1.4;padding-block:10px}
+body .demand-notice p{margin:4px 0 0}
+body .notification-area{margin-block:8px}
+body .notification-area button{width:auto;min-height:44px;padding:0 18px;font-size:.75rem;background:transparent;border:1px solid #13c98566;box-shadow:none;animation:none}
+
+@media(max-width:700px){
+ body main.container>.header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center;padding-inline:0;text-align:left}
+ body .header .logo,body .header .brand{margin:0;min-width:0}
+ body .header .brand h1{font-size:1rem}
+ body .header .game-selector{grid-column:1/-1;grid-row:2;width:100%;margin:0}
+ body .header .install-app-button{grid-column:3;grid-row:1;width:44px;min-width:44px;height:44px;margin:0;padding:0;justify-content:center}
+ body .header .install-app-button span:not(.install-icon){display:none}
+ body main.container>.access-message{padding-block:8px;font-size:.8rem}
+ body .daily-login-card{padding:16px}
+ body .daily-login-head{display:flex;flex-wrap:wrap;gap:10px}
+ body .daily-login-intro p{display:none}
+ body .daily-login-week{gap:4px}
+ body .agents-inline__heading p{margin-bottom:0}
+}
+@media(min-width:1024px){
+ body main.container,body .demand-notice{width:min(1120px,calc(100% - 48px));max-width:none;margin-inline:auto}
+}
+body #demandNotice{font-size:.78rem!important;line-height:1.4!important;padding-block:10px!important}
+body #demandNotice p{font-size:inherit!important;margin:4px 0 0!important}
+body #ativarNotificacoes{width:auto!important;min-height:44px!important;padding:0 18px!important;font-size:.75rem!important;background:transparent!important;border:1px solid #13c98566!important;box-shadow:none!important;animation:none!important}
