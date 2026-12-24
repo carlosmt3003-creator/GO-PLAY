@@ -448,6 +448,20 @@
         gpt-badge-shine 2.8s linear 1s infinite;
 }
 
+.gpt-scan-result__timer {
+    position: absolute;
+    z-index: 3;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,.86);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .1em;
+    white-space: nowrap;
+    text-shadow: 0 0 10px rgba(var(--c-main), .8);
+}
+
 .gpt-scan-result.is-unavailable {
     padding: 12px;
 }

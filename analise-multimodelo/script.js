@@ -68,7 +68,9 @@
     let cooldownInterval = null;
     let cooldownAnimationFrame = null;
     let resetTimeout = null;
+    let resultTimerInterval = null;
     let resetDeadline = 0;
+    let analysisDeadline = 0;
     let activeResultDuration = 0;
     let pausedResultRemainingMs = 0;
     let resultTimerPaused = false;
@@ -388,8 +390,11 @@
         timelineTimeouts = [];
         scanTimeouts = [];
         clearTimeout(resetTimeout);
+        clearInterval(resultTimerInterval);
         resetTimeout = null;
+        resultTimerInterval = null;
         resetDeadline = 0;
+        analysisDeadline = 0;
         resultTimerPaused = false;
         pausedResultRemainingMs = 0;
     }
@@ -440,15 +445,37 @@
             resetAnalysisBox();
             return;
         }
+        clearTimeout(resetTimeout);
+        clearInterval(resultTimerInterval);
         resetDeadline = Date.now() + delay;
+        updateResultTimer(delay);
+        resultTimerInterval = window.setInterval(() => {
+            const remaining = Math.max(0, resetDeadline - Date.now());
+            updateResultTimer(remaining);
+            if (!remaining) {
+                clearInterval(resultTimerInterval);
+                resultTimerInterval = null;
+            }
+        }, 250);
         resetTimeout = window.setTimeout(() => {
             resetTimeout = null;
             resetDeadline = 0;
+            clearInterval(resultTimerInterval);
+            resultTimerInterval = null;
+            updateResultTimer(0);
             resultTimerPaused = false;
             pausedResultRemainingMs = 0;
             clearPausedResultSnapshot();
             resetAnalysisBox();
         }, delay);
+    }
+
+    function updateResultTimer(remainingMs = Math.max(0, resetDeadline - Date.now())) {
+        const timer = document.getElementById("gptScanResultTimer");
+        if (!timer) return;
+        const seconds = Math.max(0, Math.ceil(Number(remainingMs) / 1000));
+        timer.textContent = seconds ? `ENTRADA ATIVA · ${String(seconds).padStart(2, "0")}s` : "ENTRADA ENCERRADA";
+        timer.hidden = !resultActive || document.getElementById("gptScanResult")?.classList.contains("is-unavailable");
     }
 
     function pauseActiveResultTimer() {
@@ -566,6 +593,8 @@
             finishAnalysis,
             gptVisualTest ? DURACAO_GPT_AUDIO : (claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (geminiVisualTest ? DURACAO_GEMINI_AUDIO : (deepseekVisualTest ? DEEPSEEK_FALLBACK_DELAY : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA))))
         ));
+        const duration = gptVisualTest ? DURACAO_GPT_AUDIO : (claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (geminiVisualTest ? DURACAO_GEMINI_AUDIO : (deepseekVisualTest ? DEEPSEEK_FALLBACK_DELAY : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA))));
+        analysisDeadline = Date.now() + duration;
     }
 
     function normalizeOutcome(value, mode) {
@@ -957,6 +986,7 @@
         if (!running) return;
         const claudeVisualTest = selectedStages.length === 1 && selectedStages[0].id === "claude";
         running = false;
+        analysisDeadline = 0;
         claudePreviewCompleted = claudeVisualTest;
         stopScanner();
         clearTimers();
@@ -1084,20 +1114,22 @@
     syncAudioMuteButtons();
     window.addEventListener("resize", refreshCooldownBorders, { passive: true });
     const pauseAppWork = () => {
-        pauseActiveResultTimer();
-        pauseCooldownsForBackground();
+        updateResultTimer();
     };
     const resumeAppWork = () => {
         if (document.visibilityState === "hidden") return;
-        resumePausedCooldowns();
-        if (resultActive && resultTimerPaused) resumeActiveResultTimer();
-        else if (!resultActive) restorePausedResult();
+        if (running && analysisDeadline && Date.now() >= analysisDeadline) finishAnalysis();
+        if (resultActive) {
+            if (resetDeadline && Date.now() >= resetDeadline) resetAnalysisBox();
+            else updateResultTimer();
+        } else {
+            restorePausedResult();
+        }
     };
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") pauseAppWork();
         else resumeAppWork();
     });
-    window.addEventListener("pagehide", pauseAppWork);
     window.addEventListener("pageshow", resumeAppWork);
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
