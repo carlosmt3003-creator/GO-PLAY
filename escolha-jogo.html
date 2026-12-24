@@ -2,10 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07110d">
   <title>Escolha seu jogo | GoPlay</title>
   <link rel="stylesheet" href="jogos.css?v=202612231805">
+<link rel="stylesheet" href="premium.css?v=1">
 </head>
 <body>
   <main class="page-shell">
@@ -42,20 +43,20 @@
         </div>
       </a>
 
-      <div class="game-card game-card--maintenance game-card--future" aria-label="Novo jogo em breve" aria-disabled="true">
-        <div class="cover-wrap cover-wrap--placeholder">
-          <div class="future-game-mark" aria-hidden="true">＋</div>
-          <span class="availability availability--maintenance"><span class="availability-dot" aria-hidden="true"></span> EM BREVE</span>
+      <div class="game-card game-card--maintenance" aria-label="Football Blitz em manutenção" aria-disabled="true">
+        <div class="cover-wrap">
+          <img class="cover-image" src="img/game-covers/football-blitz-top-card.webp" alt="Arte oficial do Football Blitz Top Card" loading="lazy">
+          <span class="availability availability--maintenance"><span class="availability-dot" aria-hidden="true"></span> EM MANUTENÇÃO</span>
         </div>
         <div class="card-content">
           <div class="card-heading">
             <div>
-              <p class="card-kicker">GO PLAY · EXPANSÃO</p>
-              <h2 id="futureGameTitle">NOVO JOGO</h2>
+              <p class="card-kicker">LIVE CASINO · ESPORTES</p>
+              <h2 id="footballTitle">FOOTBALL BLITZ</h2>
             </div>
           </div>
-          <p class="card-description">Estamos preparando uma nova experiência para adicionar à plataforma.</p>
-          <span class="card-cta card-cta--disabled">Disponível em breve</span>
+          <p class="card-description">O painel do Football Blitz está temporariamente indisponível para manutenção.</p>
+          <span class="card-cta card-cta--disabled">Indisponível durante a manutenção</span>
         </div>
       </div>
     </section>
@@ -91,5 +92,6 @@
     })();
   </script>
   <script src="shortcut-protection.js?v=202612231805"></script>
+<script src="premium.js?v=1" defer></script>
 </body>
 </html>
