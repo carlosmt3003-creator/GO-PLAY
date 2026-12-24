@@ -17,6 +17,7 @@
     const TESTE_SEM_COOLDOWN_IA = false;
     const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
     const PAUSED_COOLDOWNS_KEY = "goplay_mm_v3_paused_cooldowns";
+    const PAUSED_RESULT_KEY = "goplay_mm_v3_paused_result";
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -67,6 +68,10 @@
     let cooldownInterval = null;
     let cooldownAnimationFrame = null;
     let resetTimeout = null;
+    let resetDeadline = 0;
+    let activeResultDuration = 0;
+    let pausedResultRemainingMs = 0;
+    let resultTimerPaused = false;
     let scanTimeouts = [];
     let timelineTimeouts = [];
     let analysisResults = null;
@@ -384,6 +389,159 @@
         scanTimeouts = [];
         clearTimeout(resetTimeout);
         resetTimeout = null;
+        resetDeadline = 0;
+        resultTimerPaused = false;
+        pausedResultRemainingMs = 0;
+    }
+
+    function clearPausedResultSnapshot() {
+        try { localStorage.removeItem(PAUSED_RESULT_KEY); }
+        catch (_) { /* A caixa permanece funcional nesta sessão. */ }
+    }
+
+    function readPausedResultSnapshot() {
+        try {
+            const value = JSON.parse(localStorage.getItem(PAUSED_RESULT_KEY) || "null");
+            return value && Array.isArray(value.modelIds) ? value : null;
+        } catch (_) {
+            clearPausedResultSnapshot();
+            return null;
+        }
+    }
+
+    function persistActiveResultSnapshot(remainingMs) {
+        const box = document.getElementById("gptScanResult");
+        const winner = document.getElementById("gptScanResultWinner");
+        const secondary = document.getElementById("gptScanResultSecondary");
+        const gale = document.getElementById("gptScanResultGale");
+        if (!box || !winner || !secondary) return;
+        const snapshot = {
+            mode: analysisMode,
+            modelIds: selectedStages.map(model => model.id),
+            remainingMs: Math.max(0, Math.min(30_000, Math.ceil(Number(remainingMs) || 0))),
+            durationMs: Math.max(0, Math.min(30_000, Number(activeResultDuration) || Number(remainingMs) || 0)),
+            analysisResults,
+            claudeVisualTest: selectedStages.length === 1 && selectedStages[0].id === "claude",
+            scannerCount: elements.scannerCount?.textContent || "",
+            resultClasses: ["is-banca", "is-player", "is-unavailable"].filter(name => box.classList.contains(name)),
+            winnerHtml: winner.innerHTML,
+            secondaryText: secondary.textContent,
+            galeText: gale?.textContent || "",
+            galeHidden: gale?.hidden ?? true,
+            galeLevel: gale?.dataset.level || ""
+        };
+        try { localStorage.setItem(PAUSED_RESULT_KEY, JSON.stringify(snapshot)); }
+        catch (_) { /* A caixa segue contando normalmente se o armazenamento estiver indisponível. */ }
+    }
+
+    function scheduleActiveResultReset(remainingMs) {
+        const delay = Math.max(0, Math.min(30_000, Math.ceil(Number(remainingMs) || 0)));
+        if (!delay) {
+            resetAnalysisBox();
+            return;
+        }
+        resetDeadline = Date.now() + delay;
+        resetTimeout = window.setTimeout(() => {
+            resetTimeout = null;
+            resetDeadline = 0;
+            resultTimerPaused = false;
+            pausedResultRemainingMs = 0;
+            clearPausedResultSnapshot();
+            resetAnalysisBox();
+        }, delay);
+    }
+
+    function pauseActiveResultTimer() {
+        if (!resultActive || resultTimerPaused || resetTimeout === null) return;
+        const remainingMs = Math.max(0, Math.ceil(resetDeadline - Date.now()));
+        if (!remainingMs) {
+            clearTimeout(resetTimeout);
+            resetTimeout = null;
+            resetDeadline = 0;
+            clearPausedResultSnapshot();
+            resetAnalysisBox();
+            return;
+        }
+        persistActiveResultSnapshot(remainingMs);
+        clearTimeout(resetTimeout);
+        resetTimeout = null;
+        resetDeadline = 0;
+        pausedResultRemainingMs = remainingMs;
+        resultTimerPaused = true;
+    }
+
+    function resumeActiveResultTimer() {
+        if (!resultActive || !resultTimerPaused || document.visibilityState === "hidden") return;
+        const snapshot = readPausedResultSnapshot();
+        const remainingMs = Math.max(0, Math.min(30_000, Number(snapshot?.remainingMs) || pausedResultRemainingMs));
+        clearPausedResultSnapshot();
+        resultTimerPaused = false;
+        pausedResultRemainingMs = 0;
+        if (!remainingMs) {
+            resetAnalysisBox();
+            return;
+        }
+        scheduleActiveResultReset(remainingMs);
+    }
+
+    function restorePausedResult() {
+        if (document.visibilityState === "hidden" || resultActive) return false;
+        const snapshot = readPausedResultSnapshot();
+        if (!snapshot) return false;
+        const stages = models.filter(model => snapshot.modelIds.includes(model.id));
+        const remainingMs = Math.max(0, Math.min(30_000, Number(snapshot.remainingMs) || 0));
+        const box = document.getElementById("gptScanResult");
+        const winner = document.getElementById("gptScanResultWinner");
+        const secondary = document.getElementById("gptScanResultSecondary");
+        if (!stages.length || !remainingMs || !box || !winner || !secondary) {
+            clearPausedResultSnapshot();
+            return false;
+        }
+
+        analysisMode = snapshot.mode === "football" ? "football" : "mega";
+        selectedStages = stages;
+        analysisResults = snapshot.analysisResults || null;
+        running = false;
+        resultActive = true;
+        claudePreviewCompleted = Boolean(snapshot.claudeVisualTest);
+        activeResultDuration = Math.max(remainingMs, Math.min(30_000, Number(snapshot.durationMs) || remainingMs));
+        box.classList.remove("is-banca", "is-player", "is-unavailable");
+        (Array.isArray(snapshot.resultClasses) ? snapshot.resultClasses : [])
+            .filter(name => ["is-banca", "is-player", "is-unavailable"].includes(name))
+            .forEach(name => box.classList.add(name));
+        winner.innerHTML = String(snapshot.winnerHtml || "");
+        secondary.textContent = String(snapshot.secondaryText || "");
+        const gale = document.getElementById("gptScanResultGale");
+        if (gale) {
+            gale.textContent = String(snapshot.galeText || "");
+            gale.hidden = Boolean(snapshot.galeHidden);
+            gale.dataset.level = String(snapshot.galeLevel || "");
+        }
+        box.hidden = false;
+        elements.scanner.hidden = false;
+        elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing");
+        elements.grid.classList.add("has-result");
+        elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
+        elements.grid.dataset.model = stages.length > 1 ? "all" : stages[0].id;
+        if (elements.scannerCount) elements.scannerCount.textContent = String(snapshot.scannerCount || stages.map(model => model.name).join(" + ").toUpperCase());
+        document.querySelectorAll("input[name='analysisModel']").forEach(input => {
+            input.checked = input.value === (stages.length > 1 ? "all" : stages[0].id);
+        });
+        if (snapshot.claudeVisualTest) {
+            if (elements.result) elements.result.hidden = true;
+            if (elements.outcomeGrid) elements.outcomeGrid.hidden = true;
+            if (elements.empty) elements.empty.hidden = true;
+        } else {
+            renderResult(analysisResults, analysisMode);
+        }
+        setHostRunning(false);
+        setHostResultActive(true);
+        updateSelectionControls();
+        clearPausedResultSnapshot();
+        resultTimerPaused = false;
+        pausedResultRemainingMs = 0;
+        scheduleActiveResultReset(remainingMs);
+        return true;
     }
 
     function startScannerTimeline() {
@@ -771,6 +929,11 @@
         analysisResults = null;
         claudePreviewCompleted = false;
         resetTimeout = null;
+        resetDeadline = 0;
+        activeResultDuration = 0;
+        pausedResultRemainingMs = 0;
+        resultTimerPaused = false;
+        clearPausedResultSnapshot();
         if (completedStages.length) {
             startModelCooldowns(completedStages, completedMode, Date.now());
             clearPendingAnalysis();
@@ -809,7 +972,11 @@
         setHostRunning(false);
         setHostResultActive(true);
         resultActive = true;
-        resetTimeout = window.setTimeout(resetAnalysisBox, resultDuration);
+        activeResultDuration = resultDuration;
+        resultTimerPaused = false;
+        pausedResultRemainingMs = 0;
+        persistActiveResultSnapshot(resultDuration);
+        scheduleActiveResultReset(resultDuration);
     }
 
     function startAnalysis(forcedModel = null) {
@@ -916,20 +1083,37 @@
     });
     syncAudioMuteButtons();
     window.addEventListener("resize", refreshCooldownBorders, { passive: true });
+    const pauseAppWork = () => {
+        pauseActiveResultTimer();
+        pauseCooldownsForBackground();
+    };
+    const resumeAppWork = () => {
+        if (document.visibilityState === "hidden") return;
+        resumePausedCooldowns();
+        if (resultActive && resultTimerPaused) resumeActiveResultTimer();
+        else if (!resultActive) restorePausedResult();
+    };
     document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") pauseCooldownsForBackground();
-        else resumePausedCooldowns();
+        if (document.visibilityState === "hidden") pauseAppWork();
+        else resumeAppWork();
     });
-    window.addEventListener("pagehide", pauseCooldownsForBackground);
-    window.addEventListener("pageshow", resumePausedCooldowns);
+    window.addEventListener("pagehide", pauseAppWork);
+    window.addEventListener("pageshow", resumeAppWork);
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
     installHostGuards();
     if (TESTE_SEM_COOLDOWN_IA) {
         models.forEach(model => clearModelCooldown(analysisMode, model.id));
     }
+    const hasPausedResult = Boolean(readPausedResultSnapshot());
+    let restoredResult = false;
     if (document.visibilityState === "hidden") pauseCooldownsForBackground();
-    else resumePausedCooldowns();
-    if (!recoverPendingAnalysis()) updateSelectionControls();
+    else {
+        restoredResult = restorePausedResult();
+        resumePausedCooldowns();
+    }
+    if (!restoredResult && !(document.visibilityState === "hidden" && hasPausedResult) && !recoverPendingAnalysis()) {
+        updateSelectionControls();
+    }
     if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();
 })();
