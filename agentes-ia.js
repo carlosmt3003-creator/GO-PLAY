@@ -32,6 +32,7 @@
     const DURACOES_ENTRADA_MS = Object.freeze({ "SEM GALE": 23_000, G1: 30_000, G2: 30_000 });
     const PROGRESSOES = Object.freeze(["SEM GALE", "G1", "G2"]);
     const CHAVE_AVISOS = "goplay_agentes_avisos_topo";
+    const AUDIO_AVISO_URL = "assets/audio/notificacao-entrada-agentes.mp3?v=202612240754";
 
     const estados = new Map(AGENTES.map(agente => [agente.id, {
         ativo: false,
@@ -56,6 +57,9 @@
     let ultimoAgenteId = null;
     let primeiraEntradaExibida = false;
     let contextoAudioAvisos = null;
+    let bufferAudioAviso = null;
+    let carregamentoAudioAviso = null;
+    let audioAvisoFallback = null;
 
     function aleatorioEntre(minimo, maximo) {
         return minimo + Math.floor(Math.random() * (maximo - minimo + 1));
@@ -69,36 +73,76 @@
             if (contextoAudioAvisos.state === "suspended") {
                 contextoAudioAvisos.resume().catch(() => {});
             }
+            void carregarAudioAviso();
         } catch (_) {
             contextoAudioAvisos = null;
         }
     }
 
+    function carregarAudioAviso() {
+        if (bufferAudioAviso) return Promise.resolve(bufferAudioAviso);
+        if (carregamentoAudioAviso) return carregamentoAudioAviso;
+        if (!contextoAudioAvisos) return Promise.resolve(null);
+
+        carregamentoAudioAviso = fetch(AUDIO_AVISO_URL, { cache: "force-cache" })
+            .then(resposta => {
+                if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+                return resposta.arrayBuffer();
+            })
+            .then(dados => contextoAudioAvisos.decodeAudioData(dados))
+            .then(buffer => {
+                bufferAudioAviso = buffer;
+                return buffer;
+            })
+            .catch(erro => {
+                console.warn("Não foi possível carregar o áudio do aviso de entrada:", erro);
+                return null;
+            })
+            .finally(() => {
+                carregamentoAudioAviso = null;
+            });
+
+        return carregamentoAudioAviso;
+    }
+
+    function tocarAudioAvisoFallback() {
+        try {
+            if (!audioAvisoFallback) {
+                audioAvisoFallback = new Audio(AUDIO_AVISO_URL);
+                audioAvisoFallback.preload = "auto";
+            }
+            audioAvisoFallback.currentTime = 0;
+            const reproducao = audioAvisoFallback.play();
+            if (reproducao?.catch) reproducao.catch(() => {});
+        } catch (_) { /* O aviso visual continua funcionando sem áudio. */ }
+    }
+
     function tocarApitoAviso() {
         const contexto = contextoAudioAvisos;
-        if (!contexto || contexto.state === "closed") return;
+        if (!contexto || contexto.state === "closed") {
+            tocarAudioAvisoFallback();
+            return;
+        }
 
-        const emitir = () => {
-            if (contexto.state !== "running") return;
+        const reproduzir = async () => {
             try {
-                const agora = contexto.currentTime;
-                const oscilador = contexto.createOscillator();
-                const volume = contexto.createGain();
-                oscilador.type = "sine";
-                oscilador.frequency.setValueAtTime(880, agora);
-                oscilador.frequency.exponentialRampToValueAtTime(1046, agora + 0.16);
-                volume.gain.setValueAtTime(0.0001, agora);
-                volume.gain.exponentialRampToValueAtTime(0.075, agora + 0.012);
-                volume.gain.exponentialRampToValueAtTime(0.0001, agora + 0.2);
-                oscilador.connect(volume);
-                volume.connect(contexto.destination);
-                oscilador.start(agora);
-                oscilador.stop(agora + 0.21);
-            } catch (_) { /* O aviso visual continua funcionando sem áudio. */ }
+                if (contexto.state === "suspended") await contexto.resume();
+                const buffer = bufferAudioAviso || await carregarAudioAviso();
+                if (!buffer || contexto.state !== "running") {
+                    tocarAudioAvisoFallback();
+                    return;
+                }
+                const fonte = contexto.createBufferSource();
+                fonte.buffer = buffer;
+                fonte.connect(contexto.destination);
+                fonte.start();
+            } catch (erro) {
+                console.warn("Não foi possível reproduzir o áudio do aviso de entrada:", erro);
+                tocarAudioAvisoFallback();
+            }
         };
 
-        if (contexto.state === "running") emitir();
-        else if (contexto.state === "suspended") contexto.resume().then(emitir).catch(() => {});
+        void reproduzir();
     }
 
     function lerPreferenciaAvisos() {
