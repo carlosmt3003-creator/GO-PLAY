@@ -1,0 +1,59 @@
+/* GO PLAY — harmonização visual do módulo multimodelo; regras de IA permanecem inalteradas. */
+:root {
+    --bg: #07100c;
+    --surface: #0d1712;
+    --line: rgba(145, 171, 153, .16);
+    --text: #f1f6f2;
+    --muted: #98a99d;
+    --green: #20d98a;
+    --purple: #42bd83;
+}
+
+.analysis-frame {
+    background: linear-gradient(135deg, #16794f, #38c989 48%, #176c49);
+    box-shadow: 0 0 32px rgba(32, 217, 138, .12), 0 22px 64px rgba(0, 0, 0, .48);
+}
+.analysis-card {
+    background: radial-gradient(100% 36% at 0 0, rgba(32, 217, 138, .075), transparent 72%), #07100c;
+}
+.analysis-brand h1 {
+    background: linear-gradient(90deg, #fff, #d5f8e2 72%, #a9e8c2);
+    background-clip: text;
+    -webkit-background-clip: text;
+}
+.icon-button:hover { border-color: rgba(32, 217, 138, .5); background: rgba(32, 217, 138, .07); }
+.icon-button:focus-visible, .model-option:focus-within, .generate-button:focus-visible { outline-color: #8deabb; }
+.icon-button.sound-toggle.is-audio-on {
+    border-color: rgba(32, 217, 138, .42);
+    background: rgba(32, 217, 138, .05);
+    box-shadow: 0 0 9px rgba(32, 217, 138, .1), inset 0 0 6px rgba(32, 217, 138, .035);
+}
+.model-option:hover { border-color: rgba(32, 217, 138, .36); }
+.model-option:has(input:checked) {
+    border-color: rgba(69, 223, 160, .7);
+    background: linear-gradient(145deg, rgba(16, 46, 30, .68), rgba(12, 18, 14, .98));
+    box-shadow: inset 0 0 0 1px rgba(32, 217, 138, .1), 0 0 16px rgba(32, 217, 138, .07);
+}
+.model-option.is-locked .model-copy small { color: #d5bd7d; }
+.history-grid.is-running::after {
+    background: linear-gradient(90deg, transparent, rgba(32, 217, 138, .12), rgba(190, 255, 218, .7), rgba(32, 217, 138, .1), transparent);
+}
+.generate-button {
+    border-color: rgba(102, 230, 164, .3);
+    background: linear-gradient(105deg, #126e46, #1ba76a 52%, #14784d);
+    box-shadow: 0 9px 24px rgba(22, 126, 79, .18), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.generate-button:hover:not(:disabled) { box-shadow: 0 11px 28px rgba(32, 217, 138, .2); }
+.generate-button:after { background: linear-gradient(90deg, transparent, rgba(223, 255, 237, .28), transparent); }
+.analysis-footer { border-top-color: rgba(145, 171, 153, .12); background: rgba(0, 0, 0, .12); }
+
+/* O resultado BANCA/PLAYER mantém a distinção semântica vermelho/azul. */
+.gpt-scan-result:not(.is-banca):not(.is-player):not(.is-unavailable) {
+    background: radial-gradient(circle at 50% 48%, rgba(32, 217, 138, .16), transparent 58%), #050a07;
+}
+.gpt-scan-result__gale[data-level="g2"] {
+    border-color: rgba(107, 220, 164, .58);
+    color: #e4fff0;
+    background: rgba(26, 133, 82, .3);
+    box-shadow: 0 0 14px rgba(32, 217, 138, .17);
+}
