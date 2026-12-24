@@ -626,6 +626,7 @@
         const entrada = Math.random() < 0.5 ? "PLAYER" : "BANCA";
         const progressao = PROGRESSOES[aleatorioEntre(0, PROGRESSOES.length - 1)];
         const duracaoEntradaMs = DURACOES_ENTRADA_MS[progressao];
+        window.dispatchEvent(new CustomEvent("goplay:agent-entry", { detail: { agent: agente.nome, entry: entrada, percentage: porcentagem, progression: progressao } }));
         entradaAtual = { agenteId: id };
         ultimoAgenteId = id;
         primeiraEntradaExibida = true;

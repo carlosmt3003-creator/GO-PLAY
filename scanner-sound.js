@@ -8,13 +8,20 @@ const scannerSound = (() => {
     const MASTER_AUDIO_STORAGE_KEY = "goplay_master_audio_muted";
     let audio = null;
     let isPlaying = false;
-    let isMuted = readMutedPreference();
+    let masterMuted = readMutedPreference();
+    let scannerMuted = readScannerMutedPreference();
+    let isMuted = masterMuted || scannerMuted;
     let userVolume = 0.7;
     let onEndCallback = null;
     let fadeOutTimer = null;
 
     function readMutedPreference() {
         try { return localStorage.getItem(MASTER_AUDIO_STORAGE_KEY) === "true"; }
+        catch (_) { return false; }
+    }
+
+    function readScannerMutedPreference() {
+        try { return localStorage.getItem("goplay_scanner_audio_muted") === "true"; }
         catch (_) { return false; }
     }
 
@@ -93,7 +100,14 @@ const scannerSound = (() => {
     }
 
     function setMuted(value) {
-        isMuted = Boolean(value);
+        masterMuted = Boolean(value);
+        isMuted = masterMuted || scannerMuted;
+        if (isMuted) stop();
+    }
+
+    function setScannerMuted(value) {
+        scannerMuted = Boolean(value);
+        isMuted = masterMuted || scannerMuted;
         if (isMuted) stop();
     }
 
@@ -108,6 +122,7 @@ const scannerSound = (() => {
 
     window.addEventListener("storage", event => {
         if (event.key === MASTER_AUDIO_STORAGE_KEY) setMuted(event.newValue === "true");
+        if (event.key === "goplay_scanner_audio_muted") setScannerMuted(event.newValue === "true");
     });
 
     if (document.readyState === "loading") {
@@ -116,5 +131,8 @@ const scannerSound = (() => {
         loadAudio();
     }
 
-    return { start, stop, setMuted, isMuted: () => isMuted, setVolume, getDuration };
+    return { start, stop, setMuted, setScannerMuted, isMuted: () => isMuted, setVolume, getDuration };
 })();
+
+// Exposição controlada para o painel de preferências do GO PLAY.
+window.scannerSound = scannerSound;
