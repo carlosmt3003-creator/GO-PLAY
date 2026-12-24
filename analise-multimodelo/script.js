@@ -16,6 +16,7 @@
     const BLOQUEIO_IA = 150_000;
     const TESTE_SEM_COOLDOWN_IA = false;
     const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
+    const PAUSED_COOLDOWNS_KEY = "goplay_mm_v3_paused_cooldowns";
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -573,6 +574,7 @@
         stages.forEach(model => writeCooldown(mode, model.id, startedAt, unlockAt));
         updateSelectionControls();
         ensureCooldownRefresh();
+        if (document.visibilityState === "hidden") pauseCooldownsForBackground();
     }
 
     function clearModelCooldown(mode, modelId) {
@@ -630,6 +632,7 @@
 
     function animateCooldownBorders() {
         cooldownAnimationFrame = null;
+        if (document.visibilityState === "hidden") return;
         if (TESTE_SEM_COOLDOWN_IA) {
             document.querySelectorAll(".model-grid--brands .model-option[data-model]")
                 .forEach(clearCooldownOutline);
@@ -667,13 +670,14 @@
     }
 
     function refreshCooldownBorders() {
+        if (document.visibilityState === "hidden") return;
         if (cooldownAnimationFrame === null) {
             cooldownAnimationFrame = window.requestAnimationFrame(animateCooldownBorders);
         }
     }
 
     function ensureCooldownRefresh() {
-        if (cooldownInterval !== null) return;
+        if (cooldownInterval !== null || document.visibilityState === "hidden") return;
         cooldownInterval = window.setInterval(() => {
             updateSelectionControls();
             if (models.every(model => !isModelLocked(model.id))) {
@@ -681,6 +685,67 @@
                 cooldownInterval = null;
             }
         }, 1000);
+    }
+
+    function readPausedCooldowns() {
+        try {
+            const value = JSON.parse(localStorage.getItem(PAUSED_COOLDOWNS_KEY) || "[]");
+            return Array.isArray(value) ? value.filter(item => item && typeof item.modelId === "string") : [];
+        } catch (_) { return []; }
+    }
+
+    function pauseCooldownsForBackground() {
+        const pausedByModel = new Map(readPausedCooldowns().map(item => [item.modelId, item]));
+        const mode = getGameMode();
+        const now = Date.now();
+        models.forEach(model => {
+            if (pausedByModel.has(model.id)) return;
+            const endsAt = getModelEnd(mode, model.id);
+            if (!endsAt || endsAt <= now) return;
+            const startedAt = getModelStart(mode, model.id) || endsAt - BLOQUEIO_IA;
+            pausedByModel.set(model.id, {
+                modelId: model.id,
+                mode,
+                totalMs: Math.max(1, Math.min(BLOQUEIO_IA, endsAt - startedAt)),
+                remainingMs: Math.max(0, Math.min(BLOQUEIO_IA, endsAt - now))
+            });
+        });
+
+        try {
+            const snapshot = [...pausedByModel.values()].filter(item => Number(item.remainingMs) > 0);
+            if (snapshot.length) localStorage.setItem(PAUSED_COOLDOWNS_KEY, JSON.stringify(snapshot));
+            else localStorage.removeItem(PAUSED_COOLDOWNS_KEY);
+        } catch (_) { /* A sessão segue sem persistência se o armazenamento estiver indisponível. */ }
+
+        if (cooldownInterval !== null) {
+            clearInterval(cooldownInterval);
+            cooldownInterval = null;
+        }
+        if (cooldownAnimationFrame !== null) {
+            window.cancelAnimationFrame?.(cooldownAnimationFrame);
+            cooldownAnimationFrame = null;
+        }
+    }
+
+    function resumePausedCooldowns() {
+        if (document.visibilityState === "hidden") return;
+        const snapshot = readPausedCooldowns();
+        if (!snapshot.length) return;
+
+        const now = Date.now();
+        snapshot.forEach(item => {
+            if (!models.some(model => model.id === item.modelId)) return;
+            const remainingMs = Math.max(0, Math.min(BLOQUEIO_IA, Number(item.remainingMs) || 0));
+            if (!remainingMs) return;
+            const totalMs = Math.max(remainingMs, Math.min(BLOQUEIO_IA, Number(item.totalMs) || BLOQUEIO_IA));
+            const mode = item.mode === "football" ? "football" : "mega";
+            writeCooldown(mode, item.modelId, now - (totalMs - remainingMs), now + remainingMs);
+        });
+
+        try { localStorage.removeItem(PAUSED_COOLDOWNS_KEY); }
+        catch (_) { /* A memória mantém os temporizadores durante esta sessão. */ }
+        updateSelectionControls();
+        if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();
     }
 
     function resetAnalysisBox() {
@@ -851,12 +916,20 @@
     });
     syncAudioMuteButtons();
     window.addEventListener("resize", refreshCooldownBorders, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") pauseCooldownsForBackground();
+        else resumePausedCooldowns();
+    });
+    window.addEventListener("pagehide", pauseCooldownsForBackground);
+    window.addEventListener("pageshow", resumePausedCooldowns);
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
     installHostGuards();
     if (TESTE_SEM_COOLDOWN_IA) {
         models.forEach(model => clearModelCooldown(analysisMode, model.id));
     }
+    if (document.visibilityState === "hidden") pauseCooldownsForBackground();
+    else resumePausedCooldowns();
     if (!recoverPendingAnalysis()) updateSelectionControls();
     if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();
 })();
