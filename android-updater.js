@@ -27,6 +27,7 @@
     else button.textContent = label;
     button.setAttribute("aria-label", label);
     button.disabled = state === "checking";
+    button.hidden = native && state !== "update";
   }
   function showUpdateNotice(data) {
     if (!native || document.getElementById("androidUpdateNotice")) return;

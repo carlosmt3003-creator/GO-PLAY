@@ -6015,79 +6015,6 @@ body {
     text-shadow: none;
 }
 
-.notification-area {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    margin: 18px auto 22px;
-    padding: 0 15px;
-}
-
-#ativarNotificacoes {
-    width: 100%;
-    max-width: 340px;
-    min-height: 48px;
-    padding: 13px 20px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-
-    background: linear-gradient(135deg, #123d29, #087b43);
-    border: 1px solid #20c875;
-    border-radius: 8px;
-
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.7px;
-
-    cursor: pointer;
-    transition: all 0.25s ease;
-    box-shadow: 0 4px 18px rgba(0, 200, 100, 0.12);
-}
-
-#ativarNotificacoes:hover {
-    background: linear-gradient(135deg, #17613b, #0a9d55);
-    box-shadow: 0 0 22px rgba(0, 220, 110, 0.25);
-    transform: translateY(-2px);
-}
-
-#ativarNotificacoes:active {
-    transform: scale(0.97);
-}
-
-#ativarNotificacoes:disabled {
-    opacity: 0.6;
-    cursor: wait;
-    transform: none;
-}
-
-#statusNotificacao {
-    min-height: 16px;
-    margin: 0;
-    color: #9daea4;
-    font-size: 11px;
-    font-weight: 600;
-    text-align: center;
-}
-
-@media (max-width: 480px) {
-    .notification-area {
-        margin: 14px auto 18px;
-    }
-
-    #ativarNotificacoes {
-        max-width: 100%;
-        font-size: 12px;
-    }
-}
-
 .certeira-widget .certeira-ai-all-option {
     grid-column: 1 / -1;
     min-height: 76px;
@@ -6163,10 +6090,6 @@ body {
     .ca-ai-detail-label { font-size: 9px; letter-spacing: 1.5px; }
     .ca-ai-details .ca-analysis-level,
     .ca-ai-details .ca-protection { min-height: 38px; font-size: 19px; }
-}
-
-.notification-area[hidden] {
-    display: none !important;
 }
 
 .certeira-widget .certeira-ai-option {
