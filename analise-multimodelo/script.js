@@ -1010,6 +1010,13 @@
     }
 
     function startAnalysis(forcedModel = null) {
+        try {
+            const maintenance = hostContext.window?.GOPlayMaintenance;
+            if (maintenance?.isActive()) {
+                maintenance.showMessage(maintenance.messages.analysis, "error");
+                return;
+            }
+        } catch (_) { /* O módulo segue o fluxo normal se estiver fora do painel anfitrião. */ }
         if (running || resultActive) return;
         const mode = getGameMode();
         const selectedValue = forcedModel || $("input[name='analysisModel']:checked")?.value || "all";
@@ -1059,6 +1066,18 @@
         startScannerTimeline();
     }
 
+    function cancelAnalysisForMaintenance() {
+        if (!hostContext.window?.GOPlayMaintenance?.isActive() || !running) return;
+        clearTimers();
+        stopScanner();
+        running = false;
+        analysisDeadline = 0;
+        clearPendingAnalysis();
+        elements.scanner.hidden = true;
+        setHostRunning(false);
+        updateSelectionControls();
+    }
+
     function updateForGameMode() {
         if (running) return;
         updateSelectionControls();
@@ -1105,6 +1124,7 @@
         finishAnalysis();
     });
     elements.generate.addEventListener("click", () => startAnalysis("all"));
+    window.addEventListener("goplay:maintenance-activated", cancelAnalysisForMaintenance);
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
     window.addEventListener("storage", event => {
@@ -1137,14 +1157,20 @@
     if (TESTE_SEM_COOLDOWN_IA) {
         models.forEach(model => clearModelCooldown(analysisMode, model.id));
     }
-    const hasPausedResult = Boolean(readPausedResultSnapshot());
+    const maintenanceActive = Boolean(hostContext.window?.GOPlayMaintenance?.isActive());
+    const hasPausedResult = maintenanceActive ? false : Boolean(readPausedResultSnapshot());
     let restoredResult = false;
-    if (document.visibilityState === "hidden") pauseCooldownsForBackground();
+    if (maintenanceActive) {
+        clearPendingAnalysis();
+        clearPausedResultSnapshot();
+        elements.scanner.hidden = true;
+        updateSelectionControls();
+    } else if (document.visibilityState === "hidden") pauseCooldownsForBackground();
     else {
         restoredResult = restorePausedResult();
         resumePausedCooldowns();
     }
-    if (!restoredResult && !(document.visibilityState === "hidden" && hasPausedResult) && !recoverPendingAnalysis()) {
+    if (!maintenanceActive && !restoredResult && !(document.visibilityState === "hidden" && hasPausedResult) && !recoverPendingAnalysis()) {
         updateSelectionControls();
     }
     if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();

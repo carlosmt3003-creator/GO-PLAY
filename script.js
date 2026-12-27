@@ -1113,6 +1113,10 @@ function renderDoublesAISummary(results) {
    ANÁLISE DE DUPLOS (com scanner novo)
 ========================================== */
 async function generateDoublesDemo() {
+    if (window.GOPlayMaintenance?.isActive()) {
+        window.GOPlayMaintenance.showMessage(window.GOPlayMaintenance.messages.doubles, "info");
+        return;
+    }
     if (!navigationReady) return;
     if (doublesRunning) return;
     if (isCooldownActive("doubles")) return;
@@ -1163,11 +1167,13 @@ async function generateDoublesDemo() {
             throw new Error("Controlador do scanner Duplos não carregou.");
         }
         const scannerCompleted = await window.runDuplosScannerAnimation();
+        if (window.GOPlayMaintenance?.isActive()) return;
         if (!scannerCompleted) throw new Error("Não foi possível iniciar o scanner Duplos.");
 
         fillDice();
 
         await sleep(1300);
+        if (window.GOPlayMaintenance?.isActive()) return;
         doublesSummary.classList.remove("hidden");
 
         // Duplos não usa nível de gale; mantém o tempo padrão de 40 segundos.
@@ -1189,6 +1195,15 @@ async function generateDoublesDemo() {
 }
 
 doublesButton?.addEventListener("click", generateDoublesDemo);
+window.addEventListener("goplay:maintenance-activated", () => {
+    if (!doublesRunning) return;
+    window.cancelDuplosScannerAnimation?.();
+    stopDiceScanner();
+    document.getElementById("diceScanner")?.setAttribute("hidden", "");
+    document.querySelector(".doubles-panel")?.classList.remove("is-scanning", "scan-active");
+    doublesSummary?.classList.add("hidden");
+    updateAnalysisAccess();
+});
 
 
 /* ==========================================

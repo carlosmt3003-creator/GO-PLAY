@@ -83,6 +83,7 @@
     s.querySelectorAll(".cs-corner").forEach(c => c.style.margin = `${-open}px`);
   }
 
+  let cancelActiveRun = null;
   async function runDuplosScannerAnimation() {
     if (running) return false;
     const scanner = document.getElementById("diceScanner");
@@ -91,6 +92,16 @@
     const panel = document.querySelector(".doubles-panel");
     running = true;
     let source = null;
+    let cancelled = false;
+    let frameId = null;
+    let resolveAnimation = null;
+    cancelActiveRun = () => {
+      cancelled = true;
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = null;
+      try { source?.stop(); } catch {}
+      resolveAnimation?.();
+    };
     try {
       diceArea?.classList.remove("cs-reveal");
       if (enabled) {
@@ -99,6 +110,7 @@
         try { resumed = ctx?.resume() || Promise.resolve(); } catch {}
         // Aguarda somente a preparação real do áudio; ele e a animação começam juntos.
         await Promise.all([loading, Promise.resolve(resumed).catch(() => {})]);
+        if (cancelled) return false;
         if (buffer) TOTAL = buffer.duration * 1000;
         if (enabled && buffer && ctx?.state === "running") {
           source = ctx.createBufferSource();
@@ -115,14 +127,20 @@
       scanner.setAttribute("aria-busy", "true");
       const t0 = performance.now();
       await new Promise(done => {
+        resolveAnimation = done;
         const frame = () => {
+          if (cancelled) return done();
           const t = performance.now() - t0;
           render(Math.min(t, TOTAL));
-          t < TOTAL ? requestAnimationFrame(frame) : done();
+          if (t < TOTAL) frameId = requestAnimationFrame(frame);
+          else done();
         };
         frame();
       });
+      if (cancelled) return false;
     } finally {
+      cancelActiveRun = null;
+      resolveAnimation = null;
       scanner.hidden = true;
       scanner.setAttribute("aria-busy", "false");
       panel?.classList.remove("scan-active");
@@ -144,6 +162,8 @@
       activeSource = null;
     }
   }
+  window.cancelDuplosScannerAnimation = () => cancelActiveRun?.();
+  window.addEventListener("goplay:maintenance-activated", () => cancelActiveRun?.());
   window.runDuplosScannerAnimation = runDuplosScannerAnimation;
   window.setDuplosScannerSound = setDuplosScannerSound;
   window.renderDuplosScannerFrame = render;
