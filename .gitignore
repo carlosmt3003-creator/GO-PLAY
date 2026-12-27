@@ -1,0 +1,14 @@
+# Ferramentas e builds locais
+.android-sdk/
+.gradle-dist/
+**/.gradle/
+**/build/
+local.properties
+
+# Chaves privadas de assinatura
+*.jks
+*.keystore
+*.p12
+
+# Pacotes gerados localmente
+GO-PLAY-PROJETO-COMPLETO.zip

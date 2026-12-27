@@ -1,7 +1,19 @@
 (() => {
   "use strict";
+
+  // Dentro do APK: esconde download, atualização e notificações do navegador.
+  const ua = navigator.userAgent;
+  const dentroDoApp = /GoPlayApp/.test(ua) ||
+    (/; wv\)/.test(ua) && !/FBAN|FBAV|Instagram/.test(ua));
+  if (dentroDoApp) {
+    const style = document.createElement("style");
+    style.textContent = "#goplayAppButton,#installAppButton,.goplay-app-download," +
+      "#androidUpdateDialog,#androidUpdateNotice,.notification-area{display:none!important}";
+    document.head.appendChild(style);
+    return;
+  }
   const MANIFEST_URL = "https://gouveiafrontier.com.br/android-update.json";
-  const FALLBACK_APK_URL = "https://gouveiafrontier.com.br/downloads/goplay-1.1.0.apk";
+  const FALLBACK_APK_URL = "https://gouveiafrontier.com.br/downloads/goplay-1.2.0-remote.apk";
   const APP_ID = "br.com.gouveiafrontier.goplay";
   const button = document.getElementById("installAppButton") || document.getElementById("goplayAppButton");
   if (!button) return;
@@ -27,7 +39,6 @@
     else button.textContent = label;
     button.setAttribute("aria-label", label);
     button.disabled = state === "checking";
-    button.hidden = native && state !== "update";
   }
   function showUpdateNotice(data) {
     if (!native || document.getElementById("androidUpdateNotice")) return;
@@ -122,7 +133,7 @@
   button.addEventListener("click", async () => {
     if (button.dataset.appState === "checking") return;
     if (!native) {
-      const url = manifest?.apkUrl || FALLBACK_APK_URL;
+      const url = FALLBACK_APK_URL;
       window.location.href = url;
       return;
     }

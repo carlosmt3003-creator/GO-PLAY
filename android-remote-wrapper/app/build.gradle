@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.com.gouveiafrontier.goplay'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.com.gouveiafrontier.goplay'
+        minSdk 24
+        targetSdk 35
+        versionCode 3
+        versionName '1.2.0-remote'
+    }
+
+    signingConfigs {
+        release {
+            def ks = rootProject.file('goplay-release.jks')
+            storeFile ks
+            storePassword System.getenv('GOPLAY_KEYSTORE_PASSWORD') ?: 'change-me-local-only'
+            keyAlias 'goplay'
+            keyPassword System.getenv('GOPLAY_KEY_PASSWORD') ?: 'change-me-local-only'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+}
+
+// O APK carrega o site oficial remoto. Alterações no GitHub Pages entram no app
+// assim que o WebView recarrega a página, sem recompilar o APK.
