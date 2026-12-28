@@ -38,7 +38,7 @@
         randomBonus: { min: 1, max: 10 },
         randomBonus25: { min: 1, max: 25 },
         unlimitedDays: 30,         // duração do código ilimitado
-        codesEnabled: false,       // resgate temporariamente bloqueado
+        codesEnabled: true,        // resgate de códigos liberado
         whatsapp: "5538997425368",
         storageKey: TEST ? "goplay_limits_v1_teste" : "goplay_limits_v1",
         maxWrongCodes: 5,          // tentativas erradas seguidas
