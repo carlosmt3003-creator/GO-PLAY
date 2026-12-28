@@ -28,33 +28,7 @@
 
     <title>GO PLAY | Análise Mega Sic Bac</title>
     <script>
-        const requestedGame = new URLSearchParams(window.location.search).get("game");
-        if (requestedGame === "football") {
-            window.location.replace("escolha-jogo.html#football-maintenance");
-        } else {
-            document.documentElement.dataset.gameMode = "mega";
-        }
-
-        (() => {
-            const maintenanceUrl = "escolha-jogo.html#football-maintenance";
-            const isFootballTarget = target => Boolean(
-                target?.closest?.('[data-game-mode="football"], a[href*="game=football"], a[href*="football"]')
-            );
-            const blockFootballNavigation = event => {
-                if (!isFootballTarget(event.target)) return;
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                window.location.replace(maintenanceUrl);
-            };
-
-            document.addEventListener("click", blockFootballNavigation, true);
-            document.addEventListener("auxclick", blockFootballNavigation, true);
-            document.addEventListener("keydown", event => {
-                if ((event.key === "Enter" || event.key === " ") && isFootballTarget(event.target)) {
-                    blockFootballNavigation(event);
-                }
-            }, true);
-        })();
+        document.documentElement.dataset.gameMode = "mega";
     </script>
 
     <meta name="application-name" content="GO PLAY">
@@ -77,8 +51,6 @@
     <link rel="stylesheet" href="style.css?v=202612281430">
     <link rel="stylesheet" href="assets/scanner-duplos/scanner-duplos-v2.css?v=202612240729">
     <link rel="stylesheet" href="agentes-ia.css?v=202612231832">
-    <link rel="stylesheet" href="game-selector.css?v=1">
-    <link rel="stylesheet" href="football-blitz.css?v=202612231805">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
     <script src="goplay-intro.js?v=2" defer></script>
@@ -191,15 +163,6 @@
                 <h1 id="gamePanelTitle">A IA chegou aos jogos</h1>
                 <span id="gamePanelVersion">INTELIGÊNCIA ARTIFICIAL NOS JOGOS</span>
             </div>
-
-            <nav class="game-selector" aria-label="Selecionar jogo">
-                <button type="button" class="game-selector__option game-selector__option--active" data-game-mode="mega" aria-current="page">
-                    Mega Sic Bac
-                </button>
-                <span class="game-selector__option game-selector__option--maintenance" data-game-mode="football" role="status" aria-label="Football Blitz em manutenção" aria-disabled="true" title="Football Blitz está temporariamente em manutenção">
-                    <span>FOOTBALL BLITZ · MANUTENÇÃO</span>
-                </span>
-            </nav>
 
             <button
                 type="button"
@@ -777,7 +740,6 @@
 <script src="assets/scanner-duplos/scanner-duplos-v2.js?v=202612240736"></script>
 <script src="script.js?v=202612271547"></script>
 <script src="qia-cloud-sync.js?v=2026122101"></script>
-<script src="football-blitz.js?v=202612281430"></script>
 <script src="disable-web-push.js?v=1"></script>
 <script src="shortcut-protection.js?v=202612231805"></script>
 
