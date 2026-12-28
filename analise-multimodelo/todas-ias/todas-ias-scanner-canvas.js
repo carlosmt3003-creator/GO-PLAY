@@ -1,511 +1,293 @@
 "use strict";
-
 (() => {
+  const C = {
+    model: "all", event: "all-ias", logos: [["claude", "Claude"], ["gpt", "GPT"], ["gemini", "Gemini"], ["deepseek", "DeepSeek"]],
+    t: { scan: 1.8, analyze: 4.6, merge: 6.8, lock: 8.0, end: 10.2 },
+    root: 55, sweep: 1700, reverb: 0.55, wave: "triangle",
+    scale: [1, 1.125, 1.25, 1.5, 1.875], chord: [1, 1.5, 2, 2.5], nodes: 32,
+    bg: "#05070c", colors: ["#8fa8ff", "#ffffff"],
+    motif: ({ t, x, y, R, TAU, arc, a }) => { // um arco por IA, na cor de cada uma
+      ["#d97757", "#19c39c", "#a78bfa", "#4d6bfe"].forEach((c, i) => arc(x, y, R * 1.38, a, c, 3, i * TAU / 4 + t * 0.5 - TAU / 4 - 0.6, 1.2));
+    }
+  };
   const grid = document.getElementById("historyGrid");
   const canvas = document.getElementById("gptParticleCanvas");
   const ctx = canvas?.getContext("2d");
-
   if (!grid || !ctx) return;
 
-  const AUDIO_URL = "./audio/ai-scanner-cinematic.mp3?v=202612231331";
-
-  const REDUCED =
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-
-  const IAS = [
-    { name: "gpt", rgb: "120, 200, 255" },
-    { name: "claude", rgb: "255, 150, 90" },
-    { name: "gemini", rgb: "170, 125, 255" },
-    { name: "deepseek", rgb: "70, 110, 255" }
-  ];
-
-  IAS.forEach(ia => {
-    ia.img = new Image();
-    ia.img.src = `../img/${ia.name}.webp`;
-  });
-
-  // Mesma duração do MP3 (5,9 s).
-  const T = { scan: 900, orbit: 2200, fuse: 3100, impact: 3700, seal: 4700, sign: 5200, end: 5900 };
-
-  // Instantes dos pulsos, idênticos aos do MP3.
-  const PULSES = [1000, 1190, 1370, 1540, 1700, 1850, 1990, 2120, 2250, 2370, 2480, 2590, 2690, 2790, 2880, 2970, 3050];
-
-  let w = 1, h = 1, dots = [];
-  let raf = 0, t0 = 0, running = false, starting = false, runId = 0;
-
+  /* Linha do tempo única: imagem e som leem os mesmos instantes (segundos). */
+  const T = C.t, END = T.end, TAU = Math.PI * 2;
+  const TICKS = Array.from({ length: C.nodes }, (_, i) => T.analyze + i * (T.merge - T.analyze - 0.15) / C.nodes);
+  const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const clamp = v => Math.min(1, Math.max(0, v));
-  const ease = v => v * v * (3 - 2 * v);
-  const out = v => 1 - Math.pow(1 - v, 3);
-  const span = (t, a, b) => clamp((t - a) / (b - a));
-  const mix = (a, b, k) => a + (b - a) * k;
-  const rgba = (rgb, a) => `rgba(${rgb}, ${a})`;
+  const ph = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = x => x * x * (3 - 2 * x);
+  // posição da linha de leitura: -1 (topo) a 1 (base), ida e volta
+  const scanPos = t => -Math.cos(ph(t, T.scan, T.analyze) * TAU);
 
-  /* ---------------- ÁUDIO ---------------- */
+  let W = 1, H = 1, raf = 0, t0 = 0, run = 0, running = false, done = false;
+  let ac = null, out = null, voice = null, rendered = null, volume = 0.8, muted = false;
 
-  let audioCtx = null, gainNode = null, buffer = null, loading = null;
-  let voice = null, fallback = null, volume = 0.8, token = 0;
+  /* ---------- som: renderizado uma vez, com a duração exata da animação ---------- */
 
-  function isAudioAllowed() {
-    try {
-      return localStorage.getItem("goplay_master_audio_muted") !== "true" &&
-        localStorage.getItem("goplay_ai_audio_muted") !== "true";
-    } catch (_) {
-      return true;
-    }
-  }
+  function render(rate) {
+    const o = new OfflineAudioContext(2, Math.ceil(END * rate), rate);
+    const comp = o.createDynamicsCompressor(), master = o.createGain(), verb = o.createConvolver(), wet = o.createGain();
+    comp.threshold.value = -16; comp.ratio.value = 4;
+    master.connect(comp).connect(o.destination);
+    master.gain.setValueAtTime(1, END - 0.5);
+    master.gain.linearRampToValueAtTime(0, END);
+    const ir = o.createBuffer(2, rate * 1.6, rate), noise = o.createBuffer(1, rate * 2, rate);
+    for (let c = 0; c < 2; c++) ir.getChannelData(c).forEach((_, i, d) => d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2));
+    noise.getChannelData(0).forEach((_, i, d) => d[i] = Math.random() * 2 - 1);
+    verb.buffer = ir; wet.gain.value = C.reverb; verb.connect(wet).connect(master);
 
-  function initScannerAudio() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-
-    if (!AC) {
-      fallback = fallback || new Audio(AUDIO_URL);
-      return Promise.resolve();
-    }
-
-    if (!audioCtx || audioCtx.state === "closed") {
-      audioCtx = new AC();
-      gainNode = audioCtx.createGain();
-      gainNode.gain.value = volume;
-      gainNode.connect(audioCtx.destination);
-    }
-
-    loading = loading || fetch(AUDIO_URL)
-      .then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.arrayBuffer();
-      })
-      .then(data => new Promise((ok, fail) => audioCtx.decodeAudioData(data, ok, fail)))
-      .then(decoded => { buffer = decoded; })
-      .catch(error => {
-        console.warn("Áudio do scanner:", error);
-        loading = null; // permite tentar de novo
-        fallback = fallback || new Audio(AUDIO_URL);
-      });
-
-    return loading;
-  }
-
-  // Toca o MP3 a partir do ponto em que a animação está.
-  async function playScannerAudio(fromBeginning = false) {
-    stopScannerAudio();
-    if (!running || !isAudioAllowed()) return false;
-
-    const mine = token;
-
-    try {
-      const ready = initScannerAudio();
-      const resumed = audioCtx?.resume();
-      await ready;
-      await resumed;
-
-      if (mine !== token || !running || !isAudioAllowed()) return false;
-
-      const offset = fromBeginning || starting ? 0 : elapsed(performance.now()) / 1000;
-      if (offset >= T.end / 1000) return false;
-
-      if (buffer) {
-        const source = audioCtx.createBufferSource();
-        const fade = audioCtx.createGain();
-
-        source.buffer = buffer;
-        source.connect(fade).connect(gainNode);
-
-        fade.gain.setValueAtTime(offset > 0.05 ? 0 : 1, audioCtx.currentTime);
-        fade.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 0.02);
-
-        source.onended = () => {
-          source.disconnect();
-          fade.disconnect();
-          if (voice?.source === source) voice = null;
-        };
-
-        if (fromBeginning || starting) t0 = performance.now();
-        source.start(0, Math.max(0, offset));
-        voice = { source, fade };
-        return true;
-      } else if (fallback) {
-        fallback.currentTime = offset;
-        fallback.volume = volume;
-        await fallback.play();
-        if (fromBeginning || starting) t0 = performance.now() - fallback.currentTime * 1000;
-        return true;
+    function tone({ at, dur, f, to = f, vol, type = "sine", pan = 0, atk = 0.008, send = 0.5, hiss, q = 4, swell }) {
+      const g = o.createGain(), p = o.createStereoPanner(), s = o.createGain();
+      let src, freq;
+      if (hiss) {
+        src = o.createBufferSource(); src.buffer = noise; src.loop = true;
+        const bp = o.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = q;
+        src.connect(bp).connect(g); freq = bp.frequency;
+      } else {
+        src = o.createOscillator(); src.type = type; src.connect(g); freq = src.frequency;
       }
-    } catch (_) {
-      // Bloqueio ou falha de áudio não interrompe a animação.
+      freq.setValueAtTime(f, at); freq.exponentialRampToValueAtTime(to, at + dur);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol, at + (swell ? dur * swell : atk));
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      p.pan.value = pan; s.gain.value = send;
+      g.connect(p).connect(master); p.connect(s).connect(verb);
+      src.start(at); src.stop(at + dur + 0.02);
     }
-    return false;
+    const R = C.root;
+
+    // 1. inicialização: base grave e um toque por segmento do anel
+    tone({ at: 0, dur: T.scan, f: R, vol: 0.2, swell: 0.6 });
+    tone({ at: 0, dur: T.scan, f: R * 1.5, vol: 0.07, swell: 0.7, type: "triangle" });
+    for (let i = 0; i < 6; i++) tone({ at: 0.15 + i * (T.scan - 0.5) / 6, dur: 0.18, f: R * 8 * C.scale[i % C.scale.length], vol: 0.06, type: C.wave, pan: (i - 2.5) / 3 });
+
+    // 2. varredura: o filtro sobe e desce junto com a linha na tela
+    const len = T.analyze - T.scan;
+    for (let i = 0; i < 16; i++) {
+      const a = T.scan + i * len / 16, hz = x => C.sweep * Math.pow(2, -scanPos(x) * 1.6);
+      tone({ at: a, dur: len / 16 + 0.08, f: hz(a), to: hz(a + len / 16), vol: 0.16, hiss: true, q: 7, atk: 0.07 });
+      tone({ at: a, dur: len / 16 + 0.08, f: hz(a) / 4, to: hz(a + len / 16) / 4, vol: 0.035, atk: 0.07 });
+    }
+    [T.scan, T.scan + len / 2].forEach(a => tone({ at: a, dur: 0.6, f: R * 2, to: R, vol: 0.28 }));
+
+    // 3. análise: cada ponto que acende tem o seu som, no mesmo lado da tela
+    TICKS.forEach((at, i) => {
+      const f = R * 8 * C.scale[(i * 3) % C.scale.length];
+      tone({ at, dur: 0.14, f, vol: 0.08, type: C.wave, pan: Math.cos(i / C.nodes * TAU) * 0.7 });
+      tone({ at, dur: 0.025, f: 5200, vol: 0.05, hiss: true, q: 2, atk: 0.002 });
+      if (i % 4 === 0) tone({ at, dur: 0.35, f: R, to: R * 0.75, vol: 0.18 });
+    });
+
+    // 4. convergência: tensão crescente até o travamento
+    const m = T.lock - T.merge;
+    tone({ at: T.merge, dur: m, f: 300, to: 6000, vol: 0.2, hiss: true, q: 1.5, swell: 0.96 });
+    tone({ at: T.merge, dur: m, f: R * 2, to: R * 8, vol: 0.09, swell: 0.96, type: "triangle" });
+
+    // 5. confirmação e cauda, terminando junto com a imagem
+    tone({ at: T.lock, dur: 0.9, f: R * 2.5, to: R * 0.8, vol: 0.55, atk: 0.004 });
+    tone({ at: T.lock, dur: 0.12, f: 2400, vol: 0.18, hiss: true, q: 0.8, atk: 0.002 });
+    C.chord.forEach((n, i) => tone({ at: T.lock + i * 0.035, dur: END - T.lock - i * 0.035, f: R * 4 * n, vol: 0.085, type: i ? "sine" : "triangle", pan: (i - 1.5) / 3, send: 0.9 }));
+    return o.startRendering();
   }
 
-  function stopScannerAudio() {
-    token++;
-    fallback?.pause();
-
-    if (!voice) return;
-
-    const { source, fade } = voice;
-    const now = audioCtx.currentTime;
-
-    voice = null;
-    fade.gain.cancelScheduledValues(now);
-    fade.gain.setValueAtTime(fade.gain.value, now);
-    fade.gain.linearRampToValueAtTime(0, now + 0.04);
-    source.stop(now + 0.05);
-  }
-
-  function setScannerVolume(value) {
-    const v = Number(value);
-    if (!Number.isFinite(v)) return;
-
-    volume = clamp(v);
-    gainNode?.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.02);
-    if (fallback) fallback.volume = volume;
-  }
-
-  window.setScannerVolume = setScannerVolume;
-
-  // Libera o áudio no primeiro toque (regra de autoplay dos navegadores).
+  const allowed = () => {
+    try { return localStorage.getItem("goplay_master_audio_muted") !== "true" && localStorage.getItem("goplay_ai_audio_muted") !== "true" && grid.dataset.audioMuted !== "true"; }
+    catch { return true; }
+  };
   function unlock() {
-    initScannerAudio();
-    audioCtx?.resume().catch(() => {});
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ac) { ac = new AC(); out = ac.createGain(); out.gain.value = volume; out.connect(ac.destination); }
+    ac.resume().catch(() => {});
+    rendered ||= render(ac.sampleRate);
+  }
+  function stopAudio() {
+    if (!voice) return;
+    const v = voice; voice = null;
+    v.g.gain.setTargetAtTime(0, ac.currentTime, 0.015);
+    v.src.stop(ac.currentTime + 0.08);
+  }
+  const now = () => voice ? ac.currentTime - voice.start : (performance.now() - t0) / 1000;
+
+  async function playAudio(offset) {
+    if (!allowed() || muted) return;
+    unlock();
+    if (!ac) return;
+    const id = run;
+    await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 300))]).catch(() => {});
+    const buffer = await rendered;
+    if (id !== run || !running || ac.state !== "running" || muted) return;
+    stopAudio();
+    const at = offset ?? now();
+    if (at >= END) return;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buffer; src.connect(g).connect(out);
+    g.gain.setValueAtTime(at > 0.05 ? 0 : 1, ac.currentTime);
+    g.gain.linearRampToValueAtTime(1, ac.currentTime + 0.03);
+    voice = { src, g, start: ac.currentTime - at };
+    t0 = performance.now() - at * 1000;
+    src.start(0, at);
   }
 
-  ["pointerdown", "keydown"].forEach(type =>
-    document.addEventListener(type, unlock, { capture: true, passive: true })
-  );
+  /* ---------- imagem ---------- */
 
-  /* ---------------- VISUAL ---------------- */
-
-  function resize() {
-    const rect = grid.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    w = Math.max(1, rect.width);
-    h = Math.max(1, rect.height);
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const gap = Math.max(18, Math.min(w, h) / 11);
-    dots = [];
-
-    for (let x = (w % gap) / 2; x <= w; x += gap) {
-      for (let y = (h % gap) / 2; y <= h; y += gap) {
-        dots.push({ x, y, dist: Math.hypot(x - w / 2, y - h / 2), ia: IAS[(x < w / 2 ? 0 : 1) + (y < h / 2 ? 0 : 2)] });
-      }
-    }
-  }
-
-  function circle(x, y, r, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function ring(x, y, r, color, width = 1, from = 0, to = Math.PI * 2) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.arc(x, y, Math.max(0, r), from, to);
-    ctx.stroke();
-  }
-
-  function glow(x, y, r, rgb, a) {
-    if (a <= 0 || r <= 0) return;
-
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, rgba(rgb, a));
-    g.addColorStop(1, rgba(rgb, 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-
-  function logo(ia, x, y, r, a) {
-    if (a <= 0 || r <= 0) return;
-
-    ctx.save();
-    ctx.globalAlpha = a;
-    glow(x, y, r * 2.1, ia.rgb, 0.32);
-    circle(x, y, r, "#0b1018");
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.clip();
-
-    const img = ia.img;
-    if (img.complete && img.naturalWidth) {
-      const s = (r * 1.45) / Math.max(img.naturalWidth, img.naturalHeight);
-      const iw = img.naturalWidth * s;
-      const ih = img.naturalHeight * s;
-      ctx.drawImage(img, x - iw / 2, y - ih / 2, iw, ih);
-    }
-    ctx.restore();
-
-    ring(x, y, r, rgba(ia.rgb, 0.95), Math.max(1.5, r * 0.07));
-    ctx.restore();
-  }
-
-  const sizeOf = () => Math.max(16, Math.min(54, Math.min(w, h) * 0.12));
-
-  function place(k, t, size) {
-    const cx = w / 2, cy = h / 2;
-    const dx = Math.max(0, Math.min(w / 2 - size * 1.7, h * 0.75));
-    const dy = Math.max(0, h / 2 - size * 1.7);
-    const hx = cx + (k % 2 ? dx : -dx);
-    const hy = cy + (k > 1 ? dy : -dy);
-
-    const orbit = ease(span(t, T.orbit, T.orbit + 450));
-    const fuse = span(t, T.fuse, T.impact);
-    const angle = [1.25, 1.75, 0.75, 0.25][k] * Math.PI +
-      Math.max(0, t - T.orbit) / 420 + fuse * fuse * 7;
-    const radius = Math.min(w, h) * 0.31 * (1 - fuse * fuse);
-
-    return {
-      x: mix(hx, cx + Math.cos(angle) * radius, orbit),
-      y: mix(hy, cy + Math.sin(angle) * radius, orbit)
+  const logos = C.logos.map(([file, label]) => new Promise(resolve => {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    const text = () => {
+      c.width = 600; c.height = 240;
+      g.fillStyle = "#eef2f7"; g.font = "600 104px system-ui, sans-serif";
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(label, 300, 120);
+      resolve(c);
     };
+    const img = new Image();
+    img.onerror = text;
+    img.onload = () => {
+      c.width = img.naturalWidth || 300; c.height = img.naturalHeight || 300;
+      g.drawImage(img, 0, 0, c.width, c.height);
+      try { // clareia logos escuras
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let sum = 0, n = 0;
+        for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 80) { sum += d[i] + d[i + 1] + d[i + 2]; n++; }
+        if (n && sum / n / 3 < 60) { g.globalCompositeOperation = "source-in"; g.fillStyle = "#eef2f7"; g.fillRect(0, 0, c.width, c.height); }
+      } catch {}
+      resolve(c);
+    };
+    img.src = `../img/${file}.webp`;
+  }));
+  let art = [];
+
+  function build() {
+    const r = grid.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    canvas.width = W * d; canvas.height = H * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
   }
-
-  // Ponto de uma curva suave entre a IA e o núcleo.
-  function curve(p, k, q) {
-    const cx = w / 2, cy = h / 2;
-    const bend = (k === 0 || k === 3 ? 1 : -1) * 0.18;
-    const mx = (p.x + cx) / 2 - (cy - p.y) * bend;
-    const my = (p.y + cy) / 2 + (cx - p.x) * bend;
-    const u = 1 - q;
-
-    return [u * u * p.x + 2 * u * q * mx + q * q * cx, u * u * p.y + 2 * u * q * my + q * q * cy];
+  function line(a, color, width, path) {
+    if (a <= 0.005) return;
+    ctx.globalAlpha = clamp(a); ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); path(); ctx.stroke();
   }
-
-  function links(t, pos) {
-    const fade = span(t, T.scan, T.scan + 250) * (1 - span(t, T.impact - 200, T.impact));
-    if (fade <= 0) return;
-
-    const grow = out(span(t, T.scan, T.scan + 400));
-
-    IAS.forEach((ia, k) => {
-      ctx.strokeStyle = rgba(ia.rgb, 0.35 * fade);
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      for (let n = 0; n <= 24; n++) ctx.lineTo(...curve(pos[k], k, (n / 24) * grow));
-      ctx.stroke();
-    });
-
-    // Cada pacote chega ao núcleo junto com o "clique" do áudio.
-    PULSES.forEach((at, i) => {
-      const k = i % 4;
-      const q = (t - (at - 240)) / 240;
-
-      if (q > 0 && q < 1) {
-        for (let n = 0; n < 7; n++) {
-          const tail = q - n * 0.035;
-          if (tail > 0) circle(...curve(pos[k], k, tail), 3.2 - n * 0.38, rgba(IAS[k].rgb, (1 - n / 7) * fade));
-        }
-      }
-
-      const hit = (t - at) / 260;
-      if (hit >= 0 && hit < 1) {
-        ring(w / 2, h / 2, sizeOf() * (0.6 + hit * 1.4), rgba(IAS[k].rgb, (1 - hit) * 0.7 * fade), 1.5);
-      }
-    });
-  }
-
-  function core(t, size) {
-    const a = span(t, T.scan, T.scan + 300) * (1 - span(t, T.impact, T.impact + 150));
-    if (a <= 0) return;
-
-    const cx = w / 2, cy = h / 2;
-    const charge = span(t, T.scan, T.impact);
-
-    glow(cx, cy, size * (1.2 + charge * 1.8), "150, 215, 255", 0.55 * charge * a);
-    circle(cx, cy, size * (0.1 + charge * 0.2), rgba("235, 248, 255", a));
-
-    ctx.setLineDash([2, 6]);
-    ring(cx, cy, size * 1.75, rgba("140, 205, 255", 0.45 * a), 1, t / 900, t / 900 + Math.PI * 2);
-    ctx.setLineDash([]);
-
-    ctx.lineCap = "round";
-    IAS.forEach((ia, k) => {
-      const done = ease(span(t, 1400 + k * 400, 1800 + k * 400));
-      const from = -Math.PI / 2 + (k * Math.PI) / 2 + 0.1;
-      const length = Math.PI / 2 - 0.2;
-
-      ring(cx, cy, size * 1.3, rgba(ia.rgb, 0.16 * a), 3.5, from, from + length);
-      if (done > 0) ring(cx, cy, size * 1.3, rgba(ia.rgb, a), 3.5, from, from + length * done);
-    });
+  const arc = (x, y, r, a, c, w, from = 0, len = TAU) => line(a, c, w, () => ctx.arc(x, y, r, from, from + len));
+  function image(img, x, y, box, a) {
+    const k = box / Math.max(img.width, img.height);
+    ctx.globalAlpha = clamp(a);
+    ctx.drawImage(img, x - img.width * k / 2, y - img.height * k / 2, img.width * k, img.height * k);
   }
 
   function draw(t) {
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = "#05070b";
-    ctx.fillRect(0, 0, w, h);
+    const x = W / 2, y = H / 2, R = Math.min(W, H) * 0.3, [c1, c2] = C.colors;
+    const fade = 1 - ph(t, END - 0.5, END), merge = ease(ph(t, T.merge, T.lock));
+    const hit = t < T.lock ? 0 : Math.exp(-(t - T.lock) * 3.5);
+    ctx.globalAlpha = 1; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, R * 2);
+    halo.addColorStop(0, c1); halo.addColorStop(1, "transparent");
+    ctx.globalAlpha = (0.08 + 0.1 * merge + 0.2 * hit) * fade; ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
 
-    if (t >= T.end) return;
-
-    const cx = w / 2, cy = h / 2;
-    const size = sizeOf();
-    const pos = IAS.map((_, k) => place(k, t, size));
-    const reach = out(span(t, T.impact, T.seal)) * (Math.hypot(w, h) / 2 + 40);
-
-    // Onda de dados após o impacto.
-    if (t > T.impact) {
-      const rest = 1 - span(t, T.seal, T.sign) * 0.75;
-
-      for (const d of dots) {
-        const gap = reach - d.dist;
-        if (gap <= 0) continue;
-
-        const front = 1 - clamp(gap / 70);
-        circle(d.x, d.y, 1.1 + front * 2.4, rgba(d.ia.rgb, (0.22 + front * 0.78) * rest));
-      }
+    // anel segmentado de inicialização
+    for (let i = 0; i < 6; i++) {
+      const at = 0.15 + i * (T.scan - 0.5) / 6;
+      arc(x, y, R * 1.22, ph(t, at, at + 0.2) * 0.8 * fade, c1, 2, i * TAU / 6 + t * 0.12, TAU / 6 - 0.12);
     }
+    C.motif({ ctx, t, x, y, R, c1, c2, T, TAU, line, arc, a: ph(t, 0.4, T.scan) * (1 - merge) * fade });
 
-    core(t, size);
-    links(t, pos);
-
-    // Rastros da fusão.
-    if (t > T.orbit + 300 && t < T.impact) {
-      IAS.forEach((ia, k) => {
-        for (let n = 1; n <= 12; n++) {
-          const p = place(k, t - n * 22, size);
-          circle(p.x, p.y, size * 0.22 * (1 - n / 13), rgba(ia.rgb, 0.45 * (1 - n / 13)));
-        }
-      });
-    }
-
-    // As 4 IAs: no começo são o único elemento na tela.
-    IAS.forEach((ia, k) => {
-      const enter = out(span(t, k * 150, k * 150 + 350));
-      const gone = span(t, T.impact - 120, T.impact);
-
-      logo(ia, pos[k].x, pos[k].y, size * (1.35 - enter * 0.35) * (1 - gone * 0.6), enter * (1 - gone));
+    // pontos de análise
+    TICKS.forEach((at, i) => {
+      const lit = ph(t, at, at + 0.08);
+      if (!lit) return;
+      const ang = i / C.nodes * TAU, d = R * (1.05 - merge * 0.55);
+      const px = x + Math.cos(ang) * d, py = y + Math.sin(ang) * d, flash = Math.exp(-(t - at) * 6);
+      arc(px, py, 2 + flash * 3, (1 - merge) * fade, c2, 2);
+      line((0.12 + flash * 0.7) * (1 - merge) * fade, c2, 1, () => { ctx.moveTo(px, py); ctx.lineTo(x + Math.cos(ang) * R * 0.6, y + Math.sin(ang) * R * 0.6); });
     });
 
-    // Impacto.
-    if (t > T.impact) {
-      const k = span(t, T.impact, T.seal);
-      glow(cx, cy, Math.max(w, h) * 0.6, "210, 235, 255", 0.75 * (1 - span(t, T.impact, T.impact + 450)));
-      if (k < 1) {
-        ring(cx, cy, reach, rgba("230, 245, 255", 1 - k), 3);
-        ring(cx, cy, reach * 0.72, rgba("120, 200, 255", (1 - k) * 0.6), 1.5);
-      }
+    // logos
+    const many = art.length > 1;
+    art.forEach((img, i) => {
+      const ang = i / art.length * TAU - TAU / 4, d = many ? R * 0.52 * (1 - merge * 0.12) : 0;
+      image(img, x + Math.cos(ang) * d, y + Math.sin(ang) * d, R * (many ? 0.42 : 0.85 + 0.05 * hit), ph(t, 0, 0.8) * fade);
+    });
+
+    // linha de leitura
+    if (t > T.scan && t < T.analyze) {
+      const sy = y + scanPos(t) * R, a = Math.min(1, (t - T.scan) * 5, (T.analyze - t) * 5);
+      const g = ctx.createLinearGradient(x - R * 1.2, 0, x + R * 1.2, 0);
+      g.addColorStop(0, "transparent"); g.addColorStop(0.5, c2); g.addColorStop(1, "transparent");
+      ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(x - R * 1.2, sy - 1, R * 2.4, 2);
+      ctx.globalAlpha = a * 0.12; ctx.fillRect(x - R * 1.2, sy - 14, R * 2.4, 28);
     }
-
-    // Assinatura final: as 4 IAs reunidas.
-    const seal = out(span(t, T.seal, T.sign));
-
-    if (seal > 0) {
-      const r = Math.min(size * 0.85, w / 12);
-
-      IAS.forEach((ia, k) => logo(ia, mix(cx, cx + (k - 1.5) * r * 2.6, seal), cy, r, seal));
-
-      const done = out(span(t, T.sign, T.sign + 350));
-      if (done > 0) {
-        const half = r * 5.1 * done;
-        const y = cy + r * 1.9;
-        const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
-
-        IAS.forEach((ia, k) => g.addColorStop(k / 3, rgba(ia.rgb, 1)));
-        ctx.fillStyle = g;
-        ctx.fillRect(cx - half, y, half * 2, 2.5);
-        glow(cx, cy, r * 7, "150, 215, 255", 0.22 * (1 - span(t, T.sign, T.end)));
-      }
+    // travamento: onda de choque
+    if (t >= T.lock) {
+      const p = ph(t, T.lock, T.lock + 0.9);
+      arc(x, y, R * (0.75 + p * 1.1), (1 - p) * fade, c2, 3 - 2 * p);
+      arc(x, y, R * 0.78, ph(t, T.lock, T.lock + 0.15) * fade, c1, 2);
     }
-
-    ctx.fillStyle = `rgba(5, 7, 11, ${span(t, T.end - 250, T.end)})`;
-    ctx.fillRect(0, 0, w, h);
+    // estado e progresso
+    const label = t < T.scan ? "Iniciando" : t < T.analyze ? "Lendo dados" : t < T.merge ? "Analisando" : t < T.lock ? "Consolidando" : "Análise concluída";
+    const w = Math.min(W * 0.6, 280), by = H - 26;
+    ctx.globalAlpha = fade; ctx.fillStyle = "#c9d1dc"; ctx.font = "500 13px system-ui, sans-serif";
+    ctx.textAlign = "left"; ctx.fillText(label, x - w / 2, by - 9);
+    ctx.textAlign = "right"; ctx.fillText(Math.round(ph(t, 0, T.lock) * 100) + "%", x + w / 2, by - 9);
+    ctx.globalAlpha = 0.15 * fade; ctx.fillRect(x - w / 2, by, w, 2);
+    ctx.globalAlpha = fade; ctx.fillStyle = c1; ctx.fillRect(x - w / 2, by, w * ph(t, 0, T.lock), 2);
+    ctx.restore();
   }
 
-  /* ---------------- CONTROLE ---------------- */
+  /* ---------- controle ---------- */
 
-  // Compensa o atraso da saída de áudio (comum no Android).
-  function elapsed(now) {
-    const delay = audioCtx ? (audioCtx.outputLatency ?? audioCtx.baseLatency ?? 0) * 1000 : 0;
-    return Math.max(0, now - t0 - delay);
-  }
+  const active = () => grid.classList.contains("is-running") && grid.dataset.model === C.model;
 
   function finish() {
-    if (!running) return;
-
-    running = false;
-    starting = false;
-    runId++;
+    running = false; done = true; voice = null;
     cancelAnimationFrame(raf);
-    raf = 0;
-    // Sem corte aqui: o MP3 termina sozinho, já em silêncio.
-
-    grid.dispatchEvent(new CustomEvent("goplay:all-ias-animation-ended"));
+    grid.dispatchEvent(new CustomEvent(`goplay:${C.event}-animation-ended`));
   }
-
-  function loop(now) {
+  function loop() {
     if (!running) return;
-
-    const t = elapsed(now);
+    const t = Math.min(END, Math.max(0, now()));
     draw(t);
-
-    if (t < T.end) raf = requestAnimationFrame(loop);
-    else finish();
+    if (t < END) raf = requestAnimationFrame(loop); else finish();
   }
-
   async function start() {
-    cancelAnimationFrame(raf);
-    const thisRun = ++runId;
-    running = true;
-    starting = true;
+    const id = ++run;
+    running = true; muted = false;
+    const loaded = await Promise.all(logos);
+    if (id !== run) return;
+    art = loaded; build();
+    if (REDUCED) { draw(T.lock + 1); return finish(); }
     t0 = performance.now();
-    resize();
-    draw(0);
-
-    if (REDUCED) {
-      starting = false;
-      finish();
-      return;
-    }
-
-    let audioStarted = false;
-    if (isAudioAllowed()) audioStarted = await playScannerAudio(true);
-    if (thisRun !== runId || !running) return;
-    if (!audioStarted && !voice && (!fallback || fallback.paused)) t0 = performance.now();
-    starting = false;
-    raf = requestAnimationFrame(loop);
+    await playAudio(0); // imagem e som partem juntos
+    if (id !== run) return;
+    if (!voice) t0 = performance.now();
+    loop();
   }
-
-  function stop() {
-    runId++;
-    running = false;
-    starting = false;
-    cancelAnimationFrame(raf);
-    raf = 0;
-    stopScannerAudio();
-  }
-
   function sync() {
-    const active = grid.classList.contains("is-running") && grid.dataset.model === "all";
-
-    if (!active) {
-      stopScannerAudio(); // também corta a cauda após o fim
-      if (running) stop();
-      return;
-    }
-
-    if (!running) start();
+    if (active()) { if (!running && !done) start(); return; }
+    run++; running = false; done = false;
+    cancelAnimationFrame(raf); stopAudio();
   }
+  const silence = () => { if (running) { t0 = performance.now() - now() * 1000; muted = true; stopAudio(); } };
+  const resume = () => { if (running && active()) { muted = false; playAudio(); } };
 
-  new MutationObserver(sync).observe(grid, {
-    attributes: true,
-    attributeFilter: ["class", "data-model"]
-  });
+  const setVolume = v => {
+    if (!Number.isFinite(+v)) return;
+    volume = clamp(+v);
+    out?.gain.setTargetAtTime(volume, ac.currentTime, 0.02);
+  };
+  const previous = window.setScannerVolume;
+  window.setScannerVolume = v => { previous?.(v); setVolume(v); };
 
-  new ResizeObserver(() => {
-    if (!running) return;
-
-    resize();
-    draw(starting ? 0 : elapsed(performance.now()));
-  }).observe(grid);
-
-  grid.addEventListener("goplay:shared-scanner-stop-audio", stopScannerAudio);
-  grid.addEventListener("goplay:shared-scanner-play-audio", playScannerAudio);
-
+  ["pointerdown", "keydown"].forEach(e => document.addEventListener(e, unlock, { capture: true, passive: true }));
+  new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
+  new ResizeObserver(() => { if (running && art.length) build(); }).observe(grid);
+  grid.addEventListener("goplay:shared-scanner-stop-audio", silence);
+  grid.addEventListener("goplay:shared-scanner-play-audio", resume);
+  grid.addEventListener(`goplay:${C.model}-scanner-resume-audio`, resume);
   sync();
 })();

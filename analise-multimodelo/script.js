@@ -78,10 +78,10 @@
     let timelineTimeouts = [];
     let analysisResults = null;
     const scannerAudio = createAudio("../scanner-sound.mp3");
-    const aiScannerAudio = createAudio("audios_juntos.mp3?v=2026122024");
-    const claudeScannerAudio = createAudio("claude/audio/claude-scanner-6s.mp3?v=202612231219");
-    const gptScannerAudio = createAudio("gpt-scanner.mp3?v=202612231240");
-    const geminiScannerAudio = createAudio("gemini-scanner.mp3?v=202612231244");
+    const aiScannerAudio = createAudio("audios_juntos.mp3?v=202612281715");
+    const claudeScannerAudio = createAudio("claude/audio/claude-scanner-6s.mp3?v=202612281715");
+    const gptScannerAudio = createAudio("gpt-scanner.mp3?v=202612281715");
+    const geminiScannerAudio = createAudio("gemini-scanner.mp3?v=202612281715");
     let reverseAudioContext = null;
     let reverseAudioBuffer = null;
     let reverseAudioSource = null;

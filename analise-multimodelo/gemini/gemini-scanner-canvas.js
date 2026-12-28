@@ -1,299 +1,297 @@
 "use strict";
 (() => {
+  const C = {
+    model: "gemini", event: "gemini", logos: [["gemini", "Gemini"]],
+    t: { scan: 1.4, analyze: 3.6, merge: 5.4, lock: 6.4, end: 8.2 },
+    root: 73.4, sweep: 2600, reverb: 0.65, wave: "sine",
+    scale: [1, 1.125, 1.406, 1.5, 1.875], chord: [1, 1.5, 1.875, 2.813], nodes: 16,
+    bg: "#05050f", colors: ["#5b8cff", "#c9b6ff"],
+    motif: ({ t, x, y, R, c1, c2, TAU, line, ctx, a }) => { // órbitas gêmeas
+      [1, -1].forEach(s => {
+        line(a * 0.45, s > 0 ? c1 : c2, 1, () => ctx.ellipse(x, y, R * 1.45, R * 0.48, s * 0.6, 0, TAU));
+        const g = t * 2.2 * s, ex = Math.cos(g) * R * 1.45, ey = Math.sin(g) * R * 0.48, r = s * 0.6;
+        line(a, c2, 4, () => ctx.arc(x + ex * Math.cos(r) - ey * Math.sin(r), y + ex * Math.sin(r) + ey * Math.cos(r), 2, 0, TAU));
+      });
+    }
+  };
   const grid = document.getElementById("historyGrid");
   const canvas = document.getElementById("gptParticleCanvas");
   const ctx = canvas?.getContext("2d");
   if (!grid || !ctx) return;
 
-  const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const LOGO_SRC = "../img/gemini.webp";
-  const END = 7445;
-  const TAU = Math.PI * 2;
-
-  let width = 1, height = 1, parts = [], stars = [];
-  let raf = 0, startedAt = 0, running = false, run = 0;
-  let art = null, points = [], size = { w: 1, h: 1, R: 1 };
-
+  /* Linha do tempo única: imagem e som leem os mesmos instantes (segundos). */
+  const T = C.t, END = T.end, TAU = Math.PI * 2;
+  const TICKS = Array.from({ length: C.nodes }, (_, i) => T.analyze + i * (T.merge - T.analyze - 0.15) / C.nodes);
+  const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const clamp = v => Math.min(1, Math.max(0, v));
-  const mix = (a, b, t) => a + (b - a) * t;
-  const phase = (t, a, b) => clamp((t - a) / (b - a));
-  const inOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const outCubic = t => 1 - Math.pow(1 - t, 3);
-  const makeCanvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const ph = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = x => x * x * (3 - 2 * x);
+  // posição da linha de leitura: -1 (topo) a 1 (base), ida e volta
+  const scanPos = t => -Math.cos(ph(t, T.scan, T.analyze) * TAU);
 
-  // azul, violeta, rosa e branco
-  const sprites = ["66,133,244", "155,114,203", "217,101,112", "200,225,255"].map(rgb => {
-    const c = makeCanvas(48, 48), g = c.getContext("2d");
-    const grad = g.createRadialGradient(24, 24, 0, 24, 24, 24);
-    grad.addColorStop(0, "rgba(255,255,255,1)");
-    grad.addColorStop(0.17, `rgba(${rgb},1)`);
-    grad.addColorStop(0.45, `rgba(${rgb},0.22)`);
-    grad.addColorStop(1, `rgba(${rgb},0)`);
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 48, 48);
-    return c;
-  });
-  const shine = makeCanvas(1, 1);
+  let W = 1, H = 1, raf = 0, t0 = 0, run = 0, running = false, done = false;
+  let ac = null, out = null, voice = null, rendered = null, volume = 0.8, muted = false;
+
+  /* ---------- som: renderizado uma vez, com a duração exata da animação ---------- */
+
+  function render(rate) {
+    const o = new OfflineAudioContext(2, Math.ceil(END * rate), rate);
+    const comp = o.createDynamicsCompressor(), master = o.createGain(), verb = o.createConvolver(), wet = o.createGain();
+    comp.threshold.value = -16; comp.ratio.value = 4;
+    master.connect(comp).connect(o.destination);
+    master.gain.setValueAtTime(1, END - 0.5);
+    master.gain.linearRampToValueAtTime(0, END);
+    const ir = o.createBuffer(2, rate * 1.6, rate), noise = o.createBuffer(1, rate * 2, rate);
+    for (let c = 0; c < 2; c++) ir.getChannelData(c).forEach((_, i, d) => d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2));
+    noise.getChannelData(0).forEach((_, i, d) => d[i] = Math.random() * 2 - 1);
+    verb.buffer = ir; wet.gain.value = C.reverb; verb.connect(wet).connect(master);
+
+    function tone({ at, dur, f, to = f, vol, type = "sine", pan = 0, atk = 0.008, send = 0.5, hiss, q = 4, swell }) {
+      const g = o.createGain(), p = o.createStereoPanner(), s = o.createGain();
+      let src, freq;
+      if (hiss) {
+        src = o.createBufferSource(); src.buffer = noise; src.loop = true;
+        const bp = o.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = q;
+        src.connect(bp).connect(g); freq = bp.frequency;
+      } else {
+        src = o.createOscillator(); src.type = type; src.connect(g); freq = src.frequency;
+      }
+      freq.setValueAtTime(f, at); freq.exponentialRampToValueAtTime(to, at + dur);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol, at + (swell ? dur * swell : atk));
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      p.pan.value = pan; s.gain.value = send;
+      g.connect(p).connect(master); p.connect(s).connect(verb);
+      src.start(at); src.stop(at + dur + 0.02);
+    }
+    const R = C.root;
+
+    // 1. inicialização: base grave e um toque por segmento do anel
+    tone({ at: 0, dur: T.scan, f: R, vol: 0.2, swell: 0.6 });
+    tone({ at: 0, dur: T.scan, f: R * 1.5, vol: 0.07, swell: 0.7, type: "triangle" });
+    for (let i = 0; i < 6; i++) tone({ at: 0.15 + i * (T.scan - 0.5) / 6, dur: 0.18, f: R * 8 * C.scale[i % C.scale.length], vol: 0.06, type: C.wave, pan: (i - 2.5) / 3 });
+
+    // 2. varredura: o filtro sobe e desce junto com a linha na tela
+    const len = T.analyze - T.scan;
+    for (let i = 0; i < 16; i++) {
+      const a = T.scan + i * len / 16, hz = x => C.sweep * Math.pow(2, -scanPos(x) * 1.6);
+      tone({ at: a, dur: len / 16 + 0.08, f: hz(a), to: hz(a + len / 16), vol: 0.16, hiss: true, q: 7, atk: 0.07 });
+      tone({ at: a, dur: len / 16 + 0.08, f: hz(a) / 4, to: hz(a + len / 16) / 4, vol: 0.035, atk: 0.07 });
+    }
+    [T.scan, T.scan + len / 2].forEach(a => tone({ at: a, dur: 0.6, f: R * 2, to: R, vol: 0.28 }));
+
+    // 3. análise: cada ponto que acende tem o seu som, no mesmo lado da tela
+    TICKS.forEach((at, i) => {
+      const f = R * 8 * C.scale[(i * 3) % C.scale.length];
+      tone({ at, dur: 0.14, f, vol: 0.08, type: C.wave, pan: Math.cos(i / C.nodes * TAU) * 0.7 });
+      tone({ at, dur: 0.025, f: 5200, vol: 0.05, hiss: true, q: 2, atk: 0.002 });
+      if (i % 4 === 0) tone({ at, dur: 0.35, f: R, to: R * 0.75, vol: 0.18 });
+    });
+
+    // 4. convergência: tensão crescente até o travamento
+    const m = T.lock - T.merge;
+    tone({ at: T.merge, dur: m, f: 300, to: 6000, vol: 0.2, hiss: true, q: 1.5, swell: 0.96 });
+    tone({ at: T.merge, dur: m, f: R * 2, to: R * 8, vol: 0.09, swell: 0.96, type: "triangle" });
+
+    // 5. confirmação e cauda, terminando junto com a imagem
+    tone({ at: T.lock, dur: 0.9, f: R * 2.5, to: R * 0.8, vol: 0.55, atk: 0.004 });
+    tone({ at: T.lock, dur: 0.12, f: 2400, vol: 0.18, hiss: true, q: 0.8, atk: 0.002 });
+    C.chord.forEach((n, i) => tone({ at: T.lock + i * 0.035, dur: END - T.lock - i * 0.035, f: R * 4 * n, vol: 0.085, type: i ? "sine" : "triangle", pan: (i - 1.5) / 3, send: 0.9 }));
+    return o.startRendering();
+  }
+
+  const allowed = () => {
+    try { return localStorage.getItem("goplay_master_audio_muted") !== "true" && localStorage.getItem("goplay_ai_audio_muted") !== "true" && grid.dataset.audioMuted !== "true"; }
+    catch { return true; }
+  };
+  function unlock() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ac) { ac = new AC(); out = ac.createGain(); out.gain.value = volume; out.connect(ac.destination); }
+    ac.resume().catch(() => {});
+    rendered ||= render(ac.sampleRate);
+  }
+  function stopAudio() {
+    if (!voice) return;
+    const v = voice; voice = null;
+    v.g.gain.setTargetAtTime(0, ac.currentTime, 0.015);
+    v.src.stop(ac.currentTime + 0.08);
+  }
+  const now = () => voice ? ac.currentTime - voice.start : (performance.now() - t0) / 1000;
+
+  async function playAudio(offset) {
+    if (!allowed() || muted) return;
+    unlock();
+    if (!ac) return;
+    const id = run;
+    await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 300))]).catch(() => {});
+    const buffer = await rendered;
+    if (id !== run || !running || ac.state !== "running" || muted) return;
+    stopAudio();
+    const at = offset ?? now();
+    if (at >= END) return;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buffer; src.connect(g).connect(out);
+    g.gain.setValueAtTime(at > 0.05 ? 0 : 1, ac.currentTime);
+    g.gain.linearRampToValueAtTime(1, ac.currentTime + 0.03);
+    voice = { src, g, start: ac.currentTime - at };
+    t0 = performance.now() - at * 1000;
+    src.start(0, at);
+  }
 
   /* ---------- imagem ---------- */
 
-  const loadLogo = new Promise(resolve => {
+  const logos = C.logos.map(([file, label]) => new Promise(resolve => {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    const text = () => {
+      c.width = 600; c.height = 240;
+      g.fillStyle = "#eef2f7"; g.font = "600 104px system-ui, sans-serif";
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(label, 300, 120);
+      resolve(c);
+    };
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = LOGO_SRC;
-  });
-
-  function textArt() {
-    const c = makeCanvas(600, 220), g = c.getContext("2d");
-    g.fillStyle = "#c8e1ff";
-    g.font = "600 150px system-ui, sans-serif";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText("Gemini", 300, 115);
-    return c;
-  }
-
-  // remove fundo sólido e lê os pixels da imagem
-  function sample(source) {
-    const sw = source.naturalWidth || source.width || 300;
-    const sh = source.naturalHeight || source.height || 300;
-    const k = 600 / Math.max(sw, sh);
-    const c = makeCanvas(Math.max(1, Math.round(sw * k)), Math.max(1, Math.round(sh * k)));
-    const g = c.getContext("2d");
-    g.drawImage(source, 0, 0, c.width, c.height);
-    const data = g.getImageData(0, 0, c.width, c.height);
-    const d = data.data;
-    const bg = [d[0], d[1], d[2]], solid = d[3] > 200;
-    const found = [];
-    for (let y = 0; y < c.height; y++) {
-      for (let x = 0; x < c.width; x++) {
-        const i = (y * c.width + x) * 4;
-        if (solid && Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) < 50) d[i + 3] = 0;
-        if (d[i + 3] > 120 && x % 3 === 0 && y % 3 === 0) found.push({ x: x / c.width - 0.5, y: y / c.height - 0.5 });
-      }
-    }
-    g.putImageData(data, 0, 0);
-    return { canvas: c, found };
-  }
-
-  function prepare(img) {
-    let result;
-    try { result = sample(img || textArt()); }
-    catch { result = sample(textArt()); }
-    if (!result.found.length) result = sample(textArt());
-    art = result.canvas;
-    points = result.found;
-    shine.width = art.width;
-    shine.height = art.height;
-  }
-
-  /* ---------- som ---------- */
-
-  const sound = new Audio("./audio/gemini-scanner.mp3");
-  sound.preload = "auto";
-  let unlocked = false;
-  // celulares só liberam áudio depois de um toque
-  document.addEventListener("pointerdown", () => {
-    if (unlocked || running) return;
-    sound.muted = true;
-    sound.play().then(() => {
-      if (!running) sound.pause();
-      sound.muted = false;
-      unlocked = true;
-    }).catch(() => { sound.muted = false; });
-  }, { capture: true, passive: true });
-
-  /* ---------- cena ---------- */
+    img.onerror = text;
+    img.onload = () => {
+      c.width = img.naturalWidth || 300; c.height = img.naturalHeight || 300;
+      g.drawImage(img, 0, 0, c.width, c.height);
+      try { // clareia logos escuras
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let sum = 0, n = 0;
+        for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 80) { sum += d[i] + d[i + 1] + d[i + 2]; n++; }
+        if (n && sum / n / 3 < 60) { g.globalCompositeOperation = "source-in"; g.fillStyle = "#eef2f7"; g.fillRect(0, 0, c.width, c.height); }
+      } catch {}
+      resolve(c);
+    };
+    img.src = `../img/${file}.webp`;
+  }));
+  let art = [];
 
   function build() {
-    const rect = grid.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = Math.max(1, rect.width);
-    height = Math.max(1, rect.height);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const ratio = art.width / art.height;
-    const h = Math.min(height * 0.5, (width * 0.5) / ratio);
-    size = { w: h * ratio, h, R: Math.min(height * 0.36, width * 0.34) };
-
-    const total = width < 500 ? 600 : 960;
-    parts = Array.from({ length: total }, (_, i) => {
-      const pt = points[Math.floor(((i * 0.618034) % 1) * points.length)];
-      return {
-        hx: pt.x * size.w, hy: pt.y * size.h,
-        u: (i / total) * TAU * 3, ring: i % 3, arm: i % 2,
-        along: (i * 0.618034) % 1, delay: Math.random(), tone: i % 11 === 0 ? 3 : i % 3
-      };
-    });
+    const r = grid.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    canvas.width = W * d; canvas.height = H * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
   }
-
-  function dot(x, y, r, tone, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.globalAlpha = Math.min(1, alpha);
-    ctx.drawImage(sprites[tone], x - r * 3, y - r * 3, r * 6, r * 6);
+  function line(a, color, width, path) {
+    if (a <= 0.005) return;
+    ctx.globalAlpha = clamp(a); ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); path(); ctx.stroke();
   }
-
-  function arc(radius, alpha, from = 0, len = TAU, color = "#9b72cb") {
-    if (alpha <= 0.01) return;
-    ctx.globalAlpha = Math.min(1, alpha);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(width / 2, height / 2, radius, from, from + len);
-    ctx.stroke();
-  }
-
-  function background(t) {
-    ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = "#04040d";
-    ctx.fillRect(0, 0, width, height);
-    const halo = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.max(width, height) * 0.55);
-    halo.addColorStop(0, `rgba(90,110,230,${0.3 * (1 - phase(t, 6900, END))})`);
-    halo.addColorStop(1, "rgba(90,110,230,0)");
-    ctx.fillStyle = halo;
-    ctx.fillRect(0, 0, width, height);
-    ctx.globalCompositeOperation = "lighter";
-  }
-
-  // dupla hélice 3D -> plano de varredura -> galáxia que converge no ícone
-  function swarm(t) {
-    if (t < 1500 || t > 6600) return;
-    const cx = width / 2, cy = height / 2;
-    const scan = t > 3200 && t < 5000 ? Math.sin(phase(t, 3200, 5000) * TAU) * size.R * 1.25 : 1e9;
-    for (const p of parts) {
-      const out = inOut(phase(t, 1500 + p.delay * 300, 2600 + p.delay * 400));
-      const q = p.along * 2 - 1;
-      const a = q * 7 + p.arm * Math.PI + t / 500;
-      const depth = Math.sin(a);
-      let x = mix(p.hx, q * width * 0.43, out);
-      let y = mix(p.hy, Math.cos(a) * size.R * 0.65 + (p.delay - 0.5) * 8, out);
-      let r = 0.8 + (depth + 1) * 0.6, alpha = 0.35 + (depth + 1) * 0.3, tone = p.tone;
-      if (Math.abs(x - scan) < 18) { tone = 3; r *= 1.9; alpha = 1; }
-      const gal = inOut(phase(t, 5000 + p.delay * 300, 5700 + p.delay * 200));
-      if (gal > 0) {
-        const pull = 1 - inOut(phase(t, 5800, 6600));
-        const spin = p.arm * Math.PI + p.along * 4.6 + t / 320;
-        const d = p.along * size.R * 1.4 * pull;
-        x = mix(x, Math.cos(spin) * d, gal);
-        y = mix(y, Math.sin(spin) * d * 0.55, gal);
-      }
-      dot(cx + x, cy + y, r, tone, alpha * (1 - phase(t, 6400, 6600)));
-    }
-    if (scan < 1e9) {
-      ctx.globalAlpha = 0.6;
-      ctx.fillStyle = "#c8e1ff";
-      ctx.fillRect(cx + scan - 1, cy - size.R, 2, size.R * 2);
-    }
-  }
-
-  function logo(t, still) {
-    const first = 1 - phase(t, 1500, 2000);
-    const back = phase(t, 6450, 6750) * (1 - phase(t, 7200, END));
-    const show = still ? 1 : Math.max(first, back);
-    if (show <= 0) return;
-    const g = shine.getContext("2d");
-    g.globalCompositeOperation = "source-over";
-    g.clearRect(0, 0, shine.width, shine.height);
-    g.drawImage(art, 0, 0);
-    const s = mix(-0.4, 1.4, inOut(phase(t, 300, 1300))) * shine.width;
-    const band = g.createLinearGradient(s - 90, 0, s + 90, 70);
-    band.addColorStop(0, "rgba(255,255,255,0)");
-    band.addColorStop(0.5, "rgba(255,255,255,0.9)");
-    band.addColorStop(1, "rgba(255,255,255,0)");
-    g.globalCompositeOperation = "source-atop";
-    g.fillStyle = band;
-    g.fillRect(0, 0, shine.width, shine.height);
-
-    const k = mix(0.9, 1, outCubic(phase(t, 0, 700)));
-    ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = show;
-    ctx.shadowColor = "rgba(120,150,255,0.95)";
-    ctx.shadowBlur = 34;
-    ctx.drawImage(shine, (width - size.w * k) / 2, (height - size.h * k) / 2, size.w * k, size.h * k);
-    ctx.shadowBlur = 0;
+  const arc = (x, y, r, a, c, w, from = 0, len = TAU) => line(a, c, w, () => ctx.arc(x, y, r, from, from + len));
+  function image(img, x, y, box, a) {
+    const k = box / Math.max(img.width, img.height);
+    ctx.globalAlpha = clamp(a);
+    ctx.drawImage(img, x - img.width * k / 2, y - img.height * k / 2, img.width * k, img.height * k);
   }
 
   function draw(t) {
-    background(t);
-    if (t >= END) return;
-    const boot = (1 - phase(t, 1500, 1800)) * 0.7;
-    for (let i = 0; i < 6; i++) arc(size.h * 0.72, boot, i * TAU / 6 + t / 500, 0.7 * outCubic(phase(t, i * 100, 600 + i * 100)), ["#4285f4", "#9b72cb", "#d96570"][i % 3]);
-    for (const s of [1500, 1750, 6550]) {
-      const p = phase(t, s, s + 700);
-      if (p > 0 && p < 1) arc(size.h * 0.4 + outCubic(p) * width * 0.5, (1 - p) * 0.6);
+    const x = W / 2, y = H / 2, R = Math.min(W, H) * 0.3, [c1, c2] = C.colors;
+    const fade = 1 - ph(t, END - 0.5, END), merge = ease(ph(t, T.merge, T.lock));
+    const hit = t < T.lock ? 0 : Math.exp(-(t - T.lock) * 3.5);
+    ctx.globalAlpha = 1; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, R * 2);
+    halo.addColorStop(0, c1); halo.addColorStop(1, "transparent");
+    ctx.globalAlpha = (0.08 + 0.1 * merge + 0.2 * hit) * fade; ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+
+    // anel segmentado de inicialização
+    for (let i = 0; i < 6; i++) {
+      const at = 0.15 + i * (T.scan - 0.5) / 6;
+      arc(x, y, R * 1.22, ph(t, at, at + 0.2) * 0.8 * fade, c1, 2, i * TAU / 6 + t * 0.12, TAU / 6 - 0.12);
     }
-    swarm(t);
-    logo(t, false);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
+    C.motif({ ctx, t, x, y, R, c1, c2, T, TAU, line, arc, a: ph(t, 0.4, T.scan) * (1 - merge) * fade });
+
+    // pontos de análise
+    TICKS.forEach((at, i) => {
+      const lit = ph(t, at, at + 0.08);
+      if (!lit) return;
+      const ang = i / C.nodes * TAU, d = R * (1.05 - merge * 0.55);
+      const px = x + Math.cos(ang) * d, py = y + Math.sin(ang) * d, flash = Math.exp(-(t - at) * 6);
+      arc(px, py, 2 + flash * 3, (1 - merge) * fade, c2, 2);
+      line((0.12 + flash * 0.7) * (1 - merge) * fade, c2, 1, () => { ctx.moveTo(px, py); ctx.lineTo(x + Math.cos(ang) * R * 0.6, y + Math.sin(ang) * R * 0.6); });
+    });
+
+    // logos
+    const many = art.length > 1;
+    art.forEach((img, i) => {
+      const ang = i / art.length * TAU - TAU / 4, d = many ? R * 0.52 * (1 - merge * 0.12) : 0;
+      image(img, x + Math.cos(ang) * d, y + Math.sin(ang) * d, R * (many ? 0.42 : 0.85 + 0.05 * hit), ph(t, 0, 0.8) * fade);
+    });
+
+    // linha de leitura
+    if (t > T.scan && t < T.analyze) {
+      const sy = y + scanPos(t) * R, a = Math.min(1, (t - T.scan) * 5, (T.analyze - t) * 5);
+      const g = ctx.createLinearGradient(x - R * 1.2, 0, x + R * 1.2, 0);
+      g.addColorStop(0, "transparent"); g.addColorStop(0.5, c2); g.addColorStop(1, "transparent");
+      ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(x - R * 1.2, sy - 1, R * 2.4, 2);
+      ctx.globalAlpha = a * 0.12; ctx.fillRect(x - R * 1.2, sy - 14, R * 2.4, 28);
+    }
+    // travamento: onda de choque
+    if (t >= T.lock) {
+      const p = ph(t, T.lock, T.lock + 0.9);
+      arc(x, y, R * (0.75 + p * 1.1), (1 - p) * fade, c2, 3 - 2 * p);
+      arc(x, y, R * 0.78, ph(t, T.lock, T.lock + 0.15) * fade, c1, 2);
+    }
+    // estado e progresso
+    const label = t < T.scan ? "Iniciando" : t < T.analyze ? "Lendo dados" : t < T.merge ? "Analisando" : t < T.lock ? "Consolidando" : "Análise concluída";
+    const w = Math.min(W * 0.6, 280), by = H - 26;
+    ctx.globalAlpha = fade; ctx.fillStyle = "#c9d1dc"; ctx.font = "500 13px system-ui, sans-serif";
+    ctx.textAlign = "left"; ctx.fillText(label, x - w / 2, by - 9);
+    ctx.textAlign = "right"; ctx.fillText(Math.round(ph(t, 0, T.lock) * 100) + "%", x + w / 2, by - 9);
+    ctx.globalAlpha = 0.15 * fade; ctx.fillRect(x - w / 2, by, w, 2);
+    ctx.globalAlpha = fade; ctx.fillStyle = c1; ctx.fillRect(x - w / 2, by, w * ph(t, 0, T.lock), 2);
+    ctx.restore();
   }
 
   /* ---------- controle ---------- */
 
-  const isActive = () =>
-    grid.classList.contains("is-running") && grid.dataset.model === "gemini";
+  const active = () => grid.classList.contains("is-running") && grid.dataset.model === C.model;
 
   function finish() {
-    if (!running) return;
-    running = false;
+    running = false; done = true; voice = null;
     cancelAnimationFrame(raf);
-    raf = 0;
-    grid.dispatchEvent(new CustomEvent("goplay:gemini-animation-ended"));
+    grid.dispatchEvent(new CustomEvent(`goplay:${C.event}-animation-ended`));
   }
-
-  function loop(now) {
+  function loop() {
     if (!running) return;
-    // o relógio do áudio comanda a animação; sem áudio, usa o do navegador
-    const t = !sound.paused && !sound.ended ? sound.currentTime * 1000 : Math.max(0, now - startedAt);
-    if (!sound.paused) startedAt = now - t;
+    const t = Math.min(END, Math.max(0, now()));
     draw(t);
-    if (t < END) raf = requestAnimationFrame(loop);
-    else finish();
+    if (t < END) raf = requestAnimationFrame(loop); else finish();
   }
-
   async function start() {
     const id = ++run;
-    running = true;
-    const img = await loadLogo;
-    if (id !== run || !running) return;
-    if (!art) prepare(img);
-    build();
-    if (REDUCED) {
-      background(0);
-      logo(0, true);
-      finish();
-      return;
-    }
-    sound.muted = false;
-    sound.currentTime = 0;
-    await sound.play().catch(() => {});
-    if (id !== run || !running) return;
-    startedAt = performance.now();
-    raf = requestAnimationFrame(loop);
+    running = true; muted = false;
+    const loaded = await Promise.all(logos);
+    if (id !== run) return;
+    art = loaded; build();
+    if (REDUCED) { draw(T.lock + 1); return finish(); }
+    t0 = performance.now();
+    await playAudio(0); // imagem e som partem juntos
+    if (id !== run) return;
+    if (!voice) t0 = performance.now();
+    loop();
   }
-
-  function stop() {
-    run++;
-    running = false;
-    cancelAnimationFrame(raf);
-    sound.pause();
-  }
-
   function sync() {
-    if (isActive() && !running) start();
-    else if (!isActive() && running) stop();
+    if (active()) { if (!running && !done) start(); return; }
+    run++; running = false; done = false;
+    cancelAnimationFrame(raf); stopAudio();
   }
+  const silence = () => { if (running) { t0 = performance.now() - now() * 1000; muted = true; stopAudio(); } };
+  const resume = () => { if (running && active()) { muted = false; playAudio(); } };
 
-  new MutationObserver(sync)
-    .observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
+  const setVolume = v => {
+    if (!Number.isFinite(+v)) return;
+    volume = clamp(+v);
+    out?.gain.setTargetAtTime(volume, ac.currentTime, 0.02);
+  };
+  const previous = window.setScannerVolume;
+  window.setScannerVolume = v => { previous?.(v); setVolume(v); };
 
-  new ResizeObserver(() => {
-    if (running && art) build();
-  }).observe(grid);
-
+  ["pointerdown", "keydown"].forEach(e => document.addEventListener(e, unlock, { capture: true, passive: true }));
+  new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
+  new ResizeObserver(() => { if (running && art.length) build(); }).observe(grid);
+  grid.addEventListener("goplay:shared-scanner-stop-audio", silence);
+  grid.addEventListener("goplay:shared-scanner-play-audio", resume);
+  grid.addEventListener(`goplay:${C.model}-scanner-resume-audio`, resume);
   sync();
 })();
