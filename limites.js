@@ -38,6 +38,7 @@
         randomBonus: { min: 1, max: 10 },
         randomBonus25: { min: 1, max: 25 },
         unlimitedDays: 30,         // duração do código ilimitado
+        codesEnabled: false,       // resgate temporariamente bloqueado
         whatsapp: "5538997425368",
         storageKey: TEST ? "goplay_limits_v1_teste" : "goplay_limits_v1",
         maxWrongCodes: 5,          // tentativas erradas seguidas
@@ -694,6 +695,10 @@
     /* ---------- Códigos bônus ---------- */
 
     function redeem(raw) {
+        if (!CFG.codesEnabled) {
+            return { ok: false, message: "O resgate de códigos está temporariamente bloqueado." };
+        }
+
         sync();
 
         if (Date.now() < state.lockedUntil) {
@@ -1053,11 +1058,18 @@
         });
 
         $("limitOpenCode")?.addEventListener("click", () => {
+            if (!CFG.codesEnabled) return;
             openModal(remainingTotal() <= 0 ? "limit" : "redeem");
         });
 
+        if (!CFG.codesEnabled) {
+            const codeButton = $("limitOpenCode");
+            if (codeButton) codeButton.hidden = true;
+        }
+
         $("limitCodeForm")?.addEventListener("submit", e => {
             e.preventDefault();
+            if (!CFG.codesEnabled) return;
             const input = $("limitCodeInput");
             const msg = $("limitCodeMsg");
             const result = redeem(input.value);
