@@ -47,11 +47,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612231805">
+    <link rel="stylesheet" href="goplay-navigation.css?v=202612281500">
     <link rel="stylesheet" href="assets/scanner-duplos/scanner-duplos-v2.css?v=202612240729">
     <link rel="stylesheet" href="agentes-ia.css?v=202612281344">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
     <script src="goplay-intro.js?v=2" defer></script>
+    <script src="goplay-navigation.js?v=202612281500" defer></script>
 
     <link rel="icon" href="dados.png" type="image/png">
 <link rel="stylesheet" href="premium.css?v=1">
@@ -62,14 +64,6 @@
 
 
 <body>
-
-<div class="global-audio-bar" role="region" aria-label="Controles de áudio do GO PLAY">
-    <span class="global-audio-bar__identity"><strong>GO PLAY</strong><small>CONTROLE DE ÁUDIO</small></span>
-    <button type="button" id="masterAudioButton" class="global-audio-toggle is-audio-on" aria-label="Som geral do GO PLAY" aria-pressed="true" title="Som geral ligado">
-        <span class="audio-toggle__icon" aria-hidden="true">♫</span>
-        <span class="audio-toggle__label">SOM GERAL</span>
-    </button>
-</div>
 
 <div class="goplay-intro" id="goplayIntro" aria-hidden="true">
     <div class="goplay-intro__stage">
@@ -150,6 +144,10 @@
         
 
         <header class="header">
+
+            <button type="button" class="goplay-menu-toggle" id="goplayMenuToggle" aria-label="Abrir menu" aria-controls="goplayMenu" aria-expanded="false">
+                <span aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
 
             <div class="logo">
                 <span class="logo-symbol">
@@ -259,13 +257,6 @@
                 <span class="agents-inline__eyebrow">GO PLAY · CENTRAL DE AGENTES</span>
                 <h2 id="agentsPanelTitle">Agentes de IA</h2>
                 <p>Inicie os agentes que deseja acompanhar. As entradas aparecem nesta área.</p>
-            </div>
-
-            <div class="agents-inline__toolbar">
-                <label class="agents-notify-option" for="agentsNotifyToggle">
-                    <input id="agentsNotifyToggle" type="checkbox" checked>
-                    <span>Avisar no topo quando surgir uma entrada</span>
-                </label>
             </div>
 
             <div class="agents-list" id="agentsList" aria-label="Agentes Orion, Nova, Apollo e Ultran"></div>
@@ -695,6 +686,43 @@
         </footer>
 
     </main>
+
+<div class="goplay-menu-backdrop" id="goplayMenuBackdrop" hidden></div>
+<nav class="goplay-menu" id="goplayMenu" aria-label="Menu do GO PLAY" hidden>
+    <div class="goplay-menu__header">
+        <div>
+            <span class="goplay-menu__eyebrow">GO PLAY</span>
+            <h2>Menu</h2>
+        </div>
+        <button type="button" class="goplay-menu__close" id="goplayMenuClose" aria-label="Fechar menu">×</button>
+    </div>
+
+    <div class="goplay-menu__navigation" role="group" aria-label="Navegação do painel">
+        <button type="button" class="goplay-menu__link is-active" data-goplay-view="main" aria-current="page">
+            <span aria-hidden="true">⌂</span> Painel principal
+        </button>
+        <button type="button" class="goplay-menu__link" data-goplay-view="agents">
+            <span aria-hidden="true">✦</span> Agentes de IA
+        </button>
+    </div>
+
+    <section class="goplay-menu__settings" aria-labelledby="goplaySettingsTitle">
+        <span class="goplay-menu__eyebrow">PREFERÊNCIAS</span>
+        <h3 id="goplaySettingsTitle">Configurações</h3>
+        <div class="global-audio-bar" role="region" aria-label="Controles de áudio do GO PLAY">
+            <span class="global-audio-bar__identity"><strong>Áudio</strong><small>CONTROLE GERAL</small></span>
+            <button type="button" id="masterAudioButton" class="global-audio-toggle is-audio-on" aria-label="Som geral do GO PLAY" aria-pressed="true" title="Som geral ligado">
+                <span class="audio-toggle__icon" aria-hidden="true">♫</span>
+                <span class="audio-toggle__label">SOM GERAL</span>
+            </button>
+        </div>
+        <label class="agents-notify-option" for="agentsNotifyToggle">
+            <input id="agentsNotifyToggle" type="checkbox" checked>
+            <span>Avisar no topo quando surgir uma entrada</span>
+        </label>
+    </section>
+</nav>
+
 <!-- AVISO DE LIMITE DIÁRIO -->
 <div class="limit-modal" id="limitModal" hidden>
     <div class="limit-card" role="dialog" aria-modal="true" aria-labelledby="limitTitle" aria-describedby="limitText" data-kind="blocked">

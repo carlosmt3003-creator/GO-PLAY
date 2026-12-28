@@ -1,0 +1,184 @@
+/* GO PLAY — navegação interna e menu de configurações */
+.goplay-menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 1px solid rgba(88, 135, 106, .42);
+    border-radius: 14px;
+    background: linear-gradient(145deg, #101b14, #09110c);
+    color: #e9fff0;
+    cursor: pointer;
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.goplay-menu-toggle:hover,
+.goplay-menu-toggle:focus-visible {
+    border-color: rgba(63, 225, 129, .75);
+    background: #12251a;
+    outline: none;
+}
+.goplay-menu-toggle:active { transform: scale(.96); }
+.goplay-menu-toggle > span { display: grid; gap: 5px; width: 19px; }
+.goplay-menu-toggle i {
+    display: block;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: #82f0a9;
+}
+
+.goplay-menu-backdrop {
+    position: fixed;
+    z-index: 12000;
+    inset: 0;
+    background: rgba(0, 0, 0, .68);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+}
+.goplay-menu-backdrop[hidden],
+.goplay-menu[hidden] { display: none !important; }
+.goplay-menu {
+    position: fixed;
+    z-index: 12001;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: min(360px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top));
+    padding: 22px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid rgba(83, 143, 107, .38);
+    border-radius: 22px;
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(30, 122, 74, .16), transparent 45%),
+        linear-gradient(150deg, #0c1510, #060b08 72%);
+    box-shadow: 0 26px 80px rgba(0, 0, 0, .65), inset 0 1px rgba(255, 255, 255, .035);
+    color: #edf8f0;
+    font-family: Inter, system-ui, sans-serif;
+}
+.goplay-menu__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.goplay-menu__eyebrow {
+    display: block;
+    color: #6ce69b;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .18em;
+}
+.goplay-menu__header h2 {
+    margin: 4px 0 0;
+    color: #f3fff6;
+    font: 700 24px/1.1 "Chakra Petch", Inter, sans-serif;
+}
+.goplay-menu__close {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(155, 185, 165, .22);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .035);
+    color: #d8e8dd;
+    font-size: 24px;
+    cursor: pointer;
+}
+.goplay-menu__navigation { display: grid; gap: 8px; }
+.goplay-menu__link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 13px;
+    border: 1px solid rgba(127, 157, 137, .17);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, .025);
+    color: #cfddd3;
+    font: 650 13px/1.2 Inter, system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+.goplay-menu__link > span { width: 20px; color: #7be5a1; font-size: 19px; text-align: center; }
+.goplay-menu__link:hover,
+.goplay-menu__link.is-active {
+    border-color: rgba(71, 220, 126, .38);
+    background: linear-gradient(110deg, rgba(29, 111, 64, .25), rgba(11, 25, 16, .75));
+    color: #f3fff6;
+}
+.goplay-menu__settings {
+    display: grid;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(133, 165, 143, .16);
+}
+.goplay-menu__settings h3 {
+    margin: -7px 0 0;
+    color: #e6f2e9;
+    font-size: 14px;
+    font-weight: 700;
+}
+.goplay-menu .global-audio-bar {
+    position: static;
+    z-index: auto;
+    width: 100%;
+    min-height: 46px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+.goplay-menu .global-audio-bar__identity strong { font-size: 12px; }
+.goplay-menu .global-audio-bar__identity small { display: block; font-size: 8px; }
+.goplay-menu .global-audio-toggle { min-height: 38px; }
+.goplay-menu .agents-notify-option {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 10px 11px;
+    border: 1px solid rgba(127, 157, 137, .17);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .025);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+/* Os cartões dos agentes só aparecem na vista própria; continuam montados no DOM. */
+body:not([data-goplay-view="agents"]) #goplay-agents-panel { display: none !important; }
+body[data-goplay-view="agents"] main.container > :not(.header):not(#goplay-agents-panel) {
+    display: none !important;
+}
+body[data-goplay-view="agents"] #goplay-agents-panel {
+    display: block !important;
+    width: 100%;
+    margin-top: 2px;
+}
+body[data-goplay-view="agents"] #goplay-agents-panel .agents-inline__heading p { max-width: 620px; }
+body.goplay-menu-open { overflow: hidden; }
+
+@media (max-width: 700px) {
+    .goplay-menu-toggle { flex-basis: 42px; width: 42px; height: 42px; }
+    .goplay-menu { padding: 19px; border-radius: 19px; }
+}
+@media (max-width: 600px) {
+    .header { flex-wrap: wrap; align-items: center; gap: 10px; }
+    .goplay-menu-toggle { order: 0; }
+    .header .logo { order: 1; }
+    .header .brand { order: 2; flex: 1 1 80px; min-width: 0; }
+    .header .install-app-button { order: 3; flex: 0 0 100%; width: 100%; }
+    .goplay-menu { top: max(8px, env(safe-area-inset-top)); right: 8px; width: min(360px, calc(100vw - 16px)); max-height: calc(100dvh - 16px - env(safe-area-inset-top)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .goplay-menu-toggle,
+    .goplay-menu__link { transition: none; }
+}
