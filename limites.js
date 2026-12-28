@@ -6,7 +6,7 @@
    - Zerou o saldo do dia → espera 1h30 → +5
    - Zerou de novo       → espera 2h   → +5
    - Total do dia: 20. Depois disso, só no dia seguinte.
-   - Códigos bônus: +5, +10 ou aleatório de 1 a 10 (uso único)
+   - Códigos bônus: +5, +10, +25, aleatório de 1 a 10 ou de 1 a 25 (uso único)
    - Código ilimitado: análises sem limite por 30 dias (tipo U30)
 ===================================================== */
 
@@ -36,6 +36,7 @@
             { amount: 5, waitMs: TEST ? 15 * 1000 : 120 * MIN }   // 2h   (teste: 15s)
         ],
         randomBonus: { min: 1, max: 10 },
+        randomBonus25: { min: 1, max: 25 },
         unlimitedDays: 30,         // duração do código ilimitado
         whatsapp: "5538997425368",
         storageKey: TEST ? "goplay_limits_v1_teste" : "goplay_limits_v1",
@@ -44,7 +45,7 @@
     };
 
     // Códigos bônus guardados como hash (não aparecem em texto no site).
-    // 5 = libera 5 · 10 = libera 10 · R = libera de 1 a 10 (sorteado ao resgatar)
+    // 5 = +5 · 10 = +10 · 25 = +25 · R = aleatório de 1 a 10 · R25 = aleatório de 1 a 25
     // U30 = ilimitado por 30 dias · ZERO = encerra ilimitado e zera o saldo local
     const CODES = {
         // Código pessoal de reset: encerra o U30 e zera as cotas deste aparelho.
@@ -214,7 +215,174 @@
         "myjung2i7s": "R",
         "1elwqvwksbf": "R",
         "11j2hdkl4du": "R",
-        "1ffva2kvl6d": "R"
+        "1ffva2kvl6d": "R",
+        // 50 códigos — +10 análises
+        "1e7prwmkjuv": "10",
+        "1t1oi1jkc48": "10",
+        "tyc1of7txv": "10",
+        "18wpxqzqhne": "10",
+        "6ndqt9ggha": "10",
+        "iijp18a0u2": "10",
+        "ntj43jpbs5": "10",
+        "tzqwz4mnpj": "10",
+        "16f3or808ta": "10",
+        "ntkjfjtt0o": "10",
+        "1gqtuenjk5s": "10",
+        "1manr6gfpb8": "10",
+        "ves05ruc4o": "10",
+        "28bnri47398": "10",
+        "27jzbxdpkvf": "10",
+        "2cgh028f1cl": "10",
+        "151lsfoj76z": "10",
+        "w8mukdm5gy": "10",
+        "14haitcb8yv": "10",
+        "1winn8amrm": "10",
+        "huvhj150w4": "10",
+        "2djqaa50ioa": "10",
+        "1qohhu9szk7": "10",
+        "1mrof56wbr7": "10",
+        "1upskju5p1w": "10",
+        "27yy7et3awg": "10",
+        "j18rwmevox": "10",
+        "2ca4aa6ujw5": "10",
+        "4pygf8iesy": "10",
+        "1i4t8xn04lq": "10",
+        "2dv40dsok42": "10",
+        "1astfetdim0": "10",
+        "qrmmicd80t": "10",
+        "25cmjtpbo88": "10",
+        "28evjbu3el8": "10",
+        "o0h1cyzlz5": "10",
+        "cx4zzp7tq8": "10",
+        "n6cdfvvqtv": "10",
+        "1bgkahoj8mb": "10",
+        "3uxigmchq3": "10",
+        "1ozz2w3axcv": "10",
+        "1r6awyzq6ei": "10",
+        "nub9u4xse5": "10",
+        "mk0geibeuq": "10",
+        "1eapde0jz0e": "10",
+        "2cx8lkwc4qa": "10",
+        "1pxvwavh2sy": "10",
+        "r890tu2c23": "10",
+        "c2x133cel3": "10",
+        "vt1a65kls4": "10",
+
+        // 50 códigos — +25 análises
+        "7vvshyhfo7": "25",
+        "pe8azfwkmh": "25",
+        "np952a9ff3": "25",
+        "1j0l6uq56m9": "25",
+        "2e6caw778bf": "25",
+        "2993a5tjb8j": "25",
+        "105gdgocrpr": "25",
+        "2eipvnvf8hb": "25",
+        "21inm97g4ja": "25",
+        "t4z760fwx5": "25",
+        "17jwxp07ts1": "25",
+        "a4dj0wn4ov": "25",
+        "3mxkc9lwt1": "25",
+        "b1hnolgp5m": "25",
+        "i9s30l0e1": "25",
+        "1elrh79eo4t": "25",
+        "1ps11hq29d0": "25",
+        "929llfmi6q": "25",
+        "2aqdtndv5p2": "25",
+        "3t44ejj8rt": "25",
+        "50chfiecqu": "25",
+        "28wqo0x81ez": "25",
+        "2f09xnjx8bo": "25",
+        "ks5wlz48j4": "25",
+        "2c4mg7w49ak": "25",
+        "l692qs17yb": "25",
+        "nhonzj0j8": "25",
+        "278craqzazt": "25",
+        "prbs7xy3qb": "25",
+        "4a5daje3k": "25",
+        "1nj0l0rqlkk": "25",
+        "ykf08gthrw": "25",
+        "4ywd1c1m93": "25",
+        "17liy1ngas6": "25",
+        "1lqrg6rfgr1": "25",
+        "nabo5hdyxp": "25",
+        "4ookynk0l7": "25",
+        "10e445wvizz": "25",
+        "1p6j3nbmd0w": "25",
+        "1omeaeuji9k": "25",
+        "7ocdf3pvy2": "25",
+        "2a37tfk3kk5": "25",
+        "10oxz93vnoh": "25",
+        "1lud63kfpcv": "25",
+        "1pj7o49ewv2": "25",
+        "1z6fz88g89a": "25",
+        "1ep9u77rdv6": "25",
+        "107uw8bqb90": "25",
+        "1xbj94wh5dq": "25",
+        "25pv6mf8bsx": "25",
+
+        // 50 códigos — bônus aleatório de 1 a 25 análises
+        "1xa5tlcx6u7": "R25",
+        "djuai38gui": "R25",
+        "ay2j1v89ad": "R25",
+        "24d7jj2wq7i": "R25",
+        "1zb2wamjg8h": "R25",
+        "14c6q83hut1": "R25",
+        "1a6z8hlasv1": "R25",
+        "1yl6wzzsgp4": "R25",
+        "29y2e12lmup": "R25",
+        "1kbwhs9eux9": "R25",
+        "19vllipcgph": "R25",
+        "25afvyknq8t": "R25",
+        "15aiqucqp5o": "R25",
+        "15ff1crpp1i": "R25",
+        "ry6wh5h6zn": "R25",
+        "5oirbf0y7b": "R25",
+        "260u7yih0e1": "R25",
+        "uy9oksp6tc": "R25",
+        "29xphry65bv": "R25",
+        "ggfrqpozgh": "R25",
+        "12de7skiz3m": "R25",
+        "agnsoro8c9": "R25",
+        "1a85ohaom6j": "R25",
+        "2282auc26vs": "R25",
+        "25e4x0yrglz": "R25",
+        "26vo5vg61fo": "R25",
+        "pq0io5e6t3": "R25",
+        "162mohb79zh": "R25",
+        "mz1t0vpphs": "R25",
+        "ghhgoqva73": "R25",
+        "2fbhh6myb0w": "R25",
+        "2abqwyyipz7": "R25",
+        "ftw1sfrjac": "R25",
+        "21ogdw2xlva": "R25",
+        "17bpd9pdsa6": "R25",
+        "qlg6k0cv8r": "R25",
+        "1a0slgy3fmz": "R25",
+        "1q2unl6yv3r": "R25",
+        "1qwqmmcoejo": "R25",
+        "1x9lt1x9ic4": "R25",
+        "su6xnjvph7": "R25",
+        "18dmel0bvdm": "R25",
+        "1bjssn8lf85": "R25",
+        "13dpmq26s8k": "R25",
+        "20t6rcsk2y": "R25",
+        "fp3338prji": "R25",
+        "158bfauvqsa": "R25",
+        "14soaf6cc3i": "R25",
+        "1tapko9rx2e": "R25",
+        "fbi8r2cmtp": "R25",
+
+        // 10 códigos — análises ilimitadas por 30 dias
+        "80hm90o2x6": "U30",
+        "1bnzzk7ulgr": "U30",
+        "1o5bd0g87aj": "U30",
+        "26dchuy708d": "U30",
+        "2epjck9zlc": "U30",
+        "1oqnsm6k77r": "U30",
+        "60v1g5k3k2": "U30",
+        "4l47pnuzpz": "U30",
+        "1w1qnn0v46l": "U30",
+        "zfrz6gvee9": "U30",
 };
 
     const TOTAL_DAILY = CFG.baseDaily + CFG.dailyLoginReward + CFG.refills.reduce((s, r) => s + r.amount, 0);
@@ -595,8 +763,10 @@
         }
 
         const amount =
-            type === "5"  ? 5  :
-            type === "10" ? 10 :
+            type === "5"   ? 5  :
+            type === "10"  ? 10 :
+            type === "25"  ? 25 :
+            type === "R25" ? randomBetween(CFG.randomBonus25.min, CFG.randomBonus25.max) :
             randomBetween(CFG.randomBonus.min, CFG.randomBonus.max);
 
         state.bonus += amount;
