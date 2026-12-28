@@ -151,9 +151,18 @@
 .agents-card__toggle:active { transform: scale(.97); }
 .agents-card__toggle:focus-visible { outline: 2px solid rgb(var(--agent-rgb)); outline-offset: 3px; }
 .agents-card.is-active .agents-card__toggle {
-    border-color: rgba(77, 185, 126, .52);
-    background: linear-gradient(145deg, #103725, #08251a);
-    color: #bde8ce;
+    border-color: rgba(255, 111, 119, .82);
+    background: linear-gradient(145deg, #a92332, #711923);
+    color: #fff0f1;
+    box-shadow: 0 0 16px rgba(255, 64, 80, .2), inset 0 1px rgba(255,255,255,.08);
+}
+.agents-card__toggle.is-global-start-locked,
+.agents-card.is-active .agents-card__toggle.is-global-start-locked,
+.agents-card.is-active .agents-card__toggle.is-agent-stop-loading {
+    border-color: #777e88;
+    background: linear-gradient(145deg, #565c65, #383d45);
+    color: #d8dbe0;
+    box-shadow: none;
 }
 .agents-card__toggle.is-global-start-locked,
 .agents-card__toggle.is-agent-stop-loading,
@@ -169,6 +178,7 @@
     cursor: not-allowed;
     transform: none;
 }
+.agents-card__toggle:disabled:hover { filter: saturate(.55); transform: none; }
 
 .agents-card__result {
     display: grid;
@@ -320,9 +330,15 @@
 .agents-card:not(.is-awake) .agents-card__avatar { box-shadow: none; }
 .agents-card:not(.is-awake) .agents-card__avatar svg { filter: none; }
 .agents-card:not(.is-awake) .agents-card__toggle {
-    border-color: #5b616c;
-    background: linear-gradient(145deg, #30343b, #202329);
-    color: #eef0f3;
+    border-color: rgba(74, 200, 137, .72);
+    background: linear-gradient(145deg, #176441, #0d472f);
+    color: #ecfff4;
+}
+.agents-card:not(.is-awake) .agents-card__toggle.is-global-start-locked {
+    border-color: #777e88;
+    background: linear-gradient(145deg, #565c65, #383d45);
+    color: #d8dbe0;
+    box-shadow: none;
 }
 
 /* Robô dormindo */

@@ -237,7 +237,7 @@
             "is-awake",
             Boolean(lista.querySelector(".agents-card.is-awake"))
         );
-        botao.textContent = estado.ativo ? "Parar" : "Iniciar";
+        botao.textContent = estado.ativo ? "Encerrar" : "Iniciar";
         botao.setAttribute("aria-pressed", String(estado.ativo));
         status.textContent = !estado.ativo
             ? (estado.exibindo ? "Entrada exibida" : "Dormindo")
