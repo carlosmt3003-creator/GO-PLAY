@@ -240,7 +240,7 @@
         botao.textContent = estado.ativo ? "Parar" : "Iniciar";
         botao.setAttribute("aria-pressed", String(estado.ativo));
         status.textContent = !estado.ativo
-            ? (window.GOPlayMaintenance?.isActive() ? "Disponível em breve" : estado.exibindo ? "Entrada exibida" : "Dormindo")
+            ? (estado.exibindo ? "Entrada exibida" : "Dormindo")
             : estado.exibindo
             ? "Entrada exibida"
             : "Ativo";
@@ -270,10 +270,6 @@
     }
 
     function alternarAgente(id) {
-        if (window.GOPlayMaintenance?.isActive()) {
-            window.GOPlayMaintenance.showMessage(window.GOPlayMaintenance.messages.agents, "info");
-            return;
-        }
         const estado = estados.get(id);
         if (!estado) return;
         if (bloqueioAtivacaoGlobal) return;
@@ -652,39 +648,9 @@
         }, duracaoEntradaMs);
     }
 
-    function bloquearAgentesParaManutencao() {
-        if (!window.GOPlayMaintenance?.isActive()) return;
-        if (timerProximaEntrada !== null) window.clearTimeout(timerProximaEntrada);
-        if (timerEntradaAtual !== null) window.clearTimeout(timerEntradaAtual);
-        timerProximaEntrada = null;
-        timerEntradaAtual = null;
-        entradaAtual = null;
-        ocultarAviso();
-        AGENTES.forEach(({ id }) => {
-            const estado = estados.get(id);
-            if (!estado) return;
-            if (estado.timerMensagem !== null) window.clearTimeout(estado.timerMensagem);
-            estado.timerMensagem = null;
-            estado.ativo = false;
-            estado.exibindo = false;
-            definirArea(id, "empty");
-            atualizarCartao(id);
-        });
-        filaAgentes = [];
-        agentesExibidosNoCiclo.clear();
-    }
-
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", inicializar, { once: true });
     } else {
         inicializar();
-    }
-    document.addEventListener("goplay:maintenance-activated", bloquearAgentesParaManutencao);
-    if (window.GOPlayMaintenance?.isActive()) {
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", bloquearAgentesParaManutencao, { once: true });
-        } else {
-            bloquearAgentesParaManutencao();
-        }
     }
 })();

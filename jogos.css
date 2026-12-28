@@ -42,9 +42,8 @@ a { color: inherit; text-decoration: none; }
 h1, h2, p { margin-top: 0; }
 .intro h1 { margin-bottom: 12px; font: 700 clamp(32px, 5vw, 48px)/1.1 'Space Grotesk', sans-serif; letter-spacing: -.045em; }
 .intro-copy { margin-bottom: 0; color: var(--muted); font-size: clamp(14px, 2vw, 16px); line-height: 1.65; }
-.game-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
+.game-grid { display: grid; width: min(100%, 680px); margin: 0 auto; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: stretch; }
 .game-card { display: flex; min-width: 0; overflow: hidden; flex-direction: column; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(150deg, rgba(18,34,24,.98), rgba(10,20,14,.99)); box-shadow: 0 18px 48px rgba(0,0,0,.20); animation: rise-in .7s cubic-bezier(.2,.75,.25,1) both; }
-.game-card:nth-child(2) { animation-delay: .08s; }
 .game-card--available { border-color: rgba(66,229,140,.27); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .game-card--available:hover, .game-card--available:focus-visible { transform: translateY(-5px); border-color: rgba(66,229,140,.65); box-shadow: 0 22px 55px rgba(0,0,0,.3), 0 0 26px rgba(28,179,93,.09); outline: none; }
 .cover-wrap { position: relative; aspect-ratio: 1200 / 630; overflow: hidden; background: #111c16; }
@@ -61,11 +60,6 @@ h1, h2, p { margin-top: 0; }
 .card-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); color: var(--green-bright); font-size: 13px; font-weight: 700; }
 .card-cta span { font-size: 18px; transition: transform .2s; }
 .game-card--available:hover .card-cta span { transform: translateX(4px); }
-.card-cta--disabled { color: #7f8c83; }
-.game-card--maintenance { border-color: rgba(255,255,255,.14); cursor: not-allowed; filter: saturate(.55); opacity: .82; }
-.game-card--maintenance .cover-image { filter: saturate(.35) brightness(.68); }
-.availability--maintenance { border-color: rgba(255,255,255,.2); background: rgba(13,17,15,.9); color: #c7ceca; }
-.game-card--maintenance .availability-dot { background: #8d9891; box-shadow: none; }
 .page-footer { margin-top: 52px; color: #627469; text-align: center; font-size: 9px; font-weight: 700; letter-spacing: .13em; }
 .page-footer > span:first-child { color: #8bc9a4; }
 .footer-separator { padding: 0 7px; color: #3a5644; }
