@@ -1,0 +1,73 @@
+/* GO PLAY — layout para computador. O celular não é afetado.
+   Para desfazer, remova o link deste arquivo em painel.html. */
+@media (min-width: 1024px) {
+    body .demand-notice,
+    body main.container {
+        box-sizing: border-box;
+        width: min(1200px, calc(100% - 48px));
+        max-width: none;
+        margin-inline: auto;
+    }
+    body main.container {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 20px;
+        row-gap: 20px;
+        align-content: start;
+        padding-inline: 0;
+    }
+    body main.container > * { grid-column: 1 / -1; order: 8; margin: 0; min-width: 0; }
+    body main.container > .header { order: 1; }
+
+    /* aviso de navegação e saldo lado a lado */
+    body main.container > .access-message { order: 2; grid-column: 1; }
+    body main.container > .limit-bar { order: 3; grid-column: 2; }
+    body main.container:has(> .access-message[hidden]) > .limit-bar { grid-column: 1 / -1; }
+
+    body main.container > .analysis-grid { order: 4; }
+    body main.container > .browser-panel { order: 5; }
+    body main.container > .horarios-panel { order: 6; grid-column: 1; }
+    body main.container > .daily-login-card { order: 7; grid-column: 2; }
+    body main.container:has(> .daily-login-card[hidden]) > .horarios-panel { grid-column: 1 / -1; }
+    body main.container > .whatsapp-support { order: 9; justify-self: center; }
+    body main.container > footer { order: 10; }
+
+    /* duplos e IAs lado a lado, com a mesma altura */
+    body .analysis-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+    body .analysis-grid > .panel { margin: 0; padding: 24px; }
+    body .analysis-grid > .certeira-inline { display: flex; width: 100%; max-width: none; min-width: 0; margin: 0; }
+    body .analysis-grid > .certeira-inline > .certeira-panel {
+        flex: 1;
+        width: 100%;
+        height: auto;
+        min-height: 640px;
+        border-radius: var(--radius-lg, 24px);
+    }
+    body .analysis-grid .certeira-widget.certeira-inline .certeira-module-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    /* login diário compacto na meia coluna */
+    body .daily-login-card { padding: 20px; }
+    body .daily-login-week { gap: 6px; }
+
+    body .qia-launcher { top: auto !important; bottom: 24px !important; right: 24px !important; }
+}
+
+/* Navegação iniciada: o aviso some e não ocupa espaço (celular e computador). */
+body main.container > .access-message.success { display: none !important; }
+@media (min-width: 1024px) {
+    body main.container:has(> .access-message.success) > .limit-bar { grid-column: 1 / -1; }
+}
+
+/* Celular e tablet: caixa das IAs no mesmo formato dos outros cartões. */
+@media (max-width: 1023px) {
+    body .analysis-grid > .certeira-widget.certeira-inline { margin: 0 0 22px; width: 100%; }
+    body .analysis-grid .certeira-widget.certeira-inline > .certeira-panel,
+    body .analysis-grid .certeira-widget.certeira-inline .certeira-module-frame {
+        height: 304px; min-height: 304px; border-radius: 23px;
+    }
+    body .qia-launcher { top: auto !important; bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important; right: 16px !important; }
+}
+@media (min-width: 1024px) {
+    body main.container > .horarios-panel,
+    body main.container > .daily-login-card { align-self: start; }
+}

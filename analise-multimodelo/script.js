@@ -3,23 +3,14 @@
 (() => {
     const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude", "gemini", "all"]);
     const MAX_SENSORES = 30;
-    const DURACAO_ANALISE = 6000;
-    const DURACAO_AUDIO_FALLBACK = 10500;
-    const DURACAO_CLAUDE_AUDIO = 6426;
-    const DURACAO_GPT_AUDIO = 7236;
-    const DURACAO_GEMINI_AUDIO = 7445;
-    const DURACAO_DEEPSEEK_AUDIO = 7236;
-    const DEEPSEEK_FALLBACK_DELAY = DURACAO_DEEPSEEK_AUDIO + 1000;
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 23_000, G1: 30_000, G2: 30_000 });
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
-    const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
     const BLOQUEIO_IA = 150_000;
     const TESTE_SEM_COOLDOWN_IA = false;
     const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
     const PAUSED_COOLDOWNS_KEY = "goplay_mm_v3_paused_cooldowns";
     const PAUSED_RESULT_KEY = "goplay_mm_v3_paused_result";
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    const DURACAO_EFETIVA = MOTION_REDUZIDO ? 0 : DURACAO_ANALISE;
     const $ = (selector, root = document) => root.querySelector(selector);
     const MASTER_AUDIO_MUTE_KEY = "goplay_master_audio_muted";
     const AI_AUDIO_MUTE_KEY = "goplay_ai_audio_muted";
@@ -77,16 +68,6 @@
     let scanTimeouts = [];
     let timelineTimeouts = [];
     let analysisResults = null;
-    const scannerAudio = createAudio("../scanner-sound.mp3");
-    const aiScannerAudio = createAudio("audios_juntos.mp3?v=202612281715");
-    const claudeScannerAudio = createAudio("claude/audio/claude-scanner-6s.mp3?v=202612281715");
-    const gptScannerAudio = createAudio("gpt-scanner.mp3?v=202612281715");
-    const geminiScannerAudio = createAudio("gemini-scanner.mp3?v=202612281715");
-    let reverseAudioContext = null;
-    let reverseAudioBuffer = null;
-    let reverseAudioSource = null;
-    let audioCycle = 0;
-
     function getHostContext() {
         try {
             const parentWindow = window.parent !== window ? window.parent : null;
@@ -202,123 +183,10 @@
         return models.every(model => !isModelLocked(model.id, mode));
     }
 
-    function createAudio(filename) {
-        const item = new Audio(filename.startsWith("../") ? filename : filename.includes("/") ? `./${filename}` : `./audio/${filename}`);
-        item.preload = "auto";
-        item.loop = false;
-        item.volume = 0.38;
-        item.addEventListener("error", () => { item.dataset.available = "false"; });
-        item.load();
-        return item;
-    }
-
+    // O som de cada scanner é controlado por scanner-v2.js.
     function unlockAudio() { audioUnlocked = true; }
 
-    async function prepareReverseAudio() {
-        if (reverseAudioBuffer) return reverseAudioBuffer;
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return null;
-        try {
-            reverseAudioContext ||= new AudioContextClass();
-            const response = await fetch("../scanner-sound.mp3", { cache: "force-cache" });
-            const encoded = await response.arrayBuffer();
-            const decoded = await reverseAudioContext.decodeAudioData(encoded);
-            const reversed = reverseAudioContext.createBuffer(decoded.numberOfChannels, decoded.length, decoded.sampleRate);
-            for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
-                const source = decoded.getChannelData(channel);
-                const target = reversed.getChannelData(channel);
-                for (let index = 0; index < source.length; index++) target[index] = source[source.length - index - 1];
-            }
-            reverseAudioBuffer = reversed;
-            return reversed;
-        } catch (_) { return null; }
-    }
-
-    async function playReverseScannerAudio(cycle) {
-        const buffer = await prepareReverseAudio();
-        if (!buffer || isAudioMuted() || !audioUnlocked || cycle !== audioCycle) return;
-        try {
-            await reverseAudioContext.resume();
-            reverseAudioSource?.stop();
-            reverseAudioSource = reverseAudioContext.createBufferSource();
-            const gain = reverseAudioContext.createGain();
-            gain.gain.value = .38;
-            reverseAudioSource.buffer = buffer;
-            reverseAudioSource.loop = true;
-            reverseAudioSource.connect(gain).connect(reverseAudioContext.destination);
-            reverseAudioSource.start();
-        } catch (_) { /* O áudio invertido não interrompe a análise. */ }
-    }
-
-    function playScanner() {
-        if (isAudioMuted() || !audioUnlocked) return;
-        const cycle = ++audioCycle;
-        prepareReverseAudio();
-        scannerAudio.onended = () => playReverseScannerAudio(cycle);
-        try {
-            scannerAudio.currentTime = 0;
-            const promise = scannerAudio.play();
-            if (promise?.catch) promise.catch(() => {});
-        } catch (_) { /* Falhas de áudio não interrompem a análise visual. */ }
-    }
-
-    function playClaudeScannerAudio() {
-        if (isAudioMuted() || !audioUnlocked) return;
-        claudeScannerAudio.onended = finishAnalysis;
-        try {
-            claudeScannerAudio.currentTime = 0;
-            const promise = claudeScannerAudio.play();
-            if (promise?.catch) promise.catch(() => {});
-        } catch (_) { /* O áudio não interrompe a prévia visual. */ }
-    }
-
-    function playOtherAIScannerAudio() {
-        if (isAudioMuted() || !audioUnlocked) return;
-        try {
-            aiScannerAudio.currentTime = 0;
-            const promise = aiScannerAudio.play();
-            if (promise?.catch) promise.catch(() => {});
-        } catch (_) { /* Falhas de áudio não interrompem a análise visual. */ }
-    }
-
-    function playGPTScannerAudio() {
-        if (isAudioMuted() || !audioUnlocked) return;
-        try {
-            gptScannerAudio.currentTime = 0;
-            const promise = gptScannerAudio.play();
-            if (promise?.catch) promise.catch(() => {});
-        } catch (_) { /* Falhas de áudio não interrompem a animação do GPT. */ }
-    }
-
-    function playGeminiScannerAudio() {
-        if (isAudioMuted() || !audioUnlocked) return;
-        try {
-            geminiScannerAudio.currentTime = 0;
-            const promise = geminiScannerAudio.play();
-            if (promise?.catch) promise.catch(() => {});
-        } catch (_) { /* Falhas de áudio não interrompem a animação do Gemini. */ }
-    }
-
     function stopScanner() {
-        audioCycle += 1;
-        scannerAudio.onended = null;
-        try { scannerAudio.pause(); scannerAudio.currentTime = 0; }
-        catch (_) { /* O efeito local pode ainda não ter carregado. */ }
-        claudeScannerAudio.onended = null;
-        try { claudeScannerAudio.pause(); claudeScannerAudio.currentTime = 0; }
-        catch (_) { /* O áudio local pode ainda não ter carregado. */ }
-        aiScannerAudio.onended = null;
-        try { aiScannerAudio.pause(); aiScannerAudio.currentTime = 0; }
-        catch (_) { /* O áudio compartilhado pode ainda não ter carregado. */ }
-        gptScannerAudio.onended = null;
-        try { gptScannerAudio.pause(); gptScannerAudio.currentTime = 0; }
-        catch (_) { /* O áudio do GPT pode ainda não ter carregado. */ }
-        geminiScannerAudio.onended = null;
-        try { geminiScannerAudio.pause(); geminiScannerAudio.currentTime = 0; }
-        catch (_) { /* O áudio do Gemini pode ainda não ter carregado. */ }
-        try { reverseAudioSource?.stop(); }
-        catch (_) { /* A fonte invertida pode já ter terminado. */ }
-        reverseAudioSource = null;
         elements.grid.dispatchEvent(new CustomEvent("goplay:shared-scanner-stop-audio"));
     }
 
@@ -347,15 +215,7 @@
 
     function resumeCurrentAnalysisAudio() {
         if (!running || resultActive || isAudioMuted() || !audioUnlocked) return;
-        if (selectedStages.length > 1) {
-            elements.grid.dispatchEvent(new CustomEvent("goplay:shared-scanner-play-audio"));
-        } else if (selectedStages.length === 1 && selectedStages[0].id === "deepseek") {
-            elements.grid.dispatchEvent(new CustomEvent("goplay:deepseek-scanner-resume-audio"));
-        } else if (selectedStages.length === 1 && ["gpt", "claude", "gemini"].includes(selectedStages[0].id)) {
-            playClaudeScannerAudio();
-        } else if (selectedStages.length === 1) {
-            playScanner();
-        }
+        elements.grid.dispatchEvent(new CustomEvent("goplay:shared-scanner-play-audio"));
     }
 
     function applyAIAudioMuted(value, persist = true) {
@@ -575,26 +435,13 @@
         const activeModel = selectedStages.length > 1
             ? { id: "all", name: "TODAS AS IAs" }
             : selectedStages[0];
-        const claudeVisualTest = activeModel.id === "claude";
-        const gptVisualTest = activeModel.id === "gpt";
-        const geminiVisualTest = activeModel.id === "gemini";
-        const deepseekVisualTest = activeModel.id === "deepseek";
-        const usesClaudeAudio = ["gpt", "claude", "gemini", "deepseek", "all"].includes(activeModel.id);
         if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
         elements.grid.dataset.model = activeModel.id;
         elements.grid.classList.add("is-running");
-        if (claudeVisualTest) {
-            timelineTimeouts.push(window.setTimeout(
-                () => elements.grid.classList.add("is-clearing"),
-                DURACAO_CLAUDE_LIMPEZA_INICIO
-            ));
-        }
-        timelineTimeouts.push(window.setTimeout(
-            finishAnalysis,
-            gptVisualTest ? DURACAO_GPT_AUDIO : (claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (geminiVisualTest ? DURACAO_GEMINI_AUDIO : (deepseekVisualTest ? DEEPSEEK_FALLBACK_DELAY : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA))))
-        ));
-        const duration = gptVisualTest ? DURACAO_GPT_AUDIO : (claudeVisualTest ? DURACAO_CLAUDE_AUDIO : (geminiVisualTest ? DURACAO_GEMINI_AUDIO : (deepseekVisualTest ? DEEPSEEK_FALLBACK_DELAY : (usesClaudeAudio ? DURACAO_AUDIO_FALLBACK : DURACAO_EFETIVA))));
-        analysisDeadline = Date.now() + duration;
+        // Segurança: se a animação não avisar o fim, a análise é encerrada mesmo assim.
+        const limit = activeModel.id === "all" ? 11_000 : 9_000;
+        timelineTimeouts.push(window.setTimeout(finishAnalysis, limit));
+        analysisDeadline = Date.now() + limit;
     }
 
     function normalizeOutcome(value, mode) {
@@ -1047,15 +894,6 @@
         updateSelectionControls();
         setHostRunning(true);
         unlockAudio();
-        if (selectedValue === "all") {
-            // O scanner compartilhado toca e encerra o áudio sincronizado.
-        } else if (selectedValue === "gpt") playGPTScannerAudio();
-        else if (selectedValue === "claude") playClaudeScannerAudio();
-        else if (selectedValue === "gemini") playGeminiScannerAudio();
-        else if (selectedValue === "deepseek") {
-            // A trilha exclusiva é controlada pelo scanner DeepSeek e sincronizada com a animação.
-        }
-        else playScanner();
         startScannerTimeline();
     }
 
@@ -1088,22 +926,7 @@
     document.querySelectorAll(".model-grid--brands input[name='analysisModel']").forEach(input => {
         input.addEventListener("change", () => startAnalysis(input.value));
     });
-    elements.grid.addEventListener("goplay:gpt-animation-ended", () => {
-        if (!running || !selectedStages.some(model => model.id === "gpt")) return;
-        finishAnalysis();
-    });
-    elements.grid.addEventListener("goplay:gemini-animation-ended", () => {
-        if (!running || !selectedStages.some(model => model.id === "gemini")) return;
-        finishAnalysis();
-    });
-    elements.grid.addEventListener("goplay:deepseek-animation-ended", () => {
-        if (!running || !selectedStages.some(model => model.id === "deepseek")) return;
-        finishAnalysis();
-    });
-    elements.grid.addEventListener("goplay:all-ias-animation-ended", () => {
-        if (!running || selectedStages.length < 2) return;
-        finishAnalysis();
-    });
+    elements.grid.addEventListener("goplay:scanner-ended", () => finishAnalysis());
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);

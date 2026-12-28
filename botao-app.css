@@ -1,0 +1,16 @@
+/* Botão "Baixar aplicativo" no login e na escolha do jogo. */
+.app-download { display: flex; justify-content: center; padding: 20px 0; }
+.install-app-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 46px; padding: 0 22px;
+    border: 1px solid rgba(62, 229, 140, .38); border-radius: 12px;
+    background: rgba(34, 197, 110, .1); color: #c9ffe0;
+    font: 700 12px/1 Inter, system-ui, sans-serif; letter-spacing: .08em; cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, transform .15s ease;
+}
+.install-app-button:hover { background: rgba(34, 197, 110, .18); border-color: rgba(62, 229, 140, .7); }
+.install-app-button:active { transform: scale(.98); }
+.install-app-button:focus-visible { outline: 2px solid #9effbb; outline-offset: 3px; }
+.install-app-button:disabled { opacity: .5; cursor: not-allowed; }
+.install-app-button[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .install-app-button { transition: none; } }

@@ -58,6 +58,7 @@
     <link rel="icon" href="dados.png" type="image/png">
 <link rel="stylesheet" href="premium.css?v=1">
   <link rel="stylesheet" href="android-updater.css?v=1">
+  <link rel="stylesheet" href="painel-desktop.css?v=3">
 </head>
 
 
@@ -88,7 +89,7 @@
 <!-- End Google Tag Manager (noscript) -->
 
     <!-- AVISO DE ALTA DEMANDA -->
-<div id="demandNotice" class="demand-notice" role="alert" aria-live="polite">
+<aside id="demandNotice" class="demand-notice" role="alert" aria-live="polite">
     <span class="demand-icon" aria-hidden="true">ⓘ</span>
 
     <div class="demand-content">
@@ -106,7 +107,7 @@
     >
         ✕
     </button>
-</div>
+</aside>
 
     <!-- Tela de carregamento da instalação -->
     <div
@@ -173,7 +174,7 @@
         </header>
 
 
-        <div id="accessMessage" class="access-message">
+        <aside id="accessMessage" class="access-message">
             <span class="access-icon">ⓘ</span>
 
             <div>
@@ -182,9 +183,9 @@
                     Digite uma URL na Central de navegação para abrir uma página.
                 </p>
             </div>
-        </div>
+        </aside>
 
-        <div class="limit-bar" id="limitBar" data-state="ok">
+        <section aria-label="Saldo de análises" class="limit-bar" id="limitBar" data-state="ok">
             <div class="limit-bar-main">
                 <strong class="limit-bar-count" id="limitCount">0</strong>
                 <span class="limit-bar-label" id="limitLabel">entradas disponíveis</span>
@@ -204,53 +205,9 @@
             <div class="limit-bar-meter" id="limitMeter" role="progressbar" aria-label="Análises restantes hoje" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
                 <div class="limit-bar-fill" id="limitFill"></div>
             </div>
-        </div>
-
-        <section class="daily-login-card" id="dailyLoginCard" aria-labelledby="dailyLoginTitle" hidden>
-            <div class="daily-login-head">
-                <div class="daily-login-intro">
-                    <span class="daily-login-eyebrow">RECOMPENSA DIÁRIA · +10 ENTRADAS</span>
-                    <h2 id="dailyLoginTitle">Login diário</h2>
-                    <p>Resgate uma vez por dia, mantenha seu histórico e avance de patente.</p>
-                </div>
-                <div class="daily-login-rank" aria-live="polite">
-                    <span>PATENTE</span>
-                    <strong id="dailyLoginRank">Recruta I</strong>
-                    <small>NÍVEL <b id="dailyLoginLevel">1</b><span> / 100</span></small>
-                </div>
-            </div>
-
-            <div class="daily-login-stats">
-                <div class="daily-login-stat">
-                    <strong id="dailyLoginTotal">0</strong>
-                    <span>resgates acumulados</span>
-                </div>
-                <div class="daily-login-stat">
-                    <strong id="dailyLoginStreak">0 dias</strong>
-                    <span>sequência atual</span>
-                </div>
-            </div>
-
-            <div class="daily-login-week-wrap">
-                <div class="daily-login-section-label">HISTÓRICO DESTA SEMANA</div>
-                <div class="daily-login-week" id="dailyLoginWeek" aria-label="Resgates desta semana"></div>
-            </div>
-
-            <div class="daily-login-progression">
-                <div class="daily-login-progression-copy">
-                    <span id="dailyLoginProgressText">0 de 100 resgates para Elite</span>
-                    <span id="dailyLoginNextRank">Próxima patente: Recruta II</span>
-                </div>
-                <div class="daily-login-track" id="dailyLoginProgressBar" role="progressbar" aria-label="Progresso até o nível Elite" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <span id="dailyLoginProgressFill"></span>
-                </div>
-            </div>
-
-            <div class="daily-login-action">
-                <button type="button" class="daily-login-claim" id="dailyLoginClaim">PEGAR LOGIN · +10 ENTRADAS</button>
-                <p class="daily-login-message" id="dailyLoginMessage" role="status" aria-live="polite"></p>
-            </div>
         </section>
+
+        
 
         <section class="panel agents-inline" id="goplay-agents-panel" aria-labelledby="agentsPanelTitle">
             <div class="agents-inline__heading">
@@ -262,7 +219,7 @@
             <div class="agents-list" id="agentsList" aria-label="Agentes Orion, Nova, Apollo e Ultran"></div>
         </section>
 
-        <div class="analysis-grid">
+        <section aria-label="Ferramentas de análise" class="analysis-grid">
 
             <!-- PAINEL DE DUPLOS -->
             <section class="panel doubles-panel">
@@ -479,13 +436,11 @@
             </section>
 
 
-        </div>
-
         <section class="certeira-widget certeira-inline" id="certeiraInline" aria-label="Análise por IA">
             <div class="certeira-panel">
                 <iframe
                     class="certeira-module-frame"
-                    src="analise-multimodelo/index.html?v=202612232350"
+                    src="analise-multimodelo/index.html?v=202612282000"
                     title="Analisar com todas as IAs"
                     loading="eager"
                     allow="autoplay"
@@ -493,14 +448,64 @@
             </div>
         </section>
 
+        </section>
+
+
+
+<section class="daily-login-card" id="dailyLoginCard" aria-labelledby="dailyLoginTitle" hidden>
+            <div class="daily-login-head">
+                <div class="daily-login-intro">
+                    <span class="daily-login-eyebrow">RECOMPENSA DIÁRIA · +10 ENTRADAS</span>
+                    <h2 id="dailyLoginTitle">Login diário</h2>
+                    <p>Resgate uma vez por dia, mantenha seu histórico e avance de patente.</p>
+                </div>
+                <div class="daily-login-rank" aria-live="polite">
+                    <span>PATENTE</span>
+                    <strong id="dailyLoginRank">Recruta I</strong>
+                    <small>NÍVEL <b id="dailyLoginLevel">1</b><span> / 100</span></small>
+                </div>
+            </div>
+
+            <div class="daily-login-stats">
+                <div class="daily-login-stat">
+                    <strong id="dailyLoginTotal">0</strong>
+                    <span>resgates acumulados</span>
+                </div>
+                <div class="daily-login-stat">
+                    <strong id="dailyLoginStreak">0 dias</strong>
+                    <span>sequência atual</span>
+                </div>
+            </div>
+
+            <div class="daily-login-week-wrap">
+                <div class="daily-login-section-label">HISTÓRICO DESTA SEMANA</div>
+                <div class="daily-login-week" id="dailyLoginWeek" aria-label="Resgates desta semana"></div>
+            </div>
+
+            <div class="daily-login-progression">
+                <div class="daily-login-progression-copy">
+                    <span id="dailyLoginProgressText">0 de 100 resgates para Elite</span>
+                    <span id="dailyLoginNextRank">Próxima patente: Recruta II</span>
+                </div>
+                <div class="daily-login-track" id="dailyLoginProgressBar" role="progressbar" aria-label="Progresso até o nível Elite" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <span id="dailyLoginProgressFill"></span>
+                </div>
+            </div>
+
+            <div class="daily-login-action">
+                <button type="button" class="daily-login-claim" id="dailyLoginClaim">PEGAR LOGIN · +10 ENTRADAS</button>
+                <p class="daily-login-message" id="dailyLoginMessage" role="status" aria-live="polite"></p>
+            </div>
+        </section>
+
 <!-- CENTRAL DE NAVEGAÇÃO -->
-<section class="browser-panel">
+<section class="browser-panel" aria-labelledby="browserTitle">
 
     <div class="browser-heading">
         <div>
             <span class="eyebrow">NAVEGADOR INTEGRADO</span>
 
-            <h2>Central de navegação</h2>
+            <h2 id="browserTitle">Central de navegação</h2>
 
             <span>ACESSO AUTOMÁTICO À PÁGINA</span>
         </div>
@@ -580,6 +585,7 @@
 
         <!-- HORÁRIOS -->
         <section
+            aria-label="Minutos quentes para triplos"
             class="panel horarios-panel"
             id="horariosPanel"
         >
@@ -760,7 +766,7 @@
 <!-- FIM AVISO DE LIMITE -->
 
 <script src="scanner-sound.js?v=202612221920"></script>
-<script src="limites.js?v=9"></script>
+<script src="limites.js?v=10"></script>
 <script src="login-diario.js?v=3"></script>
 <script src="agentes-ia.js?v=202612281344"></script>
 <script src="assets/scanner-duplos/scanner-duplos-v2.js?v=202612281450"></script>
