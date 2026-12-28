@@ -9,8 +9,8 @@ Este diretório contém uma reconstrução editável do aplicativo Android GO PL
 - Site carregado: `https://gouveiafrontier.com.br`
 - Atualização do conteúdo web: automática após recarregar o WebView, porque o conteúdo é carregado remotamente por HTTPS.
 - Android: projeto nativo Java com Gradle e Android Gradle Plugin.
-- Version code atual: `3`
-- Version name atual: `1.2.0-remote`
+- Version code atual: `4`
+- Version name atual: `1.2.1-lifecycle`
 
 ## Estrutura
 
@@ -18,7 +18,7 @@ Este diretório contém uma reconstrução editável do aplicativo Android GO PL
 - `build.gradle`: versão do Android Gradle Plugin.
 - `app/build.gradle`: configuração do aplicativo, SDK, package e assinatura.
 - `app/src/main/AndroidManifest.xml`: manifesto e permissão de internet.
-- `app/src/main/java/.../MainActivity.java`: WebView, navegação, progresso e botão voltar.
+- `app/src/main/java/.../MainActivity.java`: WebView, navegação, progresso, botão voltar e retomada do ciclo de vida Android.
 - `app/src/main/res/values/styles.xml`: tema do aplicativo.
 - `build.sh`: script auxiliar de compilação.
 - `RECONSTRUCTION-LIST.md`: itens reconstruídos e itens não recuperados.

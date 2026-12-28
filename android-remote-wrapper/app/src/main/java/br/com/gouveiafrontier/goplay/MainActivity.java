@@ -104,6 +104,24 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        if (webView != null) {
+            webView.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.onResume();
+            webView.resumeTimers();
+            webView.evaluateJavascript("window.dispatchEvent(new Event('pageshow'));", null);
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         if (webView != null) {
             webView.destroy();

@@ -1,15 +1,16 @@
 {
   "packageId": "br.com.gouveiafrontier.goplay",
-  "versionName": "1.2.0-remote",
-  "versionCode": 3,
-  "apkUrl": "https://gouveiafrontier.com.br/downloads/goplay-1.2.0-remote.apk",
-  "sha256": "1ed8afb8aa04d5f3eeadc959797727d73be3610316b2faa5503e70222388cc26",
+  "versionName": "1.2.1-lifecycle",
+  "versionCode": 4,
+  "apkUrl": "https://gouveiafrontier.com.br/downloads/goplay-1.2.1-lifecycle.apk",
+  "sha256": "c61a33b077433bc84bc627cd9aee56cf33ee969cb59d1d1b1785c270b20b2e20",
   "releaseDate": "2026-12-27",
   "notes": [
-    "Versão Android reconstruída com carregamento remoto do site oficial.",
-    "O conteúdo HTML, CSS e JavaScript é carregado por HTTPS em gouveiafrontier.com.br.",
-    "Download HTTPS com validação SHA-256, identificador do pacote e código de versão.",
-    "Confirme a instalação no diálogo oficial do Android."
+    "Temporizadores de entradas reconstruídos com timestamp absoluto.",
+    "Estado de análises e resultados recuperado ao retornar ao aplicativo.",
+    "Ciclo de vida da WebView integrado com pausa e retomada nativas.",
+    "Percentuais exibidos somente quando existe histórico real; sem simulação.",
+    "Download HTTPS com validação SHA-256, identificador do pacote e código de versão."
   ],
   "mandatory": false
 }

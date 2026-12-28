@@ -15,7 +15,7 @@
     const DURACAO_CLAUDE_LIMPEZA_INICIO = 7950;
     const BLOQUEIO_IA = 150_000;
     const TESTE_SEM_COOLDOWN_IA = false;
-    const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
+    const PENDING_ANALYSIS_KEY = "goplay_mm_v4_pending_analysis";
     const PAUSED_COOLDOWNS_KEY = "goplay_mm_v3_paused_cooldowns";
     const PAUSED_RESULT_KEY = "goplay_mm_v3_paused_result";
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -74,6 +74,7 @@
     let activeResultDuration = 0;
     let pausedResultRemainingMs = 0;
     let resultTimerPaused = false;
+    let analysisStartedAt = 0;
     let scanTimeouts = [];
     let timelineTimeouts = [];
     let analysisResults = null;
@@ -138,11 +139,14 @@
         } catch (_) { /* A memória mantém o progresso durante esta sessão. */ }
     }
 
-    function savePendingAnalysis(mode, stages) {
+    function savePendingAnalysis(mode, stages, startedAt = analysisStartedAt, deadline = analysisDeadline) {
         try {
             localStorage.setItem(PENDING_ANALYSIS_KEY, JSON.stringify({
                 mode,
                 modelIds: stages.map(model => model.id),
+                startedAt: Number(startedAt) || Date.now(),
+                deadline: Number(deadline) || 0,
+                analysisResults,
                 savedAt: Date.now()
             }));
         } catch (_) { /* A análise continua mesmo se o armazenamento estiver indisponível. */ }
@@ -162,9 +166,31 @@
         const stages = models.filter(model => pending.modelIds.includes(model.id));
         if (!stages.length) { clearPendingAnalysis(); return false; }
         const mode = pending.mode === "football" ? "football" : "mega";
-        const stagesWithoutCooldown = stages.filter(model => !isModelLocked(model.id, mode));
-        if (stagesWithoutCooldown.length) startModelCooldowns(stagesWithoutCooldown, mode, Date.now());
-        clearPendingAnalysis();
+        const startedAt = Number(pending.startedAt) || Number(pending.savedAt) || Date.now();
+        const deadline = Number(pending.deadline) || 0;
+        if (!deadline) {
+            const stagesWithoutCooldown = stages.filter(model => !isModelLocked(model.id, mode));
+            if (stagesWithoutCooldown.length) startModelCooldowns(stagesWithoutCooldown, mode, Date.now());
+            clearPendingAnalysis();
+            return false;
+        }
+
+        analysisMode = mode;
+        selectedStages = stages;
+        analysisResults = pending.analysisResults || null;
+        analysisStartedAt = startedAt;
+        analysisDeadline = deadline;
+        if (Date.now() >= deadline) {
+            running = true;
+            prepareAnalysisView();
+            finishAnalysis();
+            return true;
+        }
+
+        running = true;
+        prepareAnalysisView();
+        scheduleAnalysisCompletion(deadline - Date.now());
+        setHostRunning(true);
         return true;
     }
 
@@ -399,6 +425,36 @@
         pausedResultRemainingMs = 0;
     }
 
+    function prepareAnalysisView() {
+        const activeModel = selectedStages.length > 1
+            ? { id: "all", name: "TODAS AS IAs" }
+            : selectedStages[0];
+        if (!activeModel) return;
+        elements.scanner.hidden = false;
+        if (elements.result) elements.result.hidden = true;
+        if (elements.outcomeGrid) elements.outcomeGrid.hidden = true;
+        if (elements.empty) elements.empty.hidden = true;
+        const scanResult = document.getElementById("gptScanResult");
+        if (scanResult) scanResult.hidden = true;
+        elements.grid.classList.remove("has-result", "is-final-scanning", "is-clearing");
+        buildScanner();
+        elements.grid.dataset.model = activeModel.id;
+        elements.grid.classList.add("is-running");
+        if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
+        updateSelectionControls();
+    }
+
+    function scheduleAnalysisCompletion(remainingMs) {
+        timelineTimeouts.forEach(clearTimeout);
+        timelineTimeouts = [];
+        const delay = Math.max(0, Math.ceil(Number(remainingMs) || 0));
+        if (!delay) {
+            finishAnalysis();
+            return;
+        }
+        timelineTimeouts.push(window.setTimeout(finishAnalysis, delay));
+    }
+
     function clearPausedResultSnapshot() {
         try { localStorage.removeItem(PAUSED_RESULT_KEY); }
         catch (_) { /* A caixa permanece funcional nesta sessão. */ }
@@ -424,6 +480,8 @@
             mode: analysisMode,
             modelIds: selectedStages.map(model => model.id),
             remainingMs: Math.max(0, Math.min(30_000, Math.ceil(Number(remainingMs) || 0))),
+            expiresAt: resetDeadline || (Date.now() + Math.max(0, Number(remainingMs) || 0)),
+            savedAt: Date.now(),
             durationMs: Math.max(0, Math.min(30_000, Number(activeResultDuration) || Number(remainingMs) || 0)),
             analysisResults,
             claudeVisualTest: selectedStages.length === 1 && selectedStages[0].id === "claude",
@@ -516,7 +574,10 @@
         const snapshot = readPausedResultSnapshot();
         if (!snapshot) return false;
         const stages = models.filter(model => snapshot.modelIds.includes(model.id));
-        const remainingMs = Math.max(0, Math.min(30_000, Number(snapshot.remainingMs) || 0));
+        const expiresAt = Number(snapshot.expiresAt) || 0;
+        const remainingMs = expiresAt
+            ? Math.max(0, Math.min(30_000, expiresAt - Date.now()))
+            : Math.max(0, Math.min(30_000, Number(snapshot.remainingMs) || 0));
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
@@ -665,7 +726,7 @@
         elements.secondary.classList.toggle("is-deemphasized", primaryLeads);
     }
 
-    function renderScannerResult(distribution, mode, allowDemo = true) {
+    function renderScannerResult(distribution, mode) {
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
@@ -675,25 +736,12 @@
         if (galeBadge) galeBadge.hidden = true;
 
         if (!distribution) {
-            if (!allowDemo) {
-                box.classList.add("is-unavailable");
-                winner.textContent = "SEM HISTÓRICO REAL";
-                secondary.textContent = "Percentuais indisponíveis";
-                box.hidden = false;
-                elements.grid.classList.add("has-result");
-                return;
-            }
-            const randomBytes = new Uint32Array(2);
-            crypto.getRandomValues(randomBytes);
-            const winnerIsPrimary = randomBytes[0] % 2 === 0;
-            const winnerPercent = 88 + (randomBytes[1] % 10);
-            const primaryLabel = mode === "football" ? "MANDANTE" : "BANCA";
-            const secondaryLabel = mode === "football" ? "VISITANTE" : "PLAYER";
-            const winnerLabel = winnerIsPrimary ? primaryLabel : secondaryLabel;
-            const loserLabel = winnerIsPrimary ? secondaryLabel : primaryLabel;
-            winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
-            secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
-            box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
+            box.classList.add("is-unavailable");
+            winner.textContent = "SEM HISTÓRICO REAL";
+            secondary.textContent = "Percentuais indisponíveis";
+            box.hidden = false;
+            elements.grid.classList.add("has-result");
+            return;
         } else {
             const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
             const winnerLabel = primaryWins ? distribution.primaryLabel : distribution.secondaryLabel;
@@ -962,6 +1010,7 @@
         activeResultDuration = 0;
         pausedResultRemainingMs = 0;
         resultTimerPaused = false;
+        analysisStartedAt = 0;
         clearPausedResultSnapshot();
         if (completedStages.length) {
             startModelCooldowns(completedStages, completedMode, Date.now());
@@ -987,6 +1036,7 @@
         const claudeVisualTest = selectedStages.length === 1 && selectedStages[0].id === "claude";
         running = false;
         analysisDeadline = 0;
+        clearPendingAnalysis();
         claudePreviewCompleted = claudeVisualTest;
         stopScanner();
         clearTimers();
@@ -1030,9 +1080,9 @@
 
         analysisMode = mode;
         selectedStages = chosen;
-        savePendingAnalysis(mode, chosen);
         claudePreviewCompleted = false;
         analysisResults = calculateDistribution(mode);
+        analysisStartedAt = Date.now();
         running = true;
         clearTimers();
         elements.scanner.hidden = false;
@@ -1057,6 +1107,7 @@
         }
         else playScanner();
         startScannerTimeline();
+        savePendingAnalysis(mode, chosen, analysisStartedAt, analysisDeadline);
     }
 
     function updateForGameMode() {
@@ -1114,17 +1165,39 @@
     syncAudioMuteButtons();
     window.addEventListener("resize", refreshCooldownBorders, { passive: true });
     const pauseAppWork = () => {
+        if (running) savePendingAnalysis(analysisMode, selectedStages, analysisStartedAt, analysisDeadline);
+        if (resultActive) {
+            const remaining = Math.max(0, resetDeadline - Date.now());
+            if (remaining) persistActiveResultSnapshot(remaining);
+            else resetAnalysisBox();
+        }
         updateResultTimer();
     };
     const resumeAppWork = () => {
         if (document.visibilityState === "hidden") return;
-        if (running && analysisDeadline && Date.now() >= analysisDeadline) finishAnalysis();
+        if (running && analysisDeadline) {
+            const remaining = Math.max(0, analysisDeadline - Date.now());
+            if (!remaining) finishAnalysis();
+            else {
+                savePendingAnalysis(analysisMode, selectedStages, analysisStartedAt, analysisDeadline);
+                scheduleAnalysisCompletion(remaining);
+                setHostRunning(true);
+            }
+        }
         if (resultActive) {
-            if (resetDeadline && Date.now() >= resetDeadline) resetAnalysisBox();
-            else updateResultTimer();
+            const snapshot = readPausedResultSnapshot();
+            const expiresAt = Number(snapshot?.expiresAt) || resetDeadline;
+            const remaining = Math.max(0, expiresAt - Date.now());
+            if (!remaining) resetAnalysisBox();
+            else {
+                scheduleActiveResultReset(remaining);
+                persistActiveResultSnapshot(remaining);
+                updateResultTimer(remaining);
+            }
         } else {
             restorePausedResult();
         }
+        updateSelectionControls();
     };
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") pauseAppWork();

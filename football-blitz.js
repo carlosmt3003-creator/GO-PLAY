@@ -108,8 +108,8 @@
         const bankerLabel = document.getElementById("bankerLabel");
         const statusBadge = document.querySelector(".certeira-status");
 
-        if (gameTitle) gameTitle.textContent = football ? "Claude IA - FOOTBALL BLITZ" : "Claude IA — Mega Sic Bac";
-        if (gameVersion) gameVersion.textContent = football ? "FOOTBALL BLITZ" : "MEGA SIC V2.0";
+        if (gameTitle) gameTitle.textContent = football ? "Claude IA - FOOTBALL BLITZ" : "A IA chegou aos jogos";
+        if (gameVersion) gameVersion.textContent = football ? "FOOTBALL BLITZ" : "INTELIGÊNCIA ARTIFICIAL NOS JOGOS";
         if (colorTitle) colorTitle.textContent = football
             ? "Fable 5.2 - FOOTBALL BLITZ"
             : "Análise Fable 5.2 — Cores │ Mega Sic Bac";
@@ -118,7 +118,7 @@
         if (statusBadge) statusBadge.textContent = football ? "LOCAL" : "ONLINE";
         if (analysisWarning) analysisWarning.textContent = football ? footballWarning : megaWarning;
         if (doublesPanel) doublesPanel.hidden = football;
-        document.title = football ? "GO PLAY | Claude IA - FOOTBALL BLITZ" : "GO PLAY | Claude IA — Mega Sic Bac";
+        document.title = football ? "GO PLAY | Claude IA - FOOTBALL BLITZ" : "GO PLAY | A IA chegou aos jogos";
 
         if (updateHistory) updateUrl(mode);
         window.GOPlayFootball.leader = null;

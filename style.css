@@ -88,6 +88,20 @@ input {
     width: 34px;
     height: 34px;
     object-fit: contain;
+    transform-style: preserve-3d;
+    backface-visibility: visible;
+    animation: goplay-claude-spin 4.8s linear infinite;
+}
+
+@keyframes goplay-claude-spin {
+    from { transform: perspective(260px) rotateY(0deg); }
+    to { transform: perspective(260px) rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo-symbol img {
+        animation: none;
+    }
 }
 
 .brand {

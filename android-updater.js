@@ -13,7 +13,7 @@
     return;
   }
   const MANIFEST_URL = "https://gouveiafrontier.com.br/android-update.json";
-  const FALLBACK_APK_URL = "https://gouveiafrontier.com.br/downloads/goplay-1.2.0-remote.apk";
+  const FALLBACK_APK_URL = "https://gouveiafrontier.com.br/downloads/goplay-1.2.1-lifecycle.apk";
   const APP_ID = "br.com.gouveiafrontier.goplay";
   const button = document.getElementById("installAppButton") || document.getElementById("goplayAppButton");
   if (!button) return;
