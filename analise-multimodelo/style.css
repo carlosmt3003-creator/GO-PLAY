@@ -1025,3 +1025,152 @@
     .gpt-scan-result__brand-name { font-size: 11px; }
     .gpt-scan-result__brand-name img { width: 22px; height: 22px; padding: 3px; }
 }
+
+/* Layout único e responsivo para os quatro estados de resultado. */
+.history-grid { min-height: 220px; }
+@media (min-width: 560px) { .history-grid { min-height: 220px; } }
+.gpt-scan-result {
+    display: block;
+    overflow: hidden;
+    border: 1px solid rgba(var(--c-main), .34);
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 45% 68%, rgba(var(--c-main), .16), transparent 65%), #05090b;
+}
+.gpt-scan-result.is-unavailable { display: block; }
+.gpt-scan-result__topline { top: 12px; left: 14px; right: 14px; }
+.gpt-scan-result__brand { top: 43px; left: 14px; right: 14px; padding-bottom: 9px; }
+.gpt-scan-result__content {
+    inset: 77px 14px 39px;
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 3px;
+}
+.gpt-scan-result__metrics {
+    position: relative;
+    top: auto;
+    left: auto;
+    grid-column: 1;
+    grid-row: 1 / 4;
+    width: 68px;
+    height: 68px;
+    max-width: none;
+    display: grid;
+    place-items: center;
+    transform: none;
+    padding: 0;
+    border: 2px solid rgba(var(--c-main), .9);
+    border-radius: 50%;
+    background: rgba(3, 14, 11, .22);
+    box-shadow: 0 0 16px rgba(var(--c-main), .26), inset 0 0 12px rgba(var(--c-main), .1);
+    animation: none;
+}
+.gpt-scan-result__winner { grid-area: auto; display: block; align-self: auto; justify-self: auto; font-size: 0; line-height: 1; white-space: normal; }
+.gpt-scan-result__winner b { display: block; margin: 0; color: #fff; font-size: 21px; text-shadow: 0 0 12px rgba(var(--c-main), .65); }
+.gpt-scan-result__winner-label { display: none; }
+.gpt-scan-result__entry {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 100%;
+    transform: none;
+    padding: 0;
+    color: rgb(var(--c-light));
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font-size: clamp(18px, 5.2vw, 27px);
+    font-weight: 850;
+    letter-spacing: .035em;
+    line-height: 1.1;
+    text-align: left;
+    white-space: normal;
+    animation: none;
+}
+.gpt-scan-result__history-label {
+    position: static;
+    grid-column: 2;
+    grid-row: 2;
+    color: rgb(var(--c-main));
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .11em;
+    line-height: 1.25;
+}
+.gpt-scan-result__secondary {
+    position: static;
+    grid-area: auto;
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+    max-width: 100%;
+    transform: none;
+    color: rgba(227, 244, 241, .74);
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: normal;
+}
+.gpt-scan-result__note {
+    position: absolute;
+    z-index: 5;
+    right: 12px;
+    bottom: 7px;
+    left: 12px;
+    color: rgba(216, 231, 225, .7);
+    font-size: 8px;
+    line-height: 1.25;
+    text-align: center;
+}
+.gpt-scan-result__gale { display: none !important; }
+.gpt-scan-result.is-unavailable .gpt-scan-result__content {
+    inset: 82px 12px 38px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    row-gap: 4px;
+}
+.gpt-scan-result.is-unavailable .gpt-scan-result__metrics {
+    display: contents;
+    position: static;
+    transform: none;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.gpt-scan-result.is-unavailable .gpt-scan-result__winner {
+    grid-area: auto;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    align-self: center;
+    width: 100%;
+    max-width: 100%;
+    color: #fff;
+    font-size: 16px;
+    line-height: 1.2;
+    text-align: center;
+}
+.gpt-scan-result.is-unavailable .gpt-scan-result__winner b { display: none; }
+.gpt-scan-result.is-unavailable .gpt-scan-result__entry { display: none; }
+.gpt-scan-result.is-unavailable .gpt-scan-result__history-label,
+.gpt-scan-result.is-unavailable .gpt-scan-result__secondary {
+    grid-area: auto;
+    grid-column: 1;
+    justify-self: center;
+    align-self: center;
+    width: 100%;
+    text-align: center;
+}
+.gpt-scan-result.is-unavailable .gpt-scan-result__history-label { grid-row: 2; color: rgba(216, 231, 225, .74); }
+.gpt-scan-result.is-unavailable .gpt-scan-result__secondary { grid-row: 3; transform: none; }
+@media (max-width: 360px) {
+    .gpt-scan-result__content { right: 10px; left: 10px; grid-template-columns: 58px minmax(0, 1fr); column-gap: 9px; }
+    .gpt-scan-result__metrics { width: 58px; height: 58px; }
+    .gpt-scan-result__winner b { font-size: 18px; }
+    .gpt-scan-result__entry { font-size: 19px; }
+    .gpt-scan-result__history-label { font-size: 8px; letter-spacing: .06em; }
+}
