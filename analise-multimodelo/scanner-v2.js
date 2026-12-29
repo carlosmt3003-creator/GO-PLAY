@@ -173,13 +173,16 @@
 
     /* Voz do navegador (português do Brasil). */
     const voice = window.speechSynthesis;
+    const NOMES_FEMININOS = /francisca|luciana|thalita|maria|fernanda|vitoria|vitória|let[ií]cia|brenda|elza|giovanna|leila|female|helena|camila|ana/i;
+    const NOMES_MASCULINOS = /antonio|antônio|daniel|felipe|ricardo|donato|humberto|fabio|fábio|julio|júlio|nicolau|valerio|valério|carlos|joão|joao|male|masculin/i;
     function say(message) {
         if (!voice || muted()) return;
         voice.cancel();
         const speech = new SpeechSynthesisUtterance(message);
         speech.lang = "pt-BR"; speech.rate = 1.08;
-        const local = voice.getVoices().find(v => v.lang.replace("_", "-") === "pt-BR");
-        if (local) speech.voice = local;
+        const locais = voice.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase() === "pt-br");
+        const masculina = locais.find(v => NOMES_MASCULINOS.test(v.name) && !NOMES_FEMININOS.test(v.name));
+        if (masculina) speech.voice = masculina;
         voice.speak(speech);
     }
     function greet() {
@@ -194,7 +197,7 @@
         if (note) note.hidden = Boolean(data);
         const name = label => label === "PLAYER" ? "Jogador" : label.charAt(0) + label.slice(1).toLowerCase();
         const galeBadge = document.getElementById("gptScanResultGale");
-        const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase() : "SEM GALE";
+        const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase().replace(/^ATÉ\s+/, "") : "SEM GALE";
         const gale = galeLevel === "SEM GALE" ? "sem gale" : `até ${galeLevel}`;
         const preencher = (frase, dados) => frase.replace(/\{(\w+)\}/g, (tudo, chave) => dados[chave] ?? tudo);
         const falarResultado = (vencedor, porcentagem) => say(preencher((FRASES[id] || FRASES.all).resultado, {

@@ -507,8 +507,15 @@
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
         const galeBadge = document.getElementById("gptScanResultGale");
+        const brand = document.getElementById("gptScanResultBrand");
+        const history = document.getElementById("gptScanResultHistory");
         if (!box || !winner || !secondary) return;
         box.classList.remove("is-banca", "is-player", "is-unavailable");
+        const activeModel = elements.grid.dataset.model || "gpt";
+        const modelNames = { gpt: "CHATGPT", claude: "CLAUDE", gemini: "GEMINI", deepseek: "DEEPSEEK", all: "TODAS AS IAs" };
+        box.dataset.ai = activeModel;
+        if (brand) brand.textContent = modelNames[activeModel] || "CHATGPT";
+        if (history) history.textContent = "ACERTO HISTÓRICO";
         if (galeBadge) galeBadge.hidden = true;
 
         if (!distribution) {
@@ -528,7 +535,7 @@
             const secondaryLabel = mode === "football" ? "VISITANTE" : "PLAYER";
             const winnerLabel = winnerIsPrimary ? primaryLabel : secondaryLabel;
             const loserLabel = winnerIsPrimary ? secondaryLabel : primaryLabel;
-            winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
+            winner.innerHTML = `<span class="gpt-scan-result__winner-label">${winnerLabel}</span><b>${winnerPercent}%</b>`;
             secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
         } else {
@@ -537,14 +544,14 @@
             const winnerPercent = primaryWins ? distribution.primaryPercent : distribution.secondaryPercent;
             const secondaryLabel = primaryWins ? distribution.secondaryLabel : distribution.primaryLabel;
             const secondaryPercent = primaryWins ? distribution.secondaryPercent : distribution.primaryPercent;
-            winner.innerHTML = `${winnerLabel} <b>${winnerPercent}%</b>`;
+            winner.innerHTML = `<span class="gpt-scan-result__winner-label">${winnerLabel}</span><b>${winnerPercent}%</b>`;
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
         }
         if (galeBadge) {
             const levels = ["G1", "G2", "SEM GALE"];
             const selectedLevel = levels[Math.floor(Math.random() * levels.length)];
-            galeBadge.textContent = selectedLevel;
+            galeBadge.textContent = selectedLevel === "SEM GALE" ? selectedLevel : `ATÉ ${selectedLevel}`;
             galeBadge.dataset.level = selectedLevel.toLowerCase().replaceAll(" ", "-");
             galeBadge.hidden = false;
         }
@@ -831,7 +838,7 @@
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
         renderScannerResult(analysisResults, analysisMode);
         const galeBadge = document.getElementById("gptScanResultGale");
-        const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase() : "";
+        const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase().replace(/^ATÉ\s+/, "") : "";
         const resultDuration = DURACAO_RETORNO_GALE[galeLevel] ?? DURACAO_RETORNO_GALE["SEM GALE"];
         if (!claudeVisualTest) {
             renderResult(analysisResults, analysisMode);
