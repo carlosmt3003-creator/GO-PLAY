@@ -3,13 +3,13 @@
 (() => {
     const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude", "gemini", "all"]);
     const MAX_SENSORES = 30;
-    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 15_000, G1: 15_000, G2: 15_000 });
-    const LIMITE_RESULTADO_MS = 15_000;
-    const DURACAO_RESULTADO_TESTE = 15_000;
+    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25_000, G1: 25_000, G2: 25_000 });
+    const LIMITE_RESULTADO_MS = 25_000;
+    const DURACAO_RESULTADO_TESTE = 25_000;
     const DURACAO_CARREGAMENTO_TESTE = 10_000;
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const BLOQUEIO_IA = 150_000;
-    const TESTE_SEM_COOLDOWN_IA = false;
+    const SEM_COOLDOWN_IA = true;
     const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
     const PAUSED_COOLDOWNS_KEY = "goplay_mm_v3_paused_cooldowns";
     const PAUSED_RESULT_KEY = "goplay_mm_v3_paused_result";
@@ -187,7 +187,7 @@
     }
 
     function isModelLocked(modelId, mode = getGameMode()) {
-        if (TESTE_SEM_COOLDOWN_IA) return false;
+        if (SEM_COOLDOWN_IA) return false;
         if (modelId === "all") return !allModelsAvailable(mode);
         return Date.now() < getModelEnd(mode, modelId);
     }
@@ -642,7 +642,7 @@
     }
 
     function startModelCooldowns(stages = selectedStages, mode = analysisMode, startedAt = Date.now()) {
-        if (TESTE_SEM_COOLDOWN_IA) {
+        if (SEM_COOLDOWN_IA) {
             updateSelectionControls();
             return;
         }
@@ -709,7 +709,7 @@
     function animateCooldownBorders() {
         cooldownAnimationFrame = null;
         if (document.visibilityState === "hidden") return;
-        if (TESTE_SEM_COOLDOWN_IA) {
+        if (SEM_COOLDOWN_IA) {
             document.querySelectorAll(".model-grid--brands .model-option[data-model]")
                 .forEach(clearCooldownOutline);
             return;
@@ -805,6 +805,11 @@
 
     function resumePausedCooldowns() {
         if (document.visibilityState === "hidden") return;
+        if (SEM_COOLDOWN_IA) {
+            try { localStorage.removeItem(PAUSED_COOLDOWNS_KEY); }
+            catch (_) { /* A liberação permanece ativa mesmo sem acesso ao armazenamento. */ }
+            return;
+        }
         const snapshot = readPausedCooldowns();
         if (!snapshot.length) return;
 
@@ -1010,7 +1015,7 @@
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
     installHostGuards();
-    if (TESTE_SEM_COOLDOWN_IA) {
+    if (SEM_COOLDOWN_IA) {
         models.forEach(model => clearModelCooldown(analysisMode, model.id));
     }
     const hasPausedResult = Boolean(readPausedResultSnapshot());
