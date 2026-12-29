@@ -9,6 +9,28 @@
 
     const TAU = Math.PI * 2;
     const IDS = ["gpt", "claude", "gemini", "deepseek"];
+    const FRASES = {
+        gpt: {
+            inicial: "Vou analisar o histórico para você.",
+            resultado: "A melhor possibilidade é o {vencedor}, com {porcentagem} por cento e {gale}."
+        },
+        claude: {
+            inicial: "Aguarde enquanto eu analiso o histórico.",
+            resultado: "A maior possibilidade é o {vencedor}, com {porcentagem} por cento e {gale}."
+        },
+        gemini: {
+            inicial: "Minha inteligência está analisando agora para você.",
+            resultado: "Minha inteligência acha uma oportunidade no {vencedor}, com {porcentagem} por cento e {gale}."
+        },
+        deepseek: {
+            inicial: "Minha inteligência está analisando agora para você.",
+            resultado: "Minha inteligência acha uma oportunidade no {vencedor}, com {porcentagem} por cento e {gale}, para mim."
+        },
+        all: {
+            inicial: "As inteligências estão analisando agora para você.",
+            resultado: "A maior possibilidade encontrada é o {vencedor}, com {porcentagem} por cento e {gale}."
+        }
+    };
     const SCANS = {
         gpt:      { dur: 7, lock: 5.7, file: "gpt",      c1: "#19d3a2", c2: "#e8fff8", bg: "#06251f" },
         claude:   { dur: 7, lock: 5.7, file: "claude",   c1: "#ff8a4c", c2: "#ffe3cc", bg: "#2b140b" },
@@ -161,9 +183,7 @@
         voice.speak(speech);
     }
     function greet() {
-        const hour = new Date().getHours();
-        const hello = hour >= 5 && hour < 12 ? "Bom dia" : hour >= 12 && hour < 18 ? "Boa tarde" : "Boa noite";
-        say(`${hello}! Vou rodar a análise para você.`);
+        say(FRASES[id]?.inicial || FRASES.all.inicial);
     }
     /* A frase final só fala em histórico quando há histórico de verdade. */
     function announce() {
@@ -173,13 +193,22 @@
         const note = document.getElementById("gptScanResultAviso");
         if (note) note.hidden = Boolean(data);
         const name = label => label === "PLAYER" ? "Jogador" : label.charAt(0) + label.slice(1).toLowerCase();
+        const galeBadge = document.getElementById("gptScanResultGale");
+        const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase() : "SEM GALE";
+        const gale = galeLevel === "SEM GALE" ? "sem gale" : `até ${galeLevel}`;
+        const preencher = (frase, dados) => frase.replace(/\{(\w+)\}/g, (tudo, chave) => dados[chave] ?? tudo);
+        const falarResultado = (vencedor, porcentagem) => say(preencher((FRASES[id] || FRASES.all).resultado, {
+            vencedor,
+            porcentagem,
+            gale
+        }));
         if (data) {
             const first = data.primaryPercent >= data.secondaryPercent;
-            say(`No histórico de ${data.total} rodadas, quem mais saiu foi ${name(first ? data.primaryLabel : data.secondaryLabel)}, com ${first ? data.primaryPercent : data.secondaryPercent} por cento. Isso não garante a próxima rodada.`);
+            falarResultado(name(first ? data.primaryLabel : data.secondaryLabel), first ? data.primaryPercent : data.secondaryPercent);
             return;
         }
         const winner = document.getElementById("gptScanResultWinner")?.firstChild?.textContent.trim();
-        if (winner) say(`O sorteio deu ${name(winner)}. É uma simulação, não é uma previsão.`);
+        if (winner) falarResultado(name(winner), document.getElementById("gptScanResultWinner")?.querySelector("b")?.textContent.replace("%", "") || "—");
     }
 
     const muted = () => grid.dataset.audioMuted === "true";
