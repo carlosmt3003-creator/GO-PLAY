@@ -115,7 +115,7 @@
         const block = 92 + gridH, top = Math.max(10, (H - block) / 2);
         text("ANÁLISE POR IA", x, top + 16, 11, "#93a39c");
         box(x + 108, top + 2, 76, 20, 7); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(time * 3)); ctx.stroke();
-        ctx.globalAlpha = 1; text("SIMULAÇÃO", x + 146, top + 16, 10, color, "center");
+        ctx.globalAlpha = 1; text("LENDO", x + 146, top + 16, 10, color, "center");
         if (id === "all") IDS.forEach((key, i) => logo(key, x + 8 + i * 17, top + 44, 13));
         else logo(id, x + 11, top + 44, 17);
         text(NAMES[id], x + (id === "all" ? 76 : 31), top + 49, 13, "#eef6f2");
