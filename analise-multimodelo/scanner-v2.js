@@ -53,7 +53,7 @@
     const clamp = v => Math.min(1, Math.max(0, v));
     const ramp = (t, a, b) => clamp((t - a) / (b - a));
 
-    let W = 1, H = 1, id = null, frame = 0, start = 0, audio = null, finished = false;
+    let W = 1, H = 1, id = null, frame = 0, start = 0, audio = null, finished = false, userActivated = false;
 
     function resize() {
         const box = canvas.getBoundingClientRect();
@@ -234,10 +234,29 @@
         frame = requestAnimationFrame(loop);
     }
     function play(from) {
-        if (!id || muted()) return;
+        if (!id || muted() || !userActivated) return;
         audio = audios[id];
         try { audio.currentTime = from; } catch (_) { /* ainda carregando */ }
         audio.play()?.catch(() => {});
+    }
+
+    /*
+       No celular, play() disparado depois por MutationObserver ou timer pode
+       ser bloqueado. O primeiro toque libera a mídia e a voz para a análise.
+    */
+    function activateMobileMedia() {
+        userActivated = true;
+        try {
+            if (voice) {
+                const silent = new SpeechSynthesisUtterance("");
+                silent.volume = 0;
+                voice.speak(silent);
+            }
+        } catch (_) { /* alguns WebViews não expõem speechSynthesis */ }
+        if (audio && !muted()) {
+            const pending = audio.play();
+            pending?.then(() => audio.pause()).catch(() => {});
+        }
     }
     function stop() {
         cancelAnimationFrame(frame);
@@ -258,6 +277,7 @@
 
     new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
     new ResizeObserver(resize).observe(grid);
+    document.addEventListener("pointerdown", activateMobileMedia, { passive: true });
     grid.addEventListener("goplay:shared-scanner-stop-audio", () => { audio?.pause(); if (muted()) voice?.cancel(); });
     grid.addEventListener("goplay:shared-scanner-play-audio", () => play(clock()));
     sync();
