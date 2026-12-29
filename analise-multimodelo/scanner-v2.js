@@ -11,24 +11,24 @@
     const IDS = ["gpt", "claude", "gemini", "deepseek"];
     const FRASES = {
         gpt: {
-            inicial: "Vou analisar o histórico para você.",
-            resultado: "A melhor possibilidade é o {vencedor}, com {porcentagem} por cento e {gale}."
+            inicial: "Iniciando análise dos padrões...",
+            resultado: "A análise aponta {vencedor}, com {porcentagem}% de confiança e {gale}."
         },
         claude: {
-            inicial: "Aguarde enquanto eu analiso o histórico.",
-            resultado: "A maior possibilidade é o {vencedor}, com {porcentagem} por cento e {gale}."
+            inicial: "Examinando os dados disponíveis...",
+            resultado: "Os dados destacam {vencedor}, com {porcentagem}% de confiança e {gale}."
         },
         gemini: {
-            inicial: "Minha inteligência está analisando agora para você.",
-            resultado: "Minha inteligência acha uma oportunidade no {vencedor}, com {porcentagem} por cento e {gale}."
+            inicial: "Identificando possíveis padrões...",
+            resultado: "O padrão mais relevante é {vencedor}, com {porcentagem}% de confiança e {gale}."
         },
         deepseek: {
-            inicial: "Minha inteligência está analisando agora para você.",
-            resultado: "Minha inteligência acha uma oportunidade no {vencedor}, com {porcentagem} por cento e {gale}, para mim."
+            inicial: "Processando informações em tempo real...",
+            resultado: "A análise indica {vencedor}, com {porcentagem}% de confiança e {gale}."
         },
         all: {
-            inicial: "As inteligências estão analisando agora para você.",
-            resultado: "A maior possibilidade encontrada é o {vencedor}, com {porcentagem} por cento e {gale}."
+            inicial: "Comparando os resultados das inteligências...",
+            resultado: "A análise conjunta destaca {vencedor}, com {porcentagem}% de confiança e {gale}."
         }
     };
     const SCANS = {
