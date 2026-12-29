@@ -175,15 +175,39 @@
     const voice = window.speechSynthesis;
     const NOMES_FEMININOS = /francisca|luciana|thalita|maria|fernanda|vitoria|vitória|let[ií]cia|brenda|elza|giovanna|leila|female|helena|camila|ana/i;
     const NOMES_MASCULINOS = /antonio|antônio|daniel|felipe|ricardo|donato|humberto|fabio|fábio|julio|júlio|nicolau|valerio|valério|carlos|joão|joao|male|masculin/i;
+    let saySeq = 0, sayTimer = 0;
+    /* Cancela a fala atual e invalida qualquer fala que ainda estava agendada. */
+    function stopVoice() {
+        saySeq += 1;
+        clearTimeout(sayTimer);
+        try { voice?.cancel(); } catch (_) { /* WebViews sem voz */ }
+        return saySeq;
+    }
     function say(message) {
         if (!voice || muted()) return;
-        voice.cancel();
+        const seq = stopVoice();
         const speech = new SpeechSynthesisUtterance(message);
         speech.lang = "pt-BR"; speech.rate = 1.08;
         const locais = voice.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase() === "pt-br");
         const masculina = locais.find(v => NOMES_MASCULINOS.test(v.name) && !NOMES_FEMININOS.test(v.name));
         if (masculina) speech.voice = masculina;
-        voice.speak(speech);
+        // Chrome e Safari perdem a fala quando speak() vem logo depois de cancel():
+        // por isso a frase nova só entra no próximo ciclo.
+        sayTimer = window.setTimeout(() => {
+            if (seq !== saySeq) return;
+            try { voice.resume(); } catch (_) { /* WebViews sem voz */ }
+            voice.speak(speech);
+        }, 60);
+    }
+    /* Primeiro toque libera a voz no celular (iOS/Android exigem um gesto). */
+    function unlockVoice() {
+        if (!voice) return;
+        try {
+            voice.resume();
+            const silent = new SpeechSynthesisUtterance(" ");
+            silent.lang = "pt-BR"; silent.rate = 2; silent.volume = 0;
+            voice.speak(silent);
+        } catch (_) { /* WebViews sem voz */ }
     }
     function greet() {
         say(FRASES[id]?.inicial || FRASES.all.inicial);
@@ -246,13 +270,7 @@
     */
     function activateMobileMedia() {
         userActivated = true;
-        try {
-            if (voice) {
-                const silent = new SpeechSynthesisUtterance("");
-                silent.volume = 0;
-                voice.speak(silent);
-            }
-        } catch (_) { /* alguns WebViews não expõem speechSynthesis */ }
+        unlockVoice();
         if (audio && !muted()) {
             const pending = audio.play();
             pending?.then(() => audio.pause()).catch(() => {});
@@ -268,6 +286,8 @@
         if (!next || !SCANS[next]) { stop(); finished = false; return; }
         if (next === id || finished) return;
         stop();
+        // Nova análise: nada da análise anterior pode continuar falando.
+        stopVoice();
         id = next; start = performance.now();
         shuffle(); resize(); draw(0); // primeiro quadro imediato
         play(0);
