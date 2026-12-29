@@ -914,9 +914,10 @@
 
     function finishAfterTestLoading() {
         if (!running) return;
-        const remaining = Math.max(0, analysisDeadline - Date.now());
-        if (remaining) timelineTimeouts.push(window.setTimeout(finishAnalysis, remaining));
-        else finishAnalysis();
+        // O scanner avisa quando o áudio termina: a caixa da IA aparece na hora,
+        // junto com a fala do resultado. O temporizador de startScannerTimeline
+        // continua apenas como segurança caso o aviso nunca chegue.
+        finishAnalysis();
     }
 
     function updateForGameMode() {

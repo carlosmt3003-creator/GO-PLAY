@@ -197,3 +197,19 @@
     bottom: auto;
     text-align: right;
 }
+
+/* Painel do GoPlay (iframe): a caixa da IA também respeita a altura do quadro. */
+html.is-embedded #historyGrid:is(.is-running, .has-result) {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    height: 100% !important;
+    min-height: 0 !important;
+    container-type: size;
+}
+html.is-embedded #gptScanResult { flex: 0 0 auto; max-width: 100%; max-height: 100%; margin: 0; }
+html.is-embedded #gptScanResult[data-ai="claude"] { --u: min(calc(100cqw / 688), calc(100cqh / 406)); width: calc(688 * var(--u)); height: calc(406 * var(--u)); }
+html.is-embedded #gptScanResult[data-ai="gpt"],
+html.is-embedded #gptScanResult[data-ai="all"] { --u: min(calc(100cqw / 688), calc(100cqh / 357)); width: calc(688 * var(--u)); height: calc(357 * var(--u)); }
+html.is-embedded #gptScanResult[data-ai="deepseek"] { --u: min(calc(100cqw / 688), calc(100cqh / 482)); width: calc(688 * var(--u)); height: calc(482 * var(--u)); }
+html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688), calc(100cqh / 417)); width: calc(688 * var(--u)); height: calc(417 * var(--u)); }
