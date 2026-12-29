@@ -530,7 +530,7 @@
         box.dataset.ai = activeModel;
         syncScannerResultIdentity(models.find(model => model.id === activeModel));
         if (brand) brand.textContent = modelNames[activeModel] || "CHATGPT";
-        if (history) history.textContent = "ACERTO HISTÓRICO";
+        if (history) history.textContent = "";
         if (galeBadge) galeBadge.hidden = true;
 
         if (!distribution) {
@@ -551,6 +551,7 @@
             const winnerLabel = winnerIsPrimary ? primaryLabel : secondaryLabel;
             const loserLabel = winnerIsPrimary ? secondaryLabel : primaryLabel;
             winner.innerHTML = `<span class="gpt-scan-result__winner-label">${winnerLabel}</span><b>${winnerPercent}%</b>`;
+            if (history) history.textContent = winnerLabel;
             secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
         } else {
@@ -560,6 +561,7 @@
             const secondaryLabel = primaryWins ? distribution.secondaryLabel : distribution.primaryLabel;
             const secondaryPercent = primaryWins ? distribution.secondaryPercent : distribution.primaryPercent;
             winner.innerHTML = `<span class="gpt-scan-result__winner-label">${winnerLabel}</span><b>${winnerPercent}%</b>`;
+            if (history) history.textContent = winnerLabel;
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
         }
