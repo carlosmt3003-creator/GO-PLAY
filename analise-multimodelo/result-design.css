@@ -214,6 +214,67 @@ html.is-embedded #gptScanResult[data-ai="all"] { --u: min(calc(100cqw / 688), ca
 html.is-embedded #gptScanResult[data-ai="deepseek"] { --u: min(calc(100cqw / 688), calc(100cqh / 482)); width: calc(688 * var(--u)); height: calc(482 * var(--u)); }
 html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688), calc(100cqh / 417)); width: calc(688 * var(--u)); height: calc(417 * var(--u)); }
 
+/* Aviso acionado pelo ícone de ajuda do resultado. */
+#gptScanResult .gpt-scan-result__help {
+    z-index: 10;
+    min-width: 28px;
+    min-height: 28px;
+    box-sizing: border-box;
+    padding: 0;
+    appearance: none;
+    background: color-mix(in srgb, var(--bg) 90%, #fff);
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+#gptScanResult .gpt-scan-result__help:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+#gptScanResult .gpt-scan-result__help-message {
+    z-index: 20;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(90%, 480px);
+    max-height: calc(100% - 20px);
+    box-sizing: border-box;
+    padding: 20px 38px 18px;
+    overflow: auto;
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    border-radius: 14px;
+    background: rgba(4, 9, 15, .97);
+    box-shadow: 0 12px 38px rgba(0, 0, 0, .55);
+    color: #eaf2f8;
+    font: 500 clamp(12px, calc(14 * var(--u)), 16px)/1.45 Inter, system-ui, sans-serif;
+    text-align: center;
+    white-space: normal;
+}
+#gptScanResult .gpt-scan-result__help-message p {
+    margin: 0;
+    white-space: normal;
+}
+#gptScanResult .gpt-scan-result__help-close {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #eaf2f8;
+    font: 24px/1 system-ui, sans-serif;
+    cursor: pointer;
+}
+#gptScanResult .gpt-scan-result__help-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
 /* Selo de gale: centralizado, dimensionado para "SEM GALE" e na paleta da IA. */
 #gptScanResult .gpt-scan-result__gale {
     left: 50% !important;
