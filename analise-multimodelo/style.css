@@ -891,3 +891,47 @@
 .gpt-scan-result__gale { bottom: 34px; border-color: rgba(255, 211, 89, .72); color: #ffe7a1; background: rgba(134, 90, 17, .48); box-shadow: 0 0 15px rgba(255, 200, 74, .2); }
 .gpt-scan-result__content { z-index: 2; }
 @media (max-width: 420px) { .gpt-scan-result__topline, .gpt-scan-result__brand { left: 14px; right: 14px; } .gpt-scan-result__brand { top: 45px; } .gpt-scan-result__secondary { right: 12px; font-size: 10px; } }
+
+
+/* Correção final de fidelidade às referências: fundo por IA, nunca vermelho/azul por Banca/Player. */
+.gpt-scan-result.is-banca,
+.gpt-scan-result.is-player {
+    background:
+        radial-gradient(ellipse 76% 62% at 50% 42%, rgba(var(--c-main), .30), transparent 70%),
+        radial-gradient(circle at 12% 86%, rgba(var(--c-hot), .18), transparent 34%),
+        radial-gradient(circle at 88% 80%, rgba(var(--c-main), .22), transparent 34%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2) 46%, var(--bg-3)) !important;
+}
+.gpt-scan-result__content::before,
+.gpt-scan-result__content::after {
+    z-index: 0;
+    top: 0;
+    height: 220%;
+    opacity: .82;
+    background-image:
+        radial-gradient(circle, rgba(var(--c-light), .95) 0 1.5px, transparent 2.8px),
+        radial-gradient(circle, rgba(var(--c-hot), .85) 0 2px, transparent 3.8px),
+        radial-gradient(circle, rgba(255, 255, 255, .72) 0 1px, transparent 2.8px);
+    background-size: 23% 17%, 31% 23%, 18% 13%;
+    background-position: 8% 92%, 76% 100%, 45% 86%;
+    animation: gpt-particles-up 5.2s linear infinite;
+}
+.gpt-scan-result__content::after {
+    opacity: .58;
+    background-size: 28% 19%, 22% 16%, 37% 21%;
+    background-position: 82% 104%, 18% 88%, 62% 96%;
+    animation-duration: 7.4s;
+    animation-direction: reverse;
+}
+@keyframes gpt-particles-up {
+    from { transform: translateY(18%); }
+    to { transform: translateY(-48%); }
+}
+.gpt-scan-result__metrics { z-index: 3; }
+.gpt-scan-result__entry { z-index: 3; }
+.gpt-scan-result__secondary { z-index: 4; }
+.gpt-scan-result__gale { z-index: 5; }
+@media (prefers-reduced-motion: reduce) {
+    .gpt-scan-result__content::before,
+    .gpt-scan-result__content::after { animation: none; }
+}
