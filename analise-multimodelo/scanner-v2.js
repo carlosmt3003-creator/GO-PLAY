@@ -300,5 +300,6 @@
     document.addEventListener("pointerdown", activateMobileMedia, { passive: true });
     grid.addEventListener("goplay:shared-scanner-stop-audio", () => { audio?.pause(); if (muted()) voice?.cancel(); });
     grid.addEventListener("goplay:shared-scanner-play-audio", () => play(clock()));
+    grid.addEventListener("goplay:announce-result", announce);
     sync();
 })();

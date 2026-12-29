@@ -213,3 +213,21 @@ html.is-embedded #gptScanResult[data-ai="gpt"],
 html.is-embedded #gptScanResult[data-ai="all"] { --u: min(calc(100cqw / 688), calc(100cqh / 357)); width: calc(688 * var(--u)); height: calc(357 * var(--u)); }
 html.is-embedded #gptScanResult[data-ai="deepseek"] { --u: min(calc(100cqw / 688), calc(100cqh / 482)); width: calc(688 * var(--u)); height: calc(482 * var(--u)); }
 html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688), calc(100cqh / 417)); width: calc(688 * var(--u)); height: calc(417 * var(--u)); }
+
+/* Selo de gale: centralizado, dimensionado para "SEM GALE" e na paleta da IA. */
+#gptScanResult .gpt-scan-result__gale {
+    left: 50% !important;
+    translate: -50% -50% !important;
+    transform: none !important;
+    width: max-content !important;
+    min-width: calc(92 * var(--u));
+    max-width: none !important;
+    box-sizing: border-box;
+    padding: 0 calc(12 * var(--u));
+    color: var(--accent) !important;
+    background: color-mix(in srgb, var(--bg) 84%, var(--accent)) !important;
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
+    box-shadow: 0 0 calc(12 * var(--u)) color-mix(in srgb, var(--accent) 20%, transparent) !important;
+    white-space: nowrap;
+    text-align: center;
+}
