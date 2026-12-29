@@ -6,6 +6,7 @@
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 15_000, G1: 15_000, G2: 15_000 });
     const LIMITE_RESULTADO_MS = 15_000;
     const DURACAO_RESULTADO_TESTE = 15_000;
+    const DURACAO_CARREGAMENTO_TESTE = 10_000;
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const BLOQUEIO_IA = 150_000;
     const TESTE_SEM_COOLDOWN_IA = false;
@@ -440,7 +441,11 @@
             : selectedStages[0];
         if (elements.scannerCount) elements.scannerCount.textContent = activeModel.name.toUpperCase();
         elements.grid.dataset.model = activeModel.id;
-        finishAnalysis();
+        elements.grid.classList.add("is-running");
+        // O resultado chega pelo evento de fim do scanner; o timer é só uma segurança.
+        const limit = activeModel.id === "all" ? 11_000 : DURACAO_CARREGAMENTO_TESTE;
+        timelineTimeouts.push(window.setTimeout(finishAnalysis, limit));
+        analysisDeadline = Date.now() + limit;
     }
 
     function normalizeOutcome(value, mode) {
@@ -863,7 +868,6 @@
         pausedResultRemainingMs = 0;
         persistActiveResultSnapshot(resultDuration);
         scheduleActiveResultReset(resultDuration);
-        elements.grid.dispatchEvent(new CustomEvent("goplay:announce-result"));
     }
 
     function startAnalysis(forcedModel = null) {
