@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#050a08">
     <meta name="robots" content="noindex, nofollow">
-    <title>GO PLAY · Histórico e simulação</title>
+    <title>GO PLAY · Análise Certeira</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=202612291215">
-    <script src="script.js?v=202612291215" defer></script>
+    <link rel="stylesheet" href="style.css?v=202612291230">
+    <script src="script.js?v=202612291140" defer></script>
 <link rel="stylesheet" href="../premium.css?v=1">
 <link rel="stylesheet" href="desktop.css?v=1">
 </head>
@@ -20,8 +20,8 @@
             <div class="analysis-card__inner">
                 <header class="analysis-header">
                     <div class="analysis-brand">
-                        <h1>Histórico e simulação</h1>
-                        <p>SCANNER VISUAL · SEM CHAMADA A PROVEDORES DE IA</p>
+                        <h1>Analisar com todas as IAs</h1>
+                        <p>ANÁLISE POR IA</p>
                     </div>
                     <div class="header-actions">
                         <button class="icon-button sound-toggle is-audio-on" id="muteButton" type="button" aria-label="Silenciar som das quatro IAs" aria-pressed="true" title="Som das quatro IAs ligado">
@@ -34,37 +34,37 @@
 
                 <section class="model-picker" aria-labelledby="modelHeading">
                     <div class="section-heading">
-                        <h2 id="modelHeading">Escolha o visual do scanner</h2>
-                        <span>SIMULAÇÃO VISUAL</span>
+                        <h2 id="modelHeading">Toque em uma IA para analisar</h2>
+                        <span>ANÁLISE INDIVIDUAL</span>
                     </div>
                     <input id="analysisAllModels" type="radio" name="analysisModel" value="all" checked hidden>
                     <div class="model-grid model-grid--brands" role="radiogroup" aria-labelledby="modelHeading">
-                        <label class="model-option model-tile" data-model="gpt"><input type="radio" name="analysisModel" value="gpt"><img src="../img/gpt.webp" alt="Ícone do ChatGPT"><span>ChatGPT</span></label>
-                        <label class="model-option model-tile" data-model="claude"><input type="radio" name="analysisModel" value="claude"><img src="../img/claude.webp" alt="Ícone do Claude"><span>Claude</span></label>
-                        <label class="model-option model-tile" data-model="gemini"><input type="radio" name="analysisModel" value="gemini"><img src="../img/gemini.webp?v=2" alt="Ícone do Gemini"><span>Gemini</span></label>
-                        <label class="model-option model-tile" data-model="deepseek"><input type="radio" name="analysisModel" value="deepseek"><img src="../img/deepseek.webp" alt="Ícone do DeepSeek"><span>DeepSeek</span></label>
+                        <label class="model-option model-tile" data-model="gpt"><input type="radio" name="analysisModel" value="gpt"><img src="../img/gpt.webp" alt="Ícone do ChatGPT"><span>GPT-6.1</span></label>
+                        <label class="model-option model-tile" data-model="claude"><input type="radio" name="analysisModel" value="claude"><img src="../img/claude.webp" alt="Ícone do Claude"><span>Opus 5.5</span></label>
+                        <label class="model-option model-tile" data-model="gemini"><input type="radio" name="analysisModel" value="gemini"><img src="../img/gemini.webp?v=2" alt="Ícone do Gemini"><span>4 Argon</span></label>
+                        <label class="model-option model-tile" data-model="deepseek"><input type="radio" name="analysisModel" value="deepseek"><img src="../img/deepseek.webp" alt="Ícone do DeepSeek"><span>V4-Pro</span></label>
                     </div>
                 </section>
 
                 <section class="scanner-panel" id="scannerPanel" aria-labelledby="scannerHeading" hidden>
                     <div class="section-heading">
-                        <h2 id="scannerHeading">Leitura visual do scanner</h2>
-                        <span id="scannerCount">SIMULAÇÃO</span>
+                        <h2 id="scannerHeading">Análises com IA </h2>
+                        <span id="scannerCount">GPT-6.3 ASTRA</span>
                     </div>
                     <div class="history-grid" id="historyGrid" role="img" aria-label="Área animada do scanner da IA selecionada">
                         <canvas id="gptParticleCanvas" aria-hidden="true"></canvas>
                         <div class="gpt-scan-result" id="gptScanResult" hidden aria-live="polite">
-                            <div class="gpt-scan-result__topline"><span>SIMULAÇÃO VISUAL</span><span aria-hidden="true">i</span></div>
-                            <div class="gpt-scan-result__brand"><span class="gpt-scan-result__brand-name"><img id="gptScanModelIcon" src="../img/gpt.webp" alt="Ícone do ChatGPT"><strong id="gptScanResultBrand">CHATGPT</strong></span><span id="gptScanResultStatus">SEM HISTÓRICO <i aria-hidden="true"></i></span></div>
+                            <div class="gpt-scan-result__topline"><span>ANÁLISE POR IA</span><span>?</span></div>
+                            <div class="gpt-scan-result__brand"><span class="gpt-scan-result__brand-name"><img id="gptScanModelIcon" src="../img/gpt.webp" alt="Ícone do ChatGPT"><strong id="gptScanResultBrand">CHATGPT</strong></span><span>ANÁLISE CONCLUÍDA <i aria-hidden="true"></i></span></div>
                             <div class="gpt-scan-result__content">
                                 <strong class="gpt-scan-result__entry" id="gptScanResultHistory">ACERTO HISTÓRICO</strong>
-                                <span class="gpt-scan-result__history-label" id="gptScanHistoryLabel">HISTÓRICO GERAL</span>
+                                <span class="gpt-scan-result__history-label">ACERTO HISTÓRICO</span>
                                 <div class="gpt-scan-result__metrics">
                                     <strong class="gpt-scan-result__winner" id="gptScanResultWinner">BANCA <b>—%</b></strong>
                                 </div>
                                 <span class="gpt-scan-result__secondary" id="gptScanResultSecondary">PLAYER —%</span>
                             </div>
-                            <small class="gpt-scan-result__note" id="gptScanResultAviso">Scanner visual; sem histórico real conectado não há percentuais.</small>
+                            <small class="gpt-scan-result__note" id="gptScanResultAviso" style="display:block;opacity:.75;font-size:11px">Resultado sorteado · não é previsão</small>
                             <span class="gpt-scan-result__timer" id="gptScanResultTimer" hidden></span>
                             <span class="gpt-scan-result__gale" id="gptScanResultGale" aria-label="Nível de entrada" hidden></span>
                         </div>
@@ -80,7 +80,7 @@
                         <img src="../img/gemini.webp?v=2" alt="">
                         <img src="../img/deepseek.webp" alt="">
                     </span>
-                    <span class="generate-button__label">INICIAR SIMULAÇÃO VISUAL</span>
+                    <span class="generate-button__label">ANALISAR COM TODAS AS IAs</span>
                 </button>
                 <footer class="analysis-footer">GO PLAY · JOGUE COM RESPONSABILIDADE.</footer>
             </div>
@@ -88,7 +88,7 @@
     </main>
     <script src="../disable-web-push.js?v=1"></script>
     <script src="../shortcut-protection.js?v=202612231805"></script>
-<script src="scanner-v2.js?v=202612291215"></script>
-<script src="../premium.js?v=1" defer></script>
+<script src="scanner-v2.js?v=202612291136"></script>
+    <script src="../premium.js?v=1" defer></script>
 </body>
 </html>

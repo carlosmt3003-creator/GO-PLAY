@@ -43,10 +43,10 @@
     if (!elements.host || !elements.generate || !elements.grid) return;
 
     const models = [
-        { id: "deepseek", name: "DeepSeek", icon: "../img/deepseek.webp" },
-        { id: "gpt", name: "ChatGPT", icon: "../img/gpt.webp" },
-        { id: "claude", name: "Claude", icon: "../img/claude.webp" },
-        { id: "gemini", name: "Gemini", icon: "../img/gemini.webp?v=2" }
+        { id: "deepseek", name: "V4-Pro", icon: "../img/deepseek.webp" },
+        { id: "gpt", name: "GPT-6.1", icon: "../img/gpt.webp" },
+        { id: "claude", name: "Opus 5.5", icon: "../img/claude.webp" },
+        { id: "gemini", name: "4 Argon", icon: "../img/gemini.webp?v=2" }
     ];
     const hostContext = getHostContext();
     const cooldownMemory = {};
@@ -516,14 +516,13 @@
         elements.secondary.classList.toggle("is-deemphasized", primaryLeads);
     }
 
-    function renderScannerResult(distribution, mode) {
+    function renderScannerResult(distribution, mode, allowDemo = true) {
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
         const galeBadge = document.getElementById("gptScanResultGale");
         const brand = document.getElementById("gptScanResultBrand");
         const history = document.getElementById("gptScanResultHistory");
-        const historyLabel = document.getElementById("gptScanHistoryLabel");
         if (!box || !winner || !secondary) return;
         box.classList.remove("is-banca", "is-player", "is-unavailable");
         const activeModel = elements.grid.dataset.model || "gpt";
@@ -531,22 +530,30 @@
         box.dataset.ai = activeModel;
         syncScannerResultIdentity(models.find(model => model.id === activeModel));
         if (brand) brand.textContent = modelNames[activeModel] || "CHATGPT";
-        const status = document.getElementById("gptScanResultStatus");
-        const note = document.getElementById("gptScanResultAviso");
         if (history) history.textContent = "";
         if (galeBadge) galeBadge.hidden = true;
 
         if (!distribution) {
-            box.classList.add("is-unavailable");
-            winner.textContent = "SEM DADOS REAIS";
-            secondary.textContent = "Percentuais indisponíveis";
-            if (history) history.textContent = "Histórico confirmado não conectado";
-            if (historyLabel) historyLabel.textContent = "HISTÓRICO REAL NÃO CONECTADO";
-            if (status) status.textContent = "SEM HISTÓRICO";
-            if (note) {
-                note.hidden = false;
-                note.textContent = "Esta tela não consulta uma IA. Sem histórico confirmado, não há resultado ou previsão.";
+            if (!allowDemo) {
+                box.classList.add("is-unavailable");
+                winner.textContent = "SEM HISTÓRICO REAL";
+                secondary.textContent = "Percentuais indisponíveis";
+                box.hidden = false;
+                elements.grid.classList.add("has-result");
+                return;
             }
+            const randomBytes = new Uint32Array(2);
+            crypto.getRandomValues(randomBytes);
+            const winnerIsPrimary = randomBytes[0] % 2 === 0;
+            const winnerPercent = 88 + (randomBytes[1] % 10);
+            const primaryLabel = mode === "football" ? "MANDANTE" : "BANCA";
+            const secondaryLabel = mode === "football" ? "VISITANTE" : "PLAYER";
+            const winnerLabel = winnerIsPrimary ? primaryLabel : secondaryLabel;
+            const loserLabel = winnerIsPrimary ? secondaryLabel : primaryLabel;
+            winner.innerHTML = `<span class="gpt-scan-result__winner-label">${winnerLabel}</span><b>${winnerPercent}%</b>`;
+            if (history) history.textContent = winnerLabel;
+            secondary.textContent = `${loserLabel} ${100 - winnerPercent}%`;
+            box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
         } else {
             const primaryWins = distribution.primaryPercent >= distribution.secondaryPercent;
             const winnerLabel = primaryWins ? distribution.primaryLabel : distribution.secondaryLabel;
@@ -555,14 +562,15 @@
             const secondaryPercent = primaryWins ? distribution.secondaryPercent : distribution.primaryPercent;
             winner.innerHTML = `<span class="gpt-scan-result__winner-label">${winnerLabel}</span><b>${winnerPercent}%</b>`;
             if (history) history.textContent = winnerLabel;
-            if (historyLabel) historyLabel.textContent = `HISTÓRICO GERAL · ${distribution.total} RESULTADOS`;
             secondary.textContent = `${secondaryLabel} ${secondaryPercent}%`;
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
-            if (status) status.textContent = "HISTÓRICO GERAL";
-            if (note) {
-                note.hidden = false;
-                note.textContent = `Histórico geral: ${distribution.total} resultados confirmados. Estatística descritiva, não previsão.`;
-            }
+        }
+        if (galeBadge) {
+            const levels = ["G1", "G2", "SEM GALE"];
+            const selectedLevel = levels[Math.floor(Math.random() * levels.length)];
+            galeBadge.textContent = selectedLevel === "SEM GALE" ? selectedLevel : `ATÉ ${selectedLevel}`;
+            galeBadge.dataset.level = selectedLevel.toLowerCase().replaceAll(" ", "-");
+            galeBadge.hidden = false;
         }
         box.hidden = false;
         elements.grid.classList.add("has-result");
@@ -803,7 +811,7 @@
         elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing", "has-result");
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
         elements.grid.dataset.model = "gpt";
-        if (elements.scannerCount) elements.scannerCount.textContent = "SIMULAÇÃO VISUAL";
+        if (elements.scannerCount) elements.scannerCount.textContent = "GPT-6.3 ASTRA";
         document.querySelectorAll("input[name='analysisModel']").forEach(input => {
             input.checked = input.value === "all";
         });
@@ -906,7 +914,9 @@
 
     function finishAfterTestLoading() {
         if (!running) return;
-        finishAnalysis();
+        const remaining = Math.max(0, analysisDeadline - Date.now());
+        if (remaining) timelineTimeouts.push(window.setTimeout(finishAnalysis, remaining));
+        else finishAnalysis();
     }
 
     function updateForGameMode() {

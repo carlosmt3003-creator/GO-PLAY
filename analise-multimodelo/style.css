@@ -1027,8 +1027,8 @@
 }
 
 /* Layout único e responsivo para os quatro estados de resultado. */
-.history-grid { min-height: 220px; }
-@media (min-width: 560px) { .history-grid { min-height: 220px; } }
+.history-grid { min-height: 250px; }
+@media (min-width: 560px) { .history-grid { min-height: 250px; } }
 .gpt-scan-result {
     display: block;
     overflow: hidden;
@@ -1123,7 +1123,7 @@
     line-height: 1.25;
     text-align: center;
 }
-.gpt-scan-result__gale { display: none !important; }
+.gpt-scan-result__gale { bottom: 26px; }
 .gpt-scan-result.is-unavailable .gpt-scan-result__content {
     inset: 82px 12px 38px;
     grid-template-columns: minmax(0, 1fr);

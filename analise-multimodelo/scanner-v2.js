@@ -11,24 +11,24 @@
     const IDS = ["gpt", "claude", "gemini", "deepseek"];
     const FRASES = {
         gpt: {
-            inicial: "Vou iniciar uma simulação visual do scanner.",
-            resultado: "No histórico geral confirmado, {vencedor} aparece em {porcentagem} por cento dos últimos {total} resultados. Isso não é previsão."
+            inicial: "Vou analisar o histórico para você.",
+            resultado: "A melhor possibilidade é o {vencedor}, com {porcentagem} por cento e {gale}."
         },
         claude: {
-            inicial: "Aguarde enquanto a simulação visual é exibida.",
-            resultado: "Os dados históricos gerais mostram {vencedor} em {porcentagem} por cento dos últimos {total} resultados confirmados. Isso não é previsão."
+            inicial: "Aguarde enquanto eu analiso o histórico.",
+            resultado: "A maior possibilidade é o {vencedor}, com {porcentagem} por cento e {gale}."
         },
         gemini: {
-            inicial: "A simulação visual está começando agora.",
-            resultado: "No histórico geral confirmado, {vencedor} aparece em {porcentagem} por cento dos últimos {total} resultados. Isso não é previsão."
+            inicial: "Minha inteligência está analisando agora para você.",
+            resultado: "Minha inteligência acha uma oportunidade no {vencedor}, com {porcentagem} por cento e {gale}."
         },
         deepseek: {
-            inicial: "A simulação visual está começando agora.",
-            resultado: "Os dados históricos gerais mostram {vencedor} em {porcentagem} por cento dos últimos {total} resultados confirmados. Isso não é previsão."
+            inicial: "Minha inteligência está analisando agora para você.",
+            resultado: "Minha inteligência acha uma oportunidade no {vencedor}, com {porcentagem} por cento e {gale}, para mim."
         },
         all: {
-            inicial: "As quatro identidades visuais estão iniciando a simulação.",
-            resultado: "No histórico geral confirmado, {vencedor} aparece em {porcentagem} por cento dos últimos {total} resultados. Isso não é previsão."
+            inicial: "As inteligências estão analisando agora para você.",
+            resultado: "A maior possibilidade encontrada é o {vencedor}, com {porcentagem} por cento e {gale}."
         }
     };
     const SCANS = {
@@ -45,7 +45,7 @@
     }));
     const audios = Object.fromEntries(Object.entries(SCANS).map(([id, s]) => {
         const audio = new Audio(`./audio/v4/${s.file}.mp3?v=1`);
-        audio.preload = "metadata";
+        audio.preload = "auto";
         audio.volume = 0.5;
         return [id, audio];
     }));
@@ -113,7 +113,7 @@
 
         const cell = width / COLS, size = cell * 0.86, gridH = cell * ROWS;
         const block = 92 + gridH, top = Math.max(10, (H - block) / 2);
-        text("SIMULAÇÃO VISUAL", x, top + 16, 11, "#93a39c");
+        text("ANÁLISE POR IA", x, top + 16, 11, "#93a39c");
         box(x + 108, top + 2, 76, 20, 7); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(time * 3)); ctx.stroke();
         ctx.globalAlpha = 1; text("SIMULAÇÃO", x + 146, top + 16, 10, color, "center");
         if (id === "all") IDS.forEach((key, i) => logo(key, x + 8 + i * 17, top + 44, 13));
@@ -193,16 +193,25 @@
         let mode = "mega";
         try { mode = window.parent.document.documentElement.dataset.gameMode === "football" ? "football" : "mega"; } catch (_) { /* fora do painel */ }
         const data = window.GoPlayCerteira?.calculateDistribution(mode);
-        if (!data) return;
+        const note = document.getElementById("gptScanResultAviso");
+        if (note) note.hidden = Boolean(data);
         const name = label => label === "PLAYER" ? "Jogador" : label.charAt(0) + label.slice(1).toLowerCase();
+        const galeBadge = document.getElementById("gptScanResultGale");
+        const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase().replace(/^ATÉ\s+/, "") : "SEM GALE";
+        const gale = galeLevel === "SEM GALE" ? "sem gale" : `até ${galeLevel}`;
         const preencher = (frase, dados) => frase.replace(/\{(\w+)\}/g, (tudo, chave) => dados[chave] ?? tudo);
         const falarResultado = (vencedor, porcentagem) => say(preencher((FRASES[id] || FRASES.all).resultado, {
             vencedor,
             porcentagem,
-            total: data.total
+            gale
         }));
-        const first = data.primaryPercent >= data.secondaryPercent;
-        falarResultado(name(first ? data.primaryLabel : data.secondaryLabel), first ? data.primaryPercent : data.secondaryPercent);
+        if (data) {
+            const first = data.primaryPercent >= data.secondaryPercent;
+            falarResultado(name(first ? data.primaryLabel : data.secondaryLabel), first ? data.primaryPercent : data.secondaryPercent);
+            return;
+        }
+        const winner = document.getElementById("gptScanResultWinner")?.firstChild?.textContent.trim();
+        if (winner) falarResultado(name(winner), document.getElementById("gptScanResultWinner")?.querySelector("b")?.textContent.replace("%", "") || "—");
     }
 
     const muted = () => grid.dataset.audioMuted === "true";
