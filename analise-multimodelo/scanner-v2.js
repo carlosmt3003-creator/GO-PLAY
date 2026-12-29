@@ -18,11 +18,11 @@
     };
     const logos = Object.fromEntries(IDS.map(id => {
         const img = new Image();
-        img.src = `../img/${id}.webp`;
+        img.src = `../img/${id}.webp?v=2`;
         return [id, img];
     }));
     const audios = Object.fromEntries(Object.entries(SCANS).map(([id, s]) => {
-        const audio = new Audio(`./audio/v2/${s.file}.mp3?v=1`);
+        const audio = new Audio(`./audio/v3/${s.file}.mp3?v=1`);
         audio.preload = "auto";
         audio.volume = 0.7;
         return [id, audio];
@@ -56,108 +56,107 @@
         if (img.complete && img.naturalWidth) ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
     }
 
-    const DRAW = {
-        /* rede neural girando em 3D */
-        gpt(t, x, y, R, s) {
-            const points = Array.from({ length: 24 }, (_, i) => {
-                const h = 1 - (i + 0.5) / 12, r = Math.sqrt(1 - h * h), a = i * 2.4 + t * 0.7;
-                const z = Math.sin(a) * r;
-                return { x: x + Math.cos(a) * r * R * 1.35, y: y + h * R * 1.2, z, on: ramp(t, 0.7 + i * 0.18, 0.85 + i * 0.18), flash: Math.exp(-Math.max(0, t - 0.7 - i * 0.18) * 5) };
-            });
-            points.forEach((p, i) => points.slice(i + 1).forEach(q => {
-                if (Math.hypot(p.x - q.x, p.y - q.y) < R * 0.9) stroke(s.c1, 0.55 * p.on * q.on, 1, () => { ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); });
-            }));
-            points.forEach(p => dot(p.x, p.y, 2.5 + p.z + p.on * p.flash * 6, p.on ? s.c2 : s.c1, 0.35 + p.on * 0.65));
-            logo("gpt", x, y, R * 0.55);
-        },
-        /* raios solares que acendem um a um */
-        claude(t, x, y, R, s) {
-            for (let i = 0; i < 48; i++) {
-                const a = i / 48 * TAU - TAU / 4, on = ramp(t, 0.6 + Math.floor(i / 4) * 0.38, 0.9 + Math.floor(i / 4) * 0.38);
-                const len = R * (0.75 + 0.2 * Math.sin(t * 5 + i * 1.7) * on + 0.45 * on);
-                stroke(on ? s.c1 : "#6b3a25", 0.35 + on * 0.6, 3, () => { ctx.moveTo(x + Math.cos(a) * R * 0.65, y + Math.sin(a) * R * 0.65); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); });
-            }
-            const beam = t * 2.2;
-            for (let k = 0; k < 14; k++) stroke(s.c2, 0.4 * (1 - k / 14), 3, () => ctx.arc(x, y, R * 1.45, beam - (k + 1) * 0.07, beam - k * 0.07));
-            logo("claude", x, y, R * 0.6);
-        },
-        /* fitas de luz entrelaçadas e cristais */
-        gemini(t, x, y, R, s) {
-            ["#7aa2ff", s.c1, "#ff8fd0"].forEach((color, n) => stroke(color, 0.85, 2.5, () => {
-                for (let px = 0; px <= W; px += 6) {
-                    const env = Math.sin(px / W * Math.PI);
-                    const py = y + Math.sin(px / W * 10 + t * (2 + n * 0.6) + n * 2.1) * R * (0.45 + 0.35 * ramp(t, 0, 4)) * env;
-                    ctx[px ? "lineTo" : "moveTo"](px, py);
-                }
-            }));
-            for (let i = 0; i < 8; i++) {
-                const p = ramp(t, 0.5 + i * 0.62, 1.7 + i * 0.62);
-                if (p > 0 && p < 1) stroke(s.c2, 1 - p, 1.5, () => {
-                    const r = R * (0.5 + p * 1.3);
-                    ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r);
-                    ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r);
-                });
-            }
-            logo("gemini", x, y, R * 0.6);
-        },
-        /* sonar no fundo do mar */
-        deepseek(t, x, y, R, s) {
-            for (let k = 1; k <= 3; k++) circle(x, y, R * k * 0.45, s.c1, 0.25, 1);
-            [0.3, 1.3, 2.3, 3.3, 4.3].forEach(at => {
-                const p = ramp(t, at, at + 1.5);
-                if (p > 0 && p < 1) circle(x, y, R * 1.7 * p, s.c2, 1 - p, 2.5);
-            });
-            const beam = t * TAU / 2;
-            for (let k = 0; k < 24; k++) {
-                ctx.globalAlpha = 0.3 * (1 - k / 24); ctx.fillStyle = s.c1;
-                ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, R * 1.35, beam - (k + 1) * 0.05, beam - k * 0.05); ctx.fill();
-            }
-            for (let i = 0; i < 10; i++) {
-                const a = i * 2.4, d = R * (0.55 + (i % 4) * 0.25);
-                dot(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, s.c2, ramp(t, 0.8 + i * 0.4, 1 + i * 0.4) * (0.6 + 0.4 * Math.sin(t * 6 + i)));
-            }
-            for (let i = 0; i < 16; i++) dot((i * 73) % W, H - ((t * (18 + i % 5 * 7) + i * 41) % H), 1.5 + i % 3, s.c2, 0.25);
-            logo("deepseek", x, y, R * 0.55);
-        },
-        /* as quatro IAs entram em órbita e se fundem */
-        all(t, x, y, R, s) {
-            const merge = ramp(t, 5.4, 7.4) ** 2, colors = ["#19d3a2", "#ff8a4c", "#b58cff", "#4f8cff"];
-            for (let i = 0; i < 40; i++) {
-                const p = (t * (0.35 + merge) + i * 0.137) % 1, a = i * 2.4;
-                dot(x + Math.cos(a) * R * 2 * (1 - p), y + Math.sin(a) * R * 2 * (1 - p), 1.8, colors[i % 4], p);
-            }
-            IDS.forEach((key, i) => {
-                const at = 1 + i * 1.2, on = ramp(t, at - 0.35, at), a = i * TAU / 4 + t * 0.35 + merge * 4;
-                const d = R * 1.15 * (1 - merge);
-                const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
-                stroke(colors[i], on * 0.9, 2 + 2 * Math.abs(Math.sin(t * 8 + i)), () => { ctx.moveTo(x, y); ctx.lineTo(px, py); });
-                if (on) logo(key, px, py, R * 0.36 * (1.6 - 0.6 * on), on);
-            });
-            circle(x, y, R * (0.22 + 0.25 * merge + 0.03 * Math.sin(t * 9)), s.c1, 1, 3);
-            dot(x, y, R * (0.08 + 0.22 * merge), s.c2, 0.9);
-        }
+    const PALETTE = {
+        gpt: ["#19d3a2", "#22c7e8", "#b6ff6b"],
+        claude: ["#ff6a3d", "#ffb347", "#ffe08a"],
+        gemini: ["#ff2d2d", "#ffd500", "#18d060", "#1684ff", "#6a55ff"],
+        deepseek: ["#2f6bff", "#22c7e8", "#8be8ff"],
+        all: ["#19d3a2", "#ff8a4c", "#ffd500", "#4f8cff"]
     };
+    const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+    const NAMES = { gpt: "GPT", claude: "CLAUDE", gemini: "GEMINI", deepseek: "DEEPSEEK", all: "TODAS AS IAs" };
+    const STEPS = ["Preparando dados", "Cruzando combinações", "Comparando modelos", "Montando resultado"];
+
+    function box(x, y, w, h, r) {
+        ctx.beginPath(); ctx.moveTo(x + r, y);
+        [[x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y], [x, y, x + w, y]].forEach(a => ctx.arcTo(...a, r));
+        ctx.closePath();
+    }
+    function gradient(colors, x0, y0, x1, y1) {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
+        return g;
+    }
+    function text(value, x, y, size, color, align = "left", weight = 600) {
+        ctx.fillStyle = color; ctx.textAlign = align; ctx.font = `${weight} ${size}px Inter, system-ui, sans-serif`;
+        ctx.fillText(value, x, y);
+    }
+
+    /* Área analisada: cada IA tem um jeito próprio de varrer a matriz de dados. */
+    function matrix(t, s, colors, a) {
+        const cols = 6, rows = Math.max(3, Math.min(6, Math.floor(a.h / 44)));
+        const cell = Math.min(a.w / cols, a.h / rows), left = a.x + (a.w - cell * cols) / 2, top = a.y + (a.h - cell * rows) / 2;
+        const width = cell * cols, height = cell * rows, cx = left + width / 2, cy = top + height / 2;
+        const sweep = 0.5 - 0.5 * Math.cos(t * 2.4);
+        const hit = (x, y) => {
+            if (id === "gpt") return 1 - Math.abs((y - top) / height - sweep) * 5;
+            if (id === "claude") return 1 - ((Math.atan2(y - cy, x - cx) - t * 3) % TAU + TAU) % TAU / 1.8;
+            if (id === "gemini") return 1 - Math.abs(((x - left) / width + (y - top) / height) / 2 - (t * 0.55) % 1.3 + 0.15) * 6;
+            if (id === "deepseek") return Math.sin(Math.hypot(x - cx, y - cy) / cell * 2 - t * 7) * 1.4 - 0.4;
+            return 1 - Math.abs((x - left) / width - sweep) * 5;
+        };
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            const x = left + c * cell, y = top + r * cell, size = cell - 6, glow = clamp(hit(x + cell / 2, y + cell / 2));
+            const face = (c * 5 + r * 3 + Math.floor(t * 3 + (c + r) % 3)) % 6;
+            const color = colors[(c + r) % colors.length];
+            box(x + 3, y + 3, size, size, 7);
+            ctx.globalAlpha = 0.07 + glow * 0.3; ctx.fillStyle = color; ctx.fill();
+            ctx.globalAlpha = 0.16 + glow * 0.84; ctx.strokeStyle = color; ctx.lineWidth = 1 + glow; ctx.stroke();
+            PIPS[face].forEach(p => dot(x + 3 + size * (0.25 + 0.25 * (p % 3)), y + 3 + size * (0.25 + 0.25 * Math.floor(p / 3)), size * 0.07, "#ffffff", 0.2 + glow * 0.8));
+        }
+        ctx.globalAlpha = 0.95; ctx.shadowColor = colors[1]; ctx.shadowBlur = 16;
+        ctx.strokeStyle = gradient(colors, left, top, left + width, top + height); ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (id === "gpt") { const y = top + sweep * height; ctx.moveTo(left, y); ctx.lineTo(left + width, y); }
+        else if (id === "all") { const x = left + sweep * width; ctx.moveTo(x, top); ctx.lineTo(x, top + height); }
+        else if (id === "claude") { ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(t * 3) * height / 2, cy + Math.sin(t * 3) * height / 2); }
+        else if (id === "deepseek") ctx.arc(cx, cy, (t * 1.1 % 1) * height / 2, 0, TAU);
+        else { const d = (t * 0.55 % 1.3 - 0.15) * 2; ctx.moveTo(left + clamp(d) * width, top + clamp(d - 1) * height); ctx.lineTo(left + clamp(d - 1) * width, top + clamp(d) * height); }
+        ctx.stroke(); ctx.shadowBlur = 0;
+        /* cantos da mira */
+        [[left, top, 1, 1], [left + width, top, -1, 1], [left, top + height, 1, -1], [left + width, top + height, -1, -1]].forEach(([x, y, dx, dy]) =>
+            stroke("#ffffff", 0.8, 2, () => { ctx.moveTo(x, y + dy * 14); ctx.lineTo(x, y); ctx.lineTo(x + dx * 14, y); }));
+    }
 
     function draw(t) {
-        const s = SCANS[id], x = W / 2, y = H / 2 - 12, R = Math.min(W, H - 60) * 0.3;
-        ctx.globalAlpha = 1; ctx.fillStyle = "#08100d"; ctx.fillRect(0, 0, W, H);
-        const glow = ctx.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.75);
-        glow.addColorStop(0, s.bg); glow.addColorStop(1, "#08100d");
-        ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+        const s = SCANS[id], colors = PALETTE[id], done = t >= s.lock;
+        const time = calm ? 1 : t, p = ramp(t, 0, s.lock);
         ctx.save();
-        DRAW[id](calm ? Math.min(2, t) : t, x, y, R, s);
-        if (t >= s.lock) {
-            const p = ramp(t, s.lock, s.dur);
-            circle(x, y, R * (0.6 + p * 1.6), s.c2, 1 - p, 4);
-            ctx.globalAlpha = 0.3 * (1 - ramp(t, s.lock, s.lock + 0.4)); ctx.fillStyle = s.c1; ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = 1; ctx.fillStyle = "#080d12"; ctx.fillRect(0, 0, W, H);
+        const tall = H >= 420, pad = Math.min(24, W * 0.05);
+        const inner = Math.min(W - pad * 2, 460), x = (W - inner) / 2;
+
+        /* cabeçalho com o logo e o anel girando */
+        const size = tall ? 40 : 26, hy = pad + size * 0.72;
+        ctx.strokeStyle = gradient(colors, x, hy - size, x + size * 2, hy + size); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x + size * 0.75, hy, size * 0.86, time * 4, time * 4 + TAU * 0.72); ctx.stroke();
+        if (id === "all") IDS.forEach((key, i) => logo(key, x + size * (0.45 + 0.6 * (i % 2)), hy + size * (i < 2 ? -0.3 : 0.3), size * 0.42));
+        else logo(id, x + size * 0.75, hy, size * 0.78);
+        text(NAMES[id], x + size * 1.9, hy - 2, tall ? 16 : 13, "#ffffff", "left", 800);
+        text(done ? "Análise concluída" : "Analisando" + ".".repeat(1 + Math.floor(t * 3) % 3), x + size * 1.9, hy + (tall ? 17 : 13), tall ? 12 : 10, colors[1]);
+        text(`${Math.round(p * 100)}%`, x + inner, hy + 8, tall ? 30 : 20, "#ffffff", "right", 800);
+
+        const top = hy + size + (tall ? 8 : 0), stepsH = tall ? 104 : 22, bottom = H - pad - 8;
+        matrix(time, s, colors, { x, y: top, w: inner, h: bottom - stepsH - top - 8 });
+
+        /* etapas e barra de progresso */
+        const current = Math.min(3, Math.floor(p * 4));
+        if (tall) STEPS.forEach((step, i) => {
+            const y = bottom - stepsH + 14 + i * 21, ok = p >= (i + 1) / 4, active = i === current && !done;
+            ctx.globalAlpha = 1;
+            dot(x + 6, y - 4, active ? 4 + Math.sin(t * 9) : 4, ok || active ? colors[i % colors.length] : "#34414c", 1);
+            text(step, x + 20, y, 12, ok || active ? "#eef4f8" : "#667481");
+            text(ok ? "✓" : active ? "…" : "", x + inner, y, 13, colors[1], "right", 800);
+        });
+        else text(done ? "Pronto" : STEPS[current], x + inner / 2, bottom - 8, 11, "#eef4f8", "center");
+        ctx.globalAlpha = 1; box(x, bottom, inner, 7, 3.5); ctx.fillStyle = "#1b252e"; ctx.fill();
+        if (p > 0.02) { box(x, bottom, inner * p, 7, 3.5); ctx.fillStyle = gradient(colors, x, 0, x + inner, 0); ctx.fill(); }
+
+        if (done) {
+            const q = ramp(t, s.lock, s.dur);
+            circle(W / 2, H / 2, Math.min(W, H) * (0.15 + q * 0.6), colors[1], 1 - q, 5);
+            ctx.globalAlpha = 0.28 * (1 - ramp(t, s.lock, s.lock + 0.4)); ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, W, H);
         }
-        const width = Math.min(W - 48, 320), left = x - width / 2, base = H - 20;
-        const label = t >= s.lock ? "Análise concluída" : t < s.lock * 0.3 ? "Lendo dados" : t < s.lock * 0.75 ? "Analisando" : "Consolidando";
-        ctx.globalAlpha = 1; ctx.fillStyle = "#f2f8f4"; ctx.font = "600 13px Inter, system-ui, sans-serif";
-        ctx.textAlign = "left"; ctx.fillText(label, left, base - 10);
-        ctx.textAlign = "right"; ctx.fillText(`${Math.round(ramp(t, 0, s.lock) * 100)}%`, left + width, base - 10);
-        ctx.globalAlpha = 0.18; ctx.fillRect(left, base, width, 4);
-        ctx.globalAlpha = 1; ctx.fillStyle = s.c1; ctx.fillRect(left, base, width * ramp(t, 0, s.lock), 4);
         ctx.restore();
     }
 

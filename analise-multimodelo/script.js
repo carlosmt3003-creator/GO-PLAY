@@ -44,7 +44,7 @@
         { id: "deepseek", name: "V4-Pro", icon: "../img/deepseek.webp" },
         { id: "gpt", name: "GPT-6.3 Astra", icon: "../img/gpt.webp" },
         { id: "claude", name: "Fable 5.2", icon: "../img/claude.webp" },
-        { id: "gemini", name: "4 Carbon", icon: "../img/gemini.webp" }
+        { id: "gemini", name: "4 Carbon", icon: "../img/gemini.webp?v=2" }
     ];
     const hostContext = getHostContext();
     const cooldownMemory = {};
@@ -585,7 +585,7 @@
         syncHostModelIcon(checked?.value);
         const canRun = Boolean(!resultActive && allModelsAvailable(mode));
         elements.generate.disabled = running || resultActive || !canRun;
-        elements.generate.innerHTML = "<span class='generate-button__models' aria-hidden='true'><img src='../img/gpt.webp' alt=''><img src='../img/claude.webp' alt=''><img src='../img/gemini.webp' alt=''><img src='../img/deepseek.webp' alt=''></span><span class='generate-button__label'>ANALISAR COM TODAS AS IAs</span>";
+        elements.generate.innerHTML = "<span class='generate-button__models' aria-hidden='true'><img src='../img/gpt.webp' alt=''><img src='../img/claude.webp' alt=''><img src='../img/gemini.webp?v=2' alt=''><img src='../img/deepseek.webp' alt=''></span><span class='generate-button__label'>ANALISAR COM TODAS AS IAs</span>";
         refreshCooldownBorders();
     }
 

@@ -871,10 +871,6 @@
     /* ---------- Códigos bônus ---------- */
 
     function redeem(raw) {
-        if (!CFG.codesEnabled) {
-            return { ok: false, message: "O resgate de códigos está temporariamente bloqueado." };
-        }
-
         sync();
 
         if (Date.now() < state.lockedUntil) {
@@ -1247,18 +1243,11 @@
         });
 
         $("limitOpenCode")?.addEventListener("click", () => {
-            if (!CFG.codesEnabled) return;
             openModal(remainingTotal() <= 0 ? "limit" : "redeem");
         });
 
-        if (!CFG.codesEnabled) {
-            const codeButton = $("limitOpenCode");
-            if (codeButton) codeButton.hidden = true;
-        }
-
         $("limitCodeForm")?.addEventListener("submit", e => {
             e.preventDefault();
-            if (!CFG.codesEnabled) return;
             const input = $("limitCodeInput");
             const msg = $("limitCodeMsg");
             const result = redeem(input.value);
