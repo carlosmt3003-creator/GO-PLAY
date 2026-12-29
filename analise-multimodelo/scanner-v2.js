@@ -171,42 +171,41 @@
         ctx.restore();
     }
 
-    /* Voz do navegador (português do Brasil). */
+    /* Voz nativa do APK quando disponível; Web Speech nos navegadores. */
     const voice = window.speechSynthesis;
+    const nativeVoice = window.GoPlayNativeVoice;
     const NOMES_FEMININOS = /francisca|luciana|thalita|maria|fernanda|vitoria|vitória|let[ií]cia|brenda|elza|giovanna|leila|female|helena|camila|ana/i;
     const NOMES_MASCULINOS = /antonio|antônio|daniel|felipe|ricardo|donato|humberto|fabio|fábio|julio|júlio|nicolau|valerio|valério|carlos|joão|joao|male|masculin/i;
-    let saySeq = 0, sayTimer = 0;
-    /* Cancela a fala atual e invalida qualquer fala que ainda estava agendada. */
+    /* Cancela uma vez ao iniciar nova rodada ou silenciar; frases da mesma rodada são enfileiradas. */
     function stopVoice() {
-        saySeq += 1;
-        clearTimeout(sayTimer);
+        try { nativeVoice?.stop(); } catch (_) { /* APK sem serviço TTS */ }
         try { voice?.cancel(); } catch (_) { /* WebViews sem voz */ }
-        return saySeq;
     }
     function say(message) {
-        if (!voice || grid.dataset.voiceMuted === "true") return;
-        const seq = stopVoice();
-        const speech = new SpeechSynthesisUtterance(message);
+        if (grid.dataset.voiceMuted === "true") return;
+        const text = String(message ?? "").trim();
+        if (!text) return;
+        if (nativeVoice && typeof nativeVoice.speak === "function") {
+            try { if (nativeVoice.speak(text) !== false) return; } catch (_) { /* usa Web Speech */ }
+        }
+        if (!voice || typeof voice.speak !== "function" || typeof SpeechSynthesisUtterance !== "function") return;
+        const speech = new SpeechSynthesisUtterance(text);
         speech.lang = "pt-BR"; speech.rate = 1.08;
-        const locais = voice.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase() === "pt-br");
+        let voices = [];
+        try { voices = voice.getVoices?.() || []; } catch (_) { /* usa a voz padrão */ }
+        const locais = voices.filter(v => String(v.lang || "").replace("_", "-").toLowerCase() === "pt-br");
         const masculina = locais.find(v => NOMES_MASCULINOS.test(v.name) && !NOMES_FEMININOS.test(v.name));
         if (masculina) speech.voice = masculina;
-        // Chrome e Safari perdem a fala quando speak() vem logo depois de cancel():
-        // por isso a frase nova só entra no próximo ciclo.
-        sayTimer = window.setTimeout(() => {
-            if (seq !== saySeq) return;
-            try { voice.resume(); } catch (_) { /* WebViews sem voz */ }
+        try {
+            if (voice.paused) voice.resume();
             voice.speak(speech);
-        }, 60);
+        } catch (_) { /* engines móveis podem não disponibilizar Web Speech */ }
     }
     /* Primeiro toque libera a voz no celular (iOS/Android exigem um gesto). */
     function unlockVoice() {
         if (!voice || grid.dataset.voiceMuted === "true") return;
         try {
-            voice.resume();
-            const silent = new SpeechSynthesisUtterance(" ");
-            silent.lang = "pt-BR"; silent.rate = 2; silent.volume = 0;
-            voice.speak(silent);
+            if (voice.paused) voice.resume();
         } catch (_) { /* WebViews sem voz */ }
     }
     function greet() {
