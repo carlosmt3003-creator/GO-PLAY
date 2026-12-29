@@ -17,6 +17,7 @@
     const $ = (selector, root = document) => root.querySelector(selector);
     const MASTER_AUDIO_MUTE_KEY = "goplay_master_audio_muted";
     const AI_AUDIO_MUTE_KEY = "goplay_ai_audio_muted";
+    const AI_VOICE_MUTE_KEY = "goplay_ai_voice_muted";
     function readAudioMutePreference(key) {
         try { return localStorage.getItem(key) === "true"; }
         catch (_) { return false; }
@@ -27,6 +28,7 @@
         generate: $("#generateButton"),
         close: $("#closeModule"),
         mute: $("#muteButton"),
+        voice: $("#voiceToggle"),
         scanner: $("#scannerPanel"),
         grid: $("#historyGrid"),
         scannerCount: $("#scannerCount"),
@@ -58,6 +60,7 @@
     let claudePreviewCompleted = false;
     let masterAudioMuted = readAudioMutePreference(MASTER_AUDIO_MUTE_KEY);
     let aiAudioMuted = readAudioMutePreference(AI_AUDIO_MUTE_KEY);
+    let aiVoiceMuted = readAudioMutePreference(AI_VOICE_MUTE_KEY);
     let audioUnlocked = false;
     let cooldownInterval = null;
     let cooldownAnimationFrame = null;
@@ -215,15 +218,24 @@
 
     function syncAudioMuteButtons() {
         elements.grid.dataset.audioMuted = String(isAudioMuted());
+        elements.grid.dataset.voiceMuted = String(aiVoiceMuted);
         if (elements.mute) {
             const enabled = !isAudioMuted();
             elements.mute.classList.toggle("is-audio-on", enabled);
             elements.mute.classList.toggle("is-muted", !enabled);
-            elements.mute.setAttribute("aria-pressed", String(!aiAudioMuted));
-            elements.mute.setAttribute("aria-label", aiAudioMuted ? "Ativar som das quatro IAs" : "Silenciar som das quatro IAs");
+            elements.mute.setAttribute("aria-pressed", String(enabled));
+            elements.mute.setAttribute("aria-label", enabled ? "Silenciar som do scanner" : "Ativar som do scanner");
             elements.mute.title = masterAudioMuted && !aiAudioMuted
-                ? "O som das IAs está liberado, mas o som geral está desligado."
-                : aiAudioMuted ? "Som das quatro IAs desligado" : "Som das quatro IAs ligado";
+                ? "O som do scanner está liberado, mas o som geral está desligado."
+                : enabled ? "Som do scanner ligado" : "Som do scanner desligado";
+        }
+        if (elements.voice) {
+            const enabled = !aiVoiceMuted;
+            elements.voice.classList.toggle("is-audio-on", enabled);
+            elements.voice.classList.toggle("is-muted", !enabled);
+            elements.voice.setAttribute("aria-pressed", String(enabled));
+            elements.voice.setAttribute("aria-label", enabled ? "Desativar voz das IAs" : "Ativar voz das IAs");
+            elements.voice.title = enabled ? "Voz das IAs ligada" : "Voz das IAs desligada; som do scanner continua ligado";
         }
     }
 
@@ -250,6 +262,17 @@
 
     function toggleMute() {
         applyAIAudioMuted(!aiAudioMuted);
+    }
+
+    function applyAIVoiceMuted(value, persist = true) {
+        aiVoiceMuted = Boolean(value);
+        if (persist) saveAudioMutePreference(AI_VOICE_MUTE_KEY, aiVoiceMuted);
+        syncAudioMuteButtons();
+        elements.grid.dispatchEvent(new CustomEvent("goplay:voice-setting-changed"));
+    }
+
+    function toggleVoice() {
+        applyAIVoiceMuted(!aiVoiceMuted);
     }
 
     function buildScanner() {
@@ -953,9 +976,11 @@
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
+    elements.voice?.addEventListener("click", toggleVoice);
     window.addEventListener("storage", event => {
         if (event.key === MASTER_AUDIO_MUTE_KEY) applyMasterAudioMuted(event.newValue === "true", false);
         else if (event.key === AI_AUDIO_MUTE_KEY) applyAIAudioMuted(event.newValue === "true", false);
+        else if (event.key === AI_VOICE_MUTE_KEY) applyAIVoiceMuted(event.newValue === "true", false);
     });
     syncAudioMuteButtons();
     window.addEventListener("resize", refreshCooldownBorders, { passive: true });

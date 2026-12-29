@@ -608,7 +608,7 @@
     font-size: 8px;
 }
 
-.header-actions { gap: 0; }
+.header-actions { gap: 5px; }
 .header-actions .icon-button { width: 30px; height: 30px; }
 
 .model-picker { margin-top: 13px; }

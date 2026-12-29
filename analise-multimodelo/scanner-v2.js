@@ -184,7 +184,7 @@
         return saySeq;
     }
     function say(message) {
-        if (!voice || muted()) return;
+        if (!voice || grid.dataset.voiceMuted === "true") return;
         const seq = stopVoice();
         const speech = new SpeechSynthesisUtterance(message);
         speech.lang = "pt-BR"; speech.rate = 1.08;
@@ -201,7 +201,7 @@
     }
     /* Primeiro toque libera a voz no celular (iOS/Android exigem um gesto). */
     function unlockVoice() {
-        if (!voice) return;
+        if (!voice || grid.dataset.voiceMuted === "true") return;
         try {
             voice.resume();
             const silent = new SpeechSynthesisUtterance(" ");
@@ -298,7 +298,11 @@
     new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
     new ResizeObserver(resize).observe(grid);
     document.addEventListener("pointerdown", activateMobileMedia, { passive: true });
-    grid.addEventListener("goplay:shared-scanner-stop-audio", () => { audio?.pause(); if (muted()) voice?.cancel(); });
+    grid.addEventListener("goplay:shared-scanner-stop-audio", () => { audio?.pause(); });
     grid.addEventListener("goplay:shared-scanner-play-audio", () => play(clock()));
+    grid.addEventListener("goplay:voice-setting-changed", () => {
+        if (grid.dataset.voiceMuted === "true") stopVoice();
+        else unlockVoice();
+    });
     sync();
 })();
