@@ -5,6 +5,8 @@
     const MAX_SENSORES = 30;
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 15_000, G1: 15_000, G2: 15_000 });
     const LIMITE_RESULTADO_MS = 15_000;
+    const DURACAO_CARREGAMENTO_TESTE = 10_000;
+    const DURACAO_RESULTADO_TESTE = 5_000;
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const BLOQUEIO_IA = 150_000;
     const TESTE_SEM_COOLDOWN_IA = false;
@@ -42,9 +44,9 @@
 
     const models = [
         { id: "deepseek", name: "V4-Pro", icon: "../img/deepseek.webp" },
-        { id: "gpt", name: "GPT-6.3 Astra", icon: "../img/gpt.webp" },
-        { id: "claude", name: "Fable 5.2", icon: "../img/claude.webp" },
-        { id: "gemini", name: "4 Carbon", icon: "../img/gemini.webp?v=2" }
+        { id: "gpt", name: "GPT-6.1", icon: "../img/gpt.webp" },
+        { id: "claude", name: "Opus 5.5", icon: "../img/claude.webp" },
+        { id: "gemini", name: "4 Argon", icon: "../img/gemini.webp?v=2" }
     ];
     const hostContext = getHostContext();
     const cooldownMemory = {};
@@ -96,6 +98,17 @@
             icon.src = source;
         }
         icon.alt = model?.name || fallback.name;
+    }
+
+    function syncScannerResultIdentity(model) {
+        if (!model) return;
+        const icon = document.getElementById("gptScanModelIcon");
+        const label = document.getElementById("gptScanResultBrand");
+        if (icon) {
+            icon.src = model.icon;
+            icon.alt = `Ícone do ${model.name}`;
+        }
+        if (label) label.textContent = model.id === "gpt" ? "CHATGPT" : model.id.toUpperCase();
     }
 
     function keyFor(_mode, modelId) {
@@ -377,6 +390,7 @@
 
         analysisMode = snapshot.mode === "football" ? "football" : "mega";
         selectedStages = stages;
+        syncScannerResultIdentity(stages[0]);
         analysisResults = snapshot.analysisResults || null;
         running = false;
         resultActive = true;
@@ -429,7 +443,7 @@
         elements.grid.dataset.model = activeModel.id;
         elements.grid.classList.add("is-running");
         // Segurança: se a animação não avisar o fim, a análise é encerrada mesmo assim.
-        const limit = activeModel.id === "all" ? 11_000 : 9_000;
+        const limit = activeModel.id === "all" ? 11_000 : DURACAO_CARREGAMENTO_TESTE;
         timelineTimeouts.push(window.setTimeout(finishAnalysis, limit));
         analysisDeadline = Date.now() + limit;
     }
@@ -514,6 +528,7 @@
         const activeModel = elements.grid.dataset.model || "gpt";
         const modelNames = { gpt: "CHATGPT", claude: "CLAUDE", gemini: "GEMINI", deepseek: "DEEPSEEK", all: "TODAS AS IAs" };
         box.dataset.ai = activeModel;
+        syncScannerResultIdentity(models.find(model => model.id === activeModel));
         if (brand) brand.textContent = modelNames[activeModel] || "CHATGPT";
         if (history) history.textContent = "ACERTO HISTÓRICO";
         if (galeBadge) galeBadge.hidden = true;
@@ -590,8 +605,8 @@
             checked.checked = false;
         }
         syncHostModelIcon(checked?.value);
-        const canRun = Boolean(!resultActive && allModelsAvailable(mode));
-        elements.generate.disabled = running || resultActive || !canRun;
+        elements.generate.hidden = true;
+        elements.generate.disabled = true;
         elements.generate.innerHTML = "<span class='generate-button__models' aria-hidden='true'><img src='../img/gpt.webp' alt=''><img src='../img/claude.webp' alt=''><img src='../img/gemini.webp?v=2' alt=''><img src='../img/deepseek.webp' alt=''></span><span class='generate-button__label'>ANALISAR COM TODAS AS IAs</span>";
         refreshCooldownBorders();
     }
@@ -839,7 +854,7 @@
         renderScannerResult(analysisResults, analysisMode);
         const galeBadge = document.getElementById("gptScanResultGale");
         const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase().replace(/^ATÉ\s+/, "") : "";
-        const resultDuration = DURACAO_RETORNO_GALE[galeLevel] ?? DURACAO_RETORNO_GALE["SEM GALE"];
+        const resultDuration = DURACAO_RESULTADO_TESTE;
         if (!claudeVisualTest) {
             renderResult(analysisResults, analysisMode);
         }
@@ -874,6 +889,7 @@
 
         analysisMode = mode;
         selectedStages = chosen;
+        syncScannerResultIdentity(chosen[0]);
         savePendingAnalysis(mode, chosen);
         claudePreviewCompleted = false;
         analysisResults = calculateDistribution(mode);
@@ -892,6 +908,13 @@
         setHostRunning(true);
         unlockAudio();
         startScannerTimeline();
+    }
+
+    function finishAfterTestLoading() {
+        if (!running) return;
+        const remaining = Math.max(0, analysisDeadline - Date.now());
+        if (remaining) timelineTimeouts.push(window.setTimeout(finishAnalysis, remaining));
+        else finishAnalysis();
     }
 
     function updateForGameMode() {
@@ -923,7 +946,7 @@
     document.querySelectorAll(".model-grid--brands input[name='analysisModel']").forEach(input => {
         input.addEventListener("change", () => startAnalysis(input.value));
     });
-    elements.grid.addEventListener("goplay:scanner-ended", () => finishAnalysis());
+    elements.grid.addEventListener("goplay:scanner-ended", () => finishAfterTestLoading());
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);

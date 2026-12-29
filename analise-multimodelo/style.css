@@ -935,3 +935,30 @@
     .gpt-scan-result__content::before,
     .gpt-scan-result__content::after { animation: none; }
 }
+
+.gpt-scan-result__brand-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: rgb(var(--c-light));
+    font-size: 13px;
+}
+
+.gpt-scan-result__brand-name img {
+    display: block;
+    width: 25px;
+    height: 25px;
+    padding: 4px;
+    border: 1px solid rgba(var(--c-light), .55);
+    border-radius: 50%;
+    background: #f7f9fc;
+    box-shadow: 0 0 12px rgba(var(--c-main), .46);
+    object-fit: contain;
+}
+
+.gpt-scan-result__brand-name strong { font-size: inherit; }
+
+@media (max-width: 420px) {
+    .gpt-scan-result__brand-name { font-size: 11px; }
+    .gpt-scan-result__brand-name img { width: 22px; height: 22px; padding: 3px; }
+}

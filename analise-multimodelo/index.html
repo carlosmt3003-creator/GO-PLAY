@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=202612291020">
-    <script src="script.js?v=202612291008" defer></script>
+    <link rel="stylesheet" href="style.css?v=202612291122">
+    <script src="script.js?v=202612291122" defer></script>
 <link rel="stylesheet" href="../premium.css?v=1">
 <link rel="stylesheet" href="desktop.css?v=1">
 </head>
@@ -39,10 +39,10 @@
                     </div>
                     <input id="analysisAllModels" type="radio" name="analysisModel" value="all" checked hidden>
                     <div class="model-grid model-grid--brands" role="radiogroup" aria-labelledby="modelHeading">
-                        <label class="model-option model-tile" data-model="gpt"><input type="radio" name="analysisModel" value="gpt"><img src="../img/gpt.webp" alt=""><span>GPT-6.3 Astra</span></label>
-                        <label class="model-option model-tile" data-model="claude"><input type="radio" name="analysisModel" value="claude"><img src="../img/claude.webp" alt=""><span>Fable 5.2</span></label>
-                        <label class="model-option model-tile" data-model="gemini"><input type="radio" name="analysisModel" value="gemini"><img src="../img/gemini.webp?v=2" alt=""><span>4 Carbon</span></label>
-                        <label class="model-option model-tile" data-model="deepseek"><input type="radio" name="analysisModel" value="deepseek"><img src="../img/deepseek.webp" alt=""><span>V4-Pro</span></label>
+                        <label class="model-option model-tile" data-model="gpt"><input type="radio" name="analysisModel" value="gpt"><img src="../img/gpt.webp" alt="Ícone do ChatGPT"><span>GPT-6.1</span></label>
+                        <label class="model-option model-tile" data-model="claude"><input type="radio" name="analysisModel" value="claude"><img src="../img/claude.webp" alt="Ícone do Claude"><span>Opus 5.5</span></label>
+                        <label class="model-option model-tile" data-model="gemini"><input type="radio" name="analysisModel" value="gemini"><img src="../img/gemini.webp?v=2" alt="Ícone do Gemini"><span>4 Argon</span></label>
+                        <label class="model-option model-tile" data-model="deepseek"><input type="radio" name="analysisModel" value="deepseek"><img src="../img/deepseek.webp" alt="Ícone do DeepSeek"><span>V4-Pro</span></label>
                     </div>
                 </section>
 
@@ -55,7 +55,7 @@
                         <canvas id="gptParticleCanvas" aria-hidden="true"></canvas>
                         <div class="gpt-scan-result" id="gptScanResult" hidden aria-live="polite">
                             <div class="gpt-scan-result__topline"><span>ANÁLISE POR IA</span><span>?</span></div>
-                            <div class="gpt-scan-result__brand"><strong id="gptScanResultBrand">CHATGPT</strong><span>ANÁLISE CONCLUÍDA <i aria-hidden="true"></i></span></div>
+                            <div class="gpt-scan-result__brand"><span class="gpt-scan-result__brand-name"><img id="gptScanModelIcon" src="../img/gpt.webp" alt="Ícone do ChatGPT"><strong id="gptScanResultBrand">CHATGPT</strong></span><span>ANÁLISE CONCLUÍDA <i aria-hidden="true"></i></span></div>
                             <div class="gpt-scan-result__content">
                                 <strong class="gpt-scan-result__entry" id="gptScanResultHistory">ACERTO HISTÓRICO</strong>
                                 <div class="gpt-scan-result__metrics">
@@ -87,7 +87,7 @@
     </main>
     <script src="../disable-web-push.js?v=1"></script>
     <script src="../shortcut-protection.js?v=202612231805"></script>
-<script src="scanner-v2.js?v=5"></script>
+<script src="scanner-v2.js?v=202612291122"></script>
     <script src="../premium.js?v=1" defer></script>
 </body>
 </html>
