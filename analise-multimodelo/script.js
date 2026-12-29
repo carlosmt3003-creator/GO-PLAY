@@ -832,7 +832,6 @@
     function resetAnalysisBox() {
         const completedStages = selectedStages.slice();
         const completedMode = analysisMode;
-        setResultHelpOpen(false, false);
         resultActive = false;
         setHostResultActive(false);
         elements.scanner.hidden = true;
@@ -988,46 +987,6 @@
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
     elements.voice?.addEventListener("click", toggleVoice);
-    const resultHelpContainer = document.getElementById("gptScanResult");
-    const oldResultHelp = resultHelpContainer?.querySelector(".gpt-scan-result__help");
-    let resultHelpButton = null;
-    let resultHelpMessage = null;
-    let resultHelpCloseButton = null;
-    if (resultHelpContainer && oldResultHelp) {
-        resultHelpButton = document.createElement("button");
-        resultHelpButton.type = "button";
-        resultHelpButton.className = "gpt-scan-result__help";
-        resultHelpButton.id = "gptScanResultHelpButton";
-        resultHelpButton.setAttribute("aria-label", "Mostrar aviso sobre a análise");
-        resultHelpButton.setAttribute("aria-expanded", "false");
-        resultHelpButton.setAttribute("aria-controls", "gptScanResultHelpMessage");
-        resultHelpButton.textContent = "?";
-        oldResultHelp.replaceWith(resultHelpButton);
-
-        resultHelpMessage = document.createElement("div");
-        resultHelpMessage.className = "gpt-scan-result__help-message";
-        resultHelpMessage.id = "gptScanResultHelpMessage";
-        resultHelpMessage.setAttribute("role", "note");
-        resultHelpMessage.hidden = true;
-        resultHelpCloseButton = document.createElement("button");
-        resultHelpCloseButton.type = "button";
-        resultHelpCloseButton.className = "gpt-scan-result__help-close";
-        resultHelpCloseButton.setAttribute("aria-label", "Fechar aviso");
-        resultHelpCloseButton.textContent = "×";
-        const resultHelpText = document.createElement("p");
-        resultHelpText.textContent = "Essa é uma ferramenta de análise baseada em resultados históricos do jogo, e não deve ser considerada como sinal. A decisão de seguir a análise ou não é exclusivamente sua!";
-        resultHelpMessage.append(resultHelpCloseButton, resultHelpText);
-        resultHelpContainer.append(resultHelpMessage);
-    }
-    const setResultHelpOpen = (open, restoreFocus = true) => {
-        if (!resultHelpButton || !resultHelpMessage) return;
-        const isOpen = Boolean(open);
-        resultHelpMessage.hidden = !isOpen;
-        resultHelpButton.setAttribute("aria-expanded", String(isOpen));
-        if (restoreFocus) (isOpen ? resultHelpCloseButton : resultHelpButton)?.focus();
-    };
-    resultHelpButton?.addEventListener("click", () => setResultHelpOpen(resultHelpMessage.hidden));
-    resultHelpCloseButton?.addEventListener("click", () => setResultHelpOpen(false));
     window.addEventListener("storage", event => {
         if (event.key === MASTER_AUDIO_MUTE_KEY) applyMasterAudioMuted(event.newValue === "true", false);
         else if (event.key === AI_AUDIO_MUTE_KEY) applyAIAudioMuted(event.newValue === "true", false);
@@ -1054,15 +1013,7 @@
     });
     window.addEventListener("pageshow", resumeAppWork);
     document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
-    document.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
-        if (resultHelpMessage && !resultHelpMessage.hidden) {
-            event.preventDefault();
-            setResultHelpOpen(false);
-            return;
-        }
-        closePanel();
-    });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closePanel(); });
     installHostGuards();
     if (SEM_COOLDOWN_IA) {
         models.forEach(model => clearModelCooldown(analysisMode, model.id));

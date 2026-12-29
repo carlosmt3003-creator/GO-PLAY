@@ -10,27 +10,28 @@
     const TAU = Math.PI * 2;
     const IDS = ["gpt", "claude", "gemini", "deepseek"];
     const FRASES = {
-        gpt: {
-            inicial: "Iniciando análise dos padrões...",
-            resultado: "A análise aponta {vencedor}, com {porcentagem}% de confiança e {gale}."
-        },
-        claude: {
-            inicial: "Examinando os dados disponíveis...",
-            resultado: "Os dados destacam {vencedor}, com {porcentagem}% de confiança e {gale}."
-        },
-        gemini: {
-            inicial: "Identificando possíveis padrões...",
-            resultado: "O padrão mais relevante é {vencedor}, com {porcentagem}% de confiança e {gale}."
-        },
-        deepseek: {
-            inicial: "Processando informações em tempo real...",
-            resultado: "A análise indica {vencedor}, com {porcentagem}% de confiança e {gale}."
-        },
-        all: {
-            inicial: "Comparando os resultados das inteligências...",
-            resultado: "A análise conjunta destaca {vencedor}, com {porcentagem}% de confiança e {gale}."
-        }
-    };
+    gpt: {
+        inicial: "Iniciando análise dos padrões...",
+        resultado: "A análise aponta {vencedor}, com {porcentagem}% de confiança e {gale}."
+    },
+    claude: {
+        inicial: "Examinando os dados disponíveis...",
+        resultado: "Os dados destacam {vencedor}, com {porcentagem}% de confiança e {gale}."
+    },
+    gemini: {
+        inicial: "Identificando possíveis padrões...",
+        resultado: "O padrão mais relevante é {vencedor}, com {porcentagem}% de confiança e {gale}."
+    },
+    deepseek: {
+        inicial: "Processando informações em tempo real...",
+        resultado: "A análise indica {vencedor}, com {porcentagem}% de confiança e {gale}."
+    },
+    all: {
+        inicial: "Comparando os resultados das inteligências...",
+        resultado: "A análise conjunta destaca {vencedor}, com {porcentagem}% de confiança e {gale}."
+    }
+};
+
     const SCANS = {
         gpt:      { dur: 7, lock: 5.7, file: "gpt",      c1: "#19d3a2", c2: "#e8fff8", bg: "#06251f" },
         claude:   { dur: 7, lock: 5.7, file: "claude",   c1: "#ff8a4c", c2: "#ffe3cc", bg: "#2b140b" },
@@ -171,41 +172,42 @@
         ctx.restore();
     }
 
-    /* Voz nativa do APK quando disponível; Web Speech nos navegadores. */
+    /* Voz do navegador (português do Brasil). */
     const voice = window.speechSynthesis;
-    const nativeVoice = window.GoPlayNativeVoice;
     const NOMES_FEMININOS = /francisca|luciana|thalita|maria|fernanda|vitoria|vitória|let[ií]cia|brenda|elza|giovanna|leila|female|helena|camila|ana/i;
     const NOMES_MASCULINOS = /antonio|antônio|daniel|felipe|ricardo|donato|humberto|fabio|fábio|julio|júlio|nicolau|valerio|valério|carlos|joão|joao|male|masculin/i;
-    /* Cancela uma vez ao iniciar nova rodada ou silenciar; frases da mesma rodada são enfileiradas. */
+    let saySeq = 0, sayTimer = 0;
+    /* Cancela a fala atual e invalida qualquer fala que ainda estava agendada. */
     function stopVoice() {
-        try { nativeVoice?.stop(); } catch (_) { /* APK sem serviço TTS */ }
+        saySeq += 1;
+        clearTimeout(sayTimer);
         try { voice?.cancel(); } catch (_) { /* WebViews sem voz */ }
+        return saySeq;
     }
     function say(message) {
-        if (grid.dataset.voiceMuted === "true") return;
-        const text = String(message ?? "").trim();
-        if (!text) return;
-        if (nativeVoice && typeof nativeVoice.speak === "function") {
-            try { if (nativeVoice.speak(text) !== false) return; } catch (_) { /* usa Web Speech */ }
-        }
-        if (!voice || typeof voice.speak !== "function" || typeof SpeechSynthesisUtterance !== "function") return;
-        const speech = new SpeechSynthesisUtterance(text);
+        if (!voice || grid.dataset.voiceMuted === "true") return;
+        const seq = stopVoice();
+        const speech = new SpeechSynthesisUtterance(message);
         speech.lang = "pt-BR"; speech.rate = 1.08;
-        let voices = [];
-        try { voices = voice.getVoices?.() || []; } catch (_) { /* usa a voz padrão */ }
-        const locais = voices.filter(v => String(v.lang || "").replace("_", "-").toLowerCase() === "pt-br");
+        const locais = voice.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase() === "pt-br");
         const masculina = locais.find(v => NOMES_MASCULINOS.test(v.name) && !NOMES_FEMININOS.test(v.name));
         if (masculina) speech.voice = masculina;
-        try {
-            if (voice.paused) voice.resume();
+        // Chrome e Safari perdem a fala quando speak() vem logo depois de cancel():
+        // por isso a frase nova só entra no próximo ciclo.
+        sayTimer = window.setTimeout(() => {
+            if (seq !== saySeq) return;
+            try { voice.resume(); } catch (_) { /* WebViews sem voz */ }
             voice.speak(speech);
-        } catch (_) { /* engines móveis podem não disponibilizar Web Speech */ }
+        }, 60);
     }
     /* Primeiro toque libera a voz no celular (iOS/Android exigem um gesto). */
     function unlockVoice() {
         if (!voice || grid.dataset.voiceMuted === "true") return;
         try {
-            if (voice.paused) voice.resume();
+            voice.resume();
+            const silent = new SpeechSynthesisUtterance(" ");
+            silent.lang = "pt-BR"; silent.rate = 2; silent.volume = 0;
+            voice.speak(silent);
         } catch (_) { /* WebViews sem voz */ }
     }
     function greet() {

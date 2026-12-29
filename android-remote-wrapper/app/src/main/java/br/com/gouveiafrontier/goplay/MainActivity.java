@@ -6,9 +6,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.speech.tts.TextToSpeech;
 import android.view.View;
-import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -16,80 +14,11 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
 import android.widget.FrameLayout;
-import java.util.ArrayDeque;
-import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final String START_URL = "https://gouveiafrontier.com.br";
     private WebView webView;
     private ProgressBar progress;
-    private TextToSpeech nativeTts;
-    private final ArrayDeque<String> pendingVoice = new ArrayDeque<>();
-    private volatile boolean nativeVoiceReady;
-    private volatile boolean nativeVoiceFailed;
-    private long utteranceSequence;
-
-    private void initializeNativeVoice() {
-        nativeTts = new TextToSpeech(getApplicationContext(), status -> runOnUiThread(() -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (status != TextToSpeech.SUCCESS || nativeTts == null) {
-                nativeVoiceFailed = true;
-                pendingVoice.clear();
-                return;
-            }
-            int languageStatus = nativeTts.setLanguage(Locale.forLanguageTag("pt-BR"));
-            if (languageStatus < TextToSpeech.LANG_AVAILABLE) {
-                languageStatus = nativeTts.setLanguage(Locale.getDefault());
-            }
-            if (languageStatus < TextToSpeech.LANG_AVAILABLE) {
-                nativeVoiceFailed = true;
-                pendingVoice.clear();
-                return;
-            }
-            nativeVoiceReady = true;
-            nativeVoiceFailed = false;
-            while (!pendingVoice.isEmpty()) speakNative(pendingVoice.removeFirst());
-        }));
-    }
-
-    private void speakNative(String text) {
-        if (!nativeVoiceReady || nativeTts == null) return;
-        int status = nativeTts.speak(text, TextToSpeech.QUEUE_ADD, null, "goplay-" + (++utteranceSequence));
-        if (status == TextToSpeech.ERROR) {
-            nativeVoiceReady = false;
-            nativeVoiceFailed = true;
-            pendingVoice.clear();
-        }
-    }
-
-    private final class NativeVoiceBridge {
-        @JavascriptInterface
-        public boolean speak(String message) {
-            if (message == null || nativeVoiceFailed) return false;
-            String text = message.trim();
-            if (text.isEmpty()) return false;
-            if (text.length() > 480) text = text.substring(0, 480);
-            final String safeText = text;
-            runOnUiThread(() -> {
-                if (nativeVoiceFailed || isFinishing() || isDestroyed()) return;
-                if (nativeVoiceReady) {
-                    speakNative(safeText);
-                } else {
-                    while (pendingVoice.size() >= 4) pendingVoice.removeFirst();
-                    pendingVoice.addLast(safeText);
-                }
-            });
-            return true;
-        }
-
-        @JavascriptInterface
-        public void stop() {
-            runOnUiThread(() -> {
-                pendingVoice.clear();
-                if (nativeTts != null) nativeTts.stop();
-            });
-        }
-    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -111,8 +40,6 @@ public final class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setUserAgentString(settings.getUserAgentString() + " GoPlayApp");
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        initializeNativeVoice();
-        webView.addJavascriptInterface(new NativeVoiceBridge(), "GoPlayNativeVoice");
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -178,15 +105,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        nativeVoiceReady = false;
-        pendingVoice.clear();
-        if (nativeTts != null) {
-            nativeTts.stop();
-            nativeTts.shutdown();
-            nativeTts = null;
-        }
         if (webView != null) {
-            webView.removeJavascriptInterface("GoPlayNativeVoice");
             webView.destroy();
         }
         super.onDestroy();
