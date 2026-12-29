@@ -3,7 +3,8 @@
 (() => {
     const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude", "gemini", "all"]);
     const MAX_SENSORES = 30;
-    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 23_000, G1: 30_000, G2: 30_000 });
+    const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 15_000, G1: 15_000, G2: 15_000 });
+    const LIMITE_RESULTADO_MS = 15_000;
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const BLOQUEIO_IA = 150_000;
     const TESTE_SEM_COOLDOWN_IA = false;
@@ -283,8 +284,8 @@
         const snapshot = {
             mode: analysisMode,
             modelIds: selectedStages.map(model => model.id),
-            remainingMs: Math.max(0, Math.min(30_000, Math.ceil(Number(remainingMs) || 0))),
-            durationMs: Math.max(0, Math.min(30_000, Number(activeResultDuration) || Number(remainingMs) || 0)),
+            remainingMs: Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(Number(remainingMs) || 0))),
+            durationMs: Math.max(0, Math.min(LIMITE_RESULTADO_MS, Number(activeResultDuration) || Number(remainingMs) || 0)),
             analysisResults,
             claudeVisualTest: selectedStages.length === 1 && selectedStages[0].id === "claude",
             scannerCount: elements.scannerCount?.textContent || "",
@@ -300,7 +301,7 @@
     }
 
     function scheduleActiveResultReset(remainingMs) {
-        const delay = Math.max(0, Math.min(30_000, Math.ceil(Number(remainingMs) || 0)));
+        const delay = Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(Number(remainingMs) || 0)));
         if (!delay) {
             resetAnalysisBox();
             return;
@@ -308,21 +309,11 @@
         clearTimeout(resetTimeout);
         clearInterval(resultTimerInterval);
         resetDeadline = Date.now() + delay;
-        updateResultTimer(delay);
-        resultTimerInterval = window.setInterval(() => {
-            const remaining = Math.max(0, resetDeadline - Date.now());
-            updateResultTimer(remaining);
-            if (!remaining) {
-                clearInterval(resultTimerInterval);
-                resultTimerInterval = null;
-            }
-        }, 250);
         resetTimeout = window.setTimeout(() => {
             resetTimeout = null;
             resetDeadline = 0;
             clearInterval(resultTimerInterval);
             resultTimerInterval = null;
-            updateResultTimer(0);
             resultTimerPaused = false;
             pausedResultRemainingMs = 0;
             clearPausedResultSnapshot();
@@ -333,9 +324,8 @@
     function updateResultTimer(remainingMs = Math.max(0, resetDeadline - Date.now())) {
         const timer = document.getElementById("gptScanResultTimer");
         if (!timer) return;
-        const seconds = Math.max(0, Math.ceil(Number(remainingMs) / 1000));
-        timer.textContent = seconds ? `ENTRADA ATIVA · ${String(seconds).padStart(2, "0")}s` : "ENTRADA ENCERRADA";
-        timer.hidden = !resultActive || document.getElementById("gptScanResult")?.classList.contains("is-unavailable");
+        timer.textContent = "";
+        timer.hidden = true;
     }
 
     function pauseActiveResultTimer() {
@@ -360,7 +350,7 @@
     function resumeActiveResultTimer() {
         if (!resultActive || !resultTimerPaused || document.visibilityState === "hidden") return;
         const snapshot = readPausedResultSnapshot();
-        const remainingMs = Math.max(0, Math.min(30_000, Number(snapshot?.remainingMs) || pausedResultRemainingMs));
+        const remainingMs = Math.max(0, Math.min(LIMITE_RESULTADO_MS, Number(snapshot?.remainingMs) || pausedResultRemainingMs));
         clearPausedResultSnapshot();
         resultTimerPaused = false;
         pausedResultRemainingMs = 0;
@@ -376,7 +366,7 @@
         const snapshot = readPausedResultSnapshot();
         if (!snapshot) return false;
         const stages = models.filter(model => snapshot.modelIds.includes(model.id));
-        const remainingMs = Math.max(0, Math.min(30_000, Number(snapshot.remainingMs) || 0));
+        const remainingMs = Math.max(0, Math.min(LIMITE_RESULTADO_MS, Number(snapshot.remainingMs) || 0));
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
@@ -391,7 +381,7 @@
         running = false;
         resultActive = true;
         claudePreviewCompleted = Boolean(snapshot.claudeVisualTest);
-        activeResultDuration = Math.max(remainingMs, Math.min(30_000, Number(snapshot.durationMs) || remainingMs));
+        activeResultDuration = Math.max(remainingMs, Math.min(LIMITE_RESULTADO_MS, Number(snapshot.durationMs) || remainingMs));
         box.classList.remove("is-banca", "is-player", "is-unavailable");
         (Array.isArray(snapshot.resultClasses) ? snapshot.resultClasses : [])
             .filter(name => ["is-banca", "is-player", "is-unavailable"].includes(name))
