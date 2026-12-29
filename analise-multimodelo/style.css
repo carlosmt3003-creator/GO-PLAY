@@ -992,6 +992,13 @@
     .gpt-scan-result__history-label { font-size: 8px; }
 }
 
+/* A versão anterior da entrada era limpa: sem partículas subindo no resultado. */
+.gpt-scan-result__content::before,
+.gpt-scan-result__content::after {
+    display: none !important;
+    animation: none !important;
+}
+
 .gpt-scan-result__brand-name {
     display: inline-flex;
     align-items: center;
