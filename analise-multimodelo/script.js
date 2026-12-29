@@ -555,6 +555,8 @@
         if (brand) brand.textContent = modelNames[activeModel] || "CHATGPT";
         if (history) history.textContent = "";
         if (galeBadge) galeBadge.hidden = true;
+        const levels = ["G1", "G2", "SEM GALE"];
+        const selectedLevel = levels[Math.floor(Math.random() * levels.length)];
 
         if (!distribution) {
             if (!allowDemo) {
@@ -568,7 +570,12 @@
             const randomBytes = new Uint32Array(2);
             crypto.getRandomValues(randomBytes);
             const winnerIsPrimary = randomBytes[0] % 2 === 0;
-            const winnerPercent = 88 + (randomBytes[1] % 10);
+            const [minPercent, maxPercent] = selectedLevel === "G2"
+                ? [88, 94]
+                : selectedLevel === "G1"
+                ? [86, 92]
+                : [55, 62];
+            const winnerPercent = minPercent + (randomBytes[1] % (maxPercent - minPercent + 1));
             const primaryLabel = mode === "football" ? "MANDANTE" : "BANCA";
             const secondaryLabel = mode === "football" ? "VISITANTE" : "PLAYER";
             const winnerLabel = winnerIsPrimary ? primaryLabel : secondaryLabel;
@@ -589,8 +596,6 @@
             box.classList.add(/PLAYER|JOGADOR|VISITANTE/i.test(winnerLabel) ? "is-player" : "is-banca");
         }
         if (galeBadge) {
-            const levels = ["G1", "G2", "SEM GALE"];
-            const selectedLevel = levels[Math.floor(Math.random() * levels.length)];
             galeBadge.textContent = selectedLevel === "SEM GALE" ? selectedLevel : `ATÉ ${selectedLevel}`;
             galeBadge.dataset.level = selectedLevel.toLowerCase().replaceAll(" ", "-");
             galeBadge.hidden = false;
