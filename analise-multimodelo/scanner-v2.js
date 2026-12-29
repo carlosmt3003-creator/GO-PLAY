@@ -22,9 +22,9 @@
         return [id, img];
     }));
     const audios = Object.fromEntries(Object.entries(SCANS).map(([id, s]) => {
-        const audio = new Audio(`./audio/v3/${s.file}.mp3?v=1`);
+        const audio = new Audio(`./audio/v4/${s.file}.mp3?v=1`);
         audio.preload = "auto";
-        audio.volume = 0.7;
+        audio.volume = 0.5;
         return [id, audio];
     }));
     const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -56,108 +56,130 @@
         if (img.complete && img.naturalWidth) ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
     }
 
-    const PALETTE = {
-        gpt: ["#19d3a2", "#22c7e8", "#b6ff6b"],
-        claude: ["#ff6a3d", "#ffb347", "#ffe08a"],
-        gemini: ["#ff2d2d", "#ffd500", "#18d060", "#1684ff", "#6a55ff"],
-        deepseek: ["#2f6bff", "#22c7e8", "#8be8ff"],
-        all: ["#19d3a2", "#ff8a4c", "#ffd500", "#4f8cff"]
-    };
-    const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-    const NAMES = { gpt: "GPT", claude: "CLAUDE", gemini: "GEMINI", deepseek: "DEEPSEEK", all: "TODAS AS IAs" };
-    const STEPS = ["Preparando dados", "Cruzando combinações", "Comparando modelos", "Montando resultado"];
+    const PALETTE = { gpt: "#35d98a", claude: "#e8b64c", gemini: "#3fc8f0", deepseek: "#5b8cff", all: "#d8e6ff" };
+    const BACK = { gpt: "#07150f", claude: "#141006", gemini: "#061219", deepseek: "#080f1f", all: "#0d1118" };
+    const NAMES = { gpt: "CHATGPT", claude: "CLAUDE", gemini: "GEMINI", deepseek: "DEEPSEEK", all: "TODAS AS IAs" };
+    const RED = "#e23b4e", BLUE = "#2f6fe4", GREEN = "#25c064";
+    const COLS = 11, ROWS = 3, TOTAL = COLS * ROWS;
+    const random = n => Math.floor(Math.random() * n);
+    let tiles = [], path = [];
 
+    /* Sorteia a cada análise: vermelhas, azuis e de 1 a 4 verdes em lugares aleatórios. */
+    function shuffle() {
+        tiles = Array.from({ length: TOTAL }, () => ({ color: random(2) ? RED : BLUE, n: 1 + random(9) }));
+        const greens = new Set(), count = 1 + random(4);
+        while (greens.size < count) greens.add(random(TOTAL));
+        greens.forEach(i => { tiles[i].color = GREEN; });
+        path = Array.from({ length: 16 }, () => random(TOTAL));
+    }
     function box(x, y, w, h, r) {
         ctx.beginPath(); ctx.moveTo(x + r, y);
-        [[x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y], [x, y, x + w, y]].forEach(a => ctx.arcTo(...a, r));
-        ctx.closePath();
+        ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     }
-    function gradient(colors, x0, y0, x1, y1) {
-        const g = ctx.createLinearGradient(x0, y0, x1, y1);
-        colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
-        return g;
-    }
-    function text(value, x, y, size, color, align = "left", weight = 600) {
-        ctx.fillStyle = color; ctx.textAlign = align; ctx.font = `${weight} ${size}px Inter, system-ui, sans-serif`;
+    function text(value, x, y, size, color, align = "left", weight = 700) {
+        ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "alphabetic";
+        ctx.font = `${weight} ${size}px Inter, system-ui, sans-serif`;
         ctx.fillText(value, x, y);
     }
 
-    /* Área analisada: cada IA tem um jeito próprio de varrer a matriz de dados. */
-    function matrix(t, s, colors, a) {
-        const cols = 6, rows = Math.max(3, Math.min(6, Math.floor(a.h / 44)));
-        const cell = Math.min(a.w / cols, a.h / rows), left = a.x + (a.w - cell * cols) / 2, top = a.y + (a.h - cell * rows) / 2;
-        const width = cell * cols, height = cell * rows, cx = left + width / 2, cy = top + height / 2;
-        const sweep = 0.5 - 0.5 * Math.cos(t * 2.4);
-        const hit = (x, y) => {
-            if (id === "gpt") return 1 - Math.abs((y - top) / height - sweep) * 5;
-            if (id === "claude") return 1 - ((Math.atan2(y - cy, x - cx) - t * 3) % TAU + TAU) % TAU / 1.8;
-            if (id === "gemini") return 1 - Math.abs(((x - left) / width + (y - top) / height) / 2 - (t * 0.55) % 1.3 + 0.15) * 6;
-            if (id === "deepseek") return Math.sin(Math.hypot(x - cx, y - cy) / cell * 2 - t * 7) * 1.4 - 0.4;
-            return 1 - Math.abs((x - left) / width - sweep) * 5;
-        };
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-            const x = left + c * cell, y = top + r * cell, size = cell - 6, glow = clamp(hit(x + cell / 2, y + cell / 2));
-            const face = (c * 5 + r * 3 + Math.floor(t * 3 + (c + r) % 3)) % 6;
-            const color = colors[(c + r) % colors.length];
-            box(x + 3, y + 3, size, size, 7);
-            ctx.globalAlpha = 0.07 + glow * 0.3; ctx.fillStyle = color; ctx.fill();
-            ctx.globalAlpha = 0.16 + glow * 0.84; ctx.strokeStyle = color; ctx.lineWidth = 1 + glow; ctx.stroke();
-            PIPS[face].forEach(p => dot(x + 3 + size * (0.25 + 0.25 * (p % 3)), y + 3 + size * (0.25 + 0.25 * Math.floor(p / 3)), size * 0.07, "#ffffff", 0.2 + glow * 0.8));
-        }
-        ctx.globalAlpha = 0.95; ctx.shadowColor = colors[1]; ctx.shadowBlur = 16;
-        ctx.strokeStyle = gradient(colors, left, top, left + width, top + height); ctx.lineWidth = 3;
-        ctx.beginPath();
-        if (id === "gpt") { const y = top + sweep * height; ctx.moveTo(left, y); ctx.lineTo(left + width, y); }
-        else if (id === "all") { const x = left + sweep * width; ctx.moveTo(x, top); ctx.lineTo(x, top + height); }
-        else if (id === "claude") { ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(t * 3) * height / 2, cy + Math.sin(t * 3) * height / 2); }
-        else if (id === "deepseek") ctx.arc(cx, cy, (t * 1.1 % 1) * height / 2, 0, TAU);
-        else { const d = (t * 0.55 % 1.3 - 0.15) * 2; ctx.moveTo(left + clamp(d) * width, top + clamp(d - 1) * height); ctx.lineTo(left + clamp(d - 1) * width, top + clamp(d) * height); }
-        ctx.stroke(); ctx.shadowBlur = 0;
-        /* cantos da mira */
-        [[left, top, 1, 1], [left + width, top, -1, 1], [left, top + height, 1, -1], [left + width, top + height, -1, -1]].forEach(([x, y, dx, dy]) =>
-            stroke("#ffffff", 0.8, 2, () => { ctx.moveTo(x, y + dy * 14); ctx.lineTo(x, y); ctx.lineTo(x + dx * 14, y); }));
-    }
-
     function draw(t) {
-        const s = SCANS[id], colors = PALETTE[id], done = t >= s.lock;
-        const time = calm ? 1 : t, p = ramp(t, 0, s.lock);
+        const s = SCANS[id], color = PALETTE[id], time = calm ? 2 : t;
         ctx.save();
-        ctx.globalAlpha = 1; ctx.fillStyle = "#080d12"; ctx.fillRect(0, 0, W, H);
-        const tall = H >= 420, pad = Math.min(24, W * 0.05);
-        const inner = Math.min(W - pad * 2, 460), x = (W - inner) / 2;
+        ctx.globalAlpha = 1; ctx.fillStyle = BACK[id]; ctx.fillRect(0, 0, W, H);
+        const pad = Math.max(12, Math.min(22, W * 0.035)), width = Math.min(W - pad * 2, 560), x = (W - width) / 2;
 
-        /* cabeçalho com o logo e o anel girando */
-        const size = tall ? 40 : 26, hy = pad + size * 0.72;
-        ctx.strokeStyle = gradient(colors, x, hy - size, x + size * 2, hy + size); ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(x + size * 0.75, hy, size * 0.86, time * 4, time * 4 + TAU * 0.72); ctx.stroke();
-        if (id === "all") IDS.forEach((key, i) => logo(key, x + size * (0.45 + 0.6 * (i % 2)), hy + size * (i < 2 ? -0.3 : 0.3), size * 0.42));
-        else logo(id, x + size * 0.75, hy, size * 0.78);
-        text(NAMES[id], x + size * 1.9, hy - 2, tall ? 16 : 13, "#ffffff", "left", 800);
-        text(done ? "Análise concluída" : "Analisando" + ".".repeat(1 + Math.floor(t * 3) % 3), x + size * 1.9, hy + (tall ? 17 : 13), tall ? 12 : 10, colors[1]);
-        text(`${Math.round(p * 100)}%`, x + inner, hy + 8, tall ? 30 : 20, "#ffffff", "right", 800);
+        const cell = width / COLS, size = cell * 0.86, gridH = cell * ROWS;
+        const block = 92 + gridH, top = Math.max(10, (H - block) / 2);
+        text("ANÁLISE POR IA", x, top + 16, 11, "#93a39c");
+        box(x + 108, top + 2, 76, 20, 7); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(time * 3)); ctx.stroke();
+        ctx.globalAlpha = 1; text("SIMULAÇÃO", x + 146, top + 16, 10, color, "center");
+        if (id === "all") IDS.forEach((key, i) => logo(key, x + 8 + i * 17, top + 44, 13));
+        else logo(id, x + 11, top + 44, 17);
+        text(NAMES[id], x + (id === "all" ? 76 : 31), top + 49, 13, "#eef6f2");
+        text(t >= s.lock ? "CONCLUÍDA" : "LENDO", x + width - 12, top + 48, 10, "#93a39c", "right");
+        dot(x + width - 3, top + 44, 3, color, 0.4 + 0.6 * Math.abs(Math.sin(time * 5)));
+        ctx.globalAlpha = 0.18; ctx.fillStyle = color; ctx.fillRect(x, top + 66, width, 1);
 
-        const top = hy + size + (tall ? 8 : 0), stepsH = tall ? 104 : 22, bottom = H - pad - 8;
-        matrix(time, s, colors, { x, y: top, w: inner, h: bottom - stepsH - top - 8 });
+        const gy = top + 80, step = Math.floor(Math.max(0, time - 2.9) / 0.45);
+        const scanning = time >= 2.9 && t < s.lock;
+        const target = path[step % path.length];
+        const center = i => ({ x: x + (i % COLS) * cell + cell / 2, y: gy + Math.floor(i / COLS) * cell + cell / 2 });
+        const dim = 1 - 0.75 * Math.sin(Math.PI * ramp(time, 2.1, 2.9));
+        const sweep = ((time - 2.9) / 1.6 % 1) * (width + cell) - cell / 2;
 
-        /* etapas e barra de progresso */
-        const current = Math.min(3, Math.floor(p * 4));
-        if (tall) STEPS.forEach((step, i) => {
-            const y = bottom - stepsH + 14 + i * 21, ok = p >= (i + 1) / 4, active = i === current && !done;
-            ctx.globalAlpha = 1;
-            dot(x + 6, y - 4, active ? 4 + Math.sin(t * 9) : 4, ok || active ? colors[i % colors.length] : "#34414c", 1);
-            text(step, x + 20, y, 12, ok || active ? "#eef4f8" : "#667481");
-            text(ok ? "✓" : active ? "…" : "", x + inner, y, 13, colors[1], "right", 800);
+        tiles.forEach((tile, i) => {
+            const fall = ramp(time, 0.05 + i * 0.032, 0.4 + i * 0.032);
+            if (!fall) return;
+            const c = center(i);
+            let lift = -(1 - fall) * (1 - fall) * 46, grow = 1, halo = 0;
+            if (scanning && id === "claude") halo = clamp(1 - Math.abs(c.x - x - sweep) / cell);
+            if (scanning && id === "deepseek") halo = clamp(Math.sin(Math.hypot(c.x - W / 2, c.y - gy - gridH / 2) / cell * 1.3 - time * 7) * 2 - 1);
+            if (scanning && id === "gemini" && [0, 1, 2].some(k => path[(step + k * 5) % path.length] === i)) halo = Math.sin(Math.PI * ((time - 2.9) / 0.45 % 1));
+            if (scanning && (id === "gpt" || id === "all") && i === target) halo = 1;
+            lift -= halo * 5; grow += halo * 0.12;
+            const d = size * grow, left = c.x - d / 2, y = c.y - d / 2 + lift;
+            ctx.globalAlpha = fall * Math.max(dim, halo);
+            ctx.shadowColor = tile.color; ctx.shadowBlur = 5 + halo * 14;
+            box(left, y, d, d, d * 0.28); ctx.fillStyle = tile.color; ctx.fill();
+            ctx.shadowBlur = 0;
+            circle(c.x, c.y + lift, d * 0.31, "#ffffff", ctx.globalAlpha, 1.4);
+            ctx.globalAlpha = fall * Math.max(dim, halo);
+            ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+            ctx.font = `700 ${d * 0.36}px Inter, system-ui, sans-serif`; ctx.fillText(tile.n, c.x, c.y + lift + 0.5);
         });
-        else text(done ? "Pronto" : STEPS[current], x + inner / 2, bottom - 8, 11, "#eef4f8", "center");
-        ctx.globalAlpha = 1; box(x, bottom, inner, 7, 3.5); ctx.fillStyle = "#1b252e"; ctx.fill();
-        if (p > 0.02) { box(x, bottom, inner * p, 7, 3.5); ctx.fillStyle = gradient(colors, x, 0, x + inner, 0); ctx.fill(); }
 
-        if (done) {
-            const q = ramp(t, s.lock, s.dur);
-            circle(W / 2, H / 2, Math.min(W, H) * (0.15 + q * 0.6), colors[1], 1 - q, 5);
-            ctx.globalAlpha = 0.28 * (1 - ramp(t, s.lock, s.lock + 0.4)); ctx.fillStyle = colors[0]; ctx.fillRect(0, 0, W, H);
+        /* cantos da área lida */
+        [[x, gy - 4, 1, 1], [x + width, gy - 4, -1, 1], [x, gy + gridH + 4, 1, -1], [x + width, gy + gridH + 4, -1, -1]].forEach(([px, py, dx, dy]) =>
+            stroke(color, 0.6, 1.5, () => { ctx.moveTo(px, py + dy * 10); ctx.lineTo(px, py); ctx.lineTo(px + dx * 10, py); }));
+
+        if (scanning && (id === "gpt" || id === "all")) {
+            (id === "all" ? [0, 4, 8, 12] : [0]).forEach(offset => {
+                const a = center(path[(step + offset) % path.length]), b = center(path[(step + offset + 1) % path.length]);
+                const q = ramp((time - 2.9) / 0.45 % 1, 0.55, 1);
+                const px = a.x + (b.x - a.x) * q, py = a.y + (b.y - a.y) * q, r = cell * 0.62;
+                circle(px, py, r, "#ffffff", 0.9, 2);
+                [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => stroke("#ffffff", 0.9, 2, () => { ctx.moveTo(px + dx * r, py + dy * r); ctx.lineTo(px + dx * (r + 5), py + dy * (r + 5)); }));
+            });
+        }
+        if (scanning && id === "claude") { ctx.globalAlpha = 0.9; ctx.fillStyle = color; ctx.fillRect(x + clamp(sweep / width) * width - 1, gy - 6, 2, gridH + 12); }
+        if (t >= s.lock) {
+            ctx.globalAlpha = 0.22 * (1 - ramp(t, s.lock, s.lock + 0.5)); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H);
         }
         ctx.restore();
+    }
+
+    /* Voz do navegador (português do Brasil). */
+    const voice = window.speechSynthesis;
+    function say(message) {
+        if (!voice || muted()) return;
+        voice.cancel();
+        const speech = new SpeechSynthesisUtterance(message);
+        speech.lang = "pt-BR"; speech.rate = 1.08;
+        const local = voice.getVoices().find(v => v.lang.replace("_", "-") === "pt-BR");
+        if (local) speech.voice = local;
+        voice.speak(speech);
+    }
+    function greet() {
+        const hour = new Date().getHours();
+        const hello = hour >= 5 && hour < 12 ? "Bom dia" : hour >= 12 && hour < 18 ? "Boa tarde" : "Boa noite";
+        say(`${hello}! Vou rodar a análise para você.`);
+    }
+    /* A frase final só fala em histórico quando há histórico de verdade. */
+    function announce() {
+        let mode = "mega";
+        try { mode = window.parent.document.documentElement.dataset.gameMode === "football" ? "football" : "mega"; } catch (_) { /* fora do painel */ }
+        const data = window.GoPlayCerteira?.calculateDistribution(mode);
+        const note = document.getElementById("gptScanResultAviso");
+        if (note) note.hidden = Boolean(data);
+        const name = label => label === "PLAYER" ? "Jogador" : label.charAt(0) + label.slice(1).toLowerCase();
+        if (data) {
+            const first = data.primaryPercent >= data.secondaryPercent;
+            say(`No histórico de ${data.total} rodadas, quem mais saiu foi ${name(first ? data.primaryLabel : data.secondaryLabel)}, com ${first ? data.primaryPercent : data.secondaryPercent} por cento. Isso não garante a próxima rodada.`);
+            return;
+        }
+        const winner = document.getElementById("gptScanResultWinner")?.firstChild?.textContent.trim();
+        if (winner) say(`O sorteio deu ${name(winner)}. É uma simulação, não é uma previsão.`);
     }
 
     const muted = () => grid.dataset.audioMuted === "true";
@@ -174,6 +196,7 @@
         if (t >= SCANS[id].dur) {
             finished = true;
             grid.dispatchEvent(new CustomEvent("goplay:scanner-ended"));
+            announce(); // o resultado já foi desenhado pelo script.js
             return;
         }
         frame = requestAnimationFrame(loop);
@@ -195,14 +218,15 @@
         if (next === id || finished) return;
         stop();
         id = next; start = performance.now();
-        resize(); draw(0); // primeiro quadro imediato: a tela nunca fica preta
+        shuffle(); resize(); draw(0); // primeiro quadro imediato
         play(0);
+        greet();
         loop();
     }
 
     new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
     new ResizeObserver(resize).observe(grid);
-    grid.addEventListener("goplay:shared-scanner-stop-audio", () => audio?.pause());
+    grid.addEventListener("goplay:shared-scanner-stop-audio", () => { audio?.pause(); if (muted()) voice?.cancel(); });
     grid.addEventListener("goplay:shared-scanner-play-audio", () => play(clock()));
     sync();
 })();
