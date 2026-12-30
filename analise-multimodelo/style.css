@@ -1390,3 +1390,37 @@
     .gpt-scan-result[data-ai="deepseek"] .gpt-scan-result__winner b { font-size: 27px; }
     .gpt-scan-result[data-ai="deepseek"] .gpt-scan-result__secondary { max-width: 65px; padding: 5px; font-size: 9px; }
 }
+
+
+/* Correção responsiva: o texto do resultado nunca pode sair da caixa no celular. */
+.gpt-scan-result[data-ai="claude"] .gpt-scan-result__history {
+    position: absolute;
+    top: 62px;
+    left: 50%;
+    right: 14px;
+    max-width: calc(100% - 28px);
+    overflow: hidden;
+    transform: translateX(-50%);
+    color: var(--accent);
+    font-size: clamp(9px, 3.2vw, 14px);
+    letter-spacing: .12em;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gpt-scan-result__entry,
+.gpt-scan-result__history,
+.gpt-scan-result__secondary {
+    min-width: 0;
+    max-width: calc(100% - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 420px) {
+    .gpt-scan-result[data-ai="claude"] .gpt-scan-result__history {
+        top: 58px;
+        font-size: clamp(8px, 3vw, 12px);
+        letter-spacing: .08em;
+    }
+}

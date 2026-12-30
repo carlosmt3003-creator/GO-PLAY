@@ -231,3 +231,17 @@ html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688),
     white-space: nowrap;
     text-align: center;
 }
+
+
+/* Correção responsiva final: textos de resultado contidos dentro do cartão. */
+#gptScanResult .gpt-scan-result__history,
+#gptScanResult #gptScanResultHistory {
+    max-width: calc(100% - 40 * var(--u));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#gptScanResult[data-ai="claude"] #gptScanResultHistory {
+    max-width: calc(100% - 250 * var(--u));
+    font-size: min(calc(18 * var(--u)), 18px) !important;
+}
