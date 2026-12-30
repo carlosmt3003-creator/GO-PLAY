@@ -49,6 +49,10 @@ let doublesButtonStatus = "ANALISANDO";
 let doublesRunning = false;
 let audioContext = null;
 let navigationReady = false;
+let lastReportedNavigationReady = null;
+window.GOPlayNavigation = Object.freeze({
+    isReady: () => Boolean(navigationReady && siteFrame && siteFrame.src && siteFrame.src !== "about:blank")
+});
 
 const MASTER_AUDIO_STORAGE_KEY = "goplay_master_audio_muted";
 const masterAudioButton = $("#masterAudioButton");
@@ -358,6 +362,13 @@ function updateAnalysisAccess() {
         siteFrame.src &&
         siteFrame.src !== "about:blank"
     );
+    const platformReady = navigationReady && hasUrl;
+    if (lastReportedNavigationReady !== platformReady) {
+        lastReportedNavigationReady = platformReady;
+        window.dispatchEvent(new CustomEvent("goplay:navigation-readiness-changed", {
+            detail: { ready: platformReady }
+        }));
+    }
 
     // Controle de rodadas (rodadas.js): só libera a análise com a rodada aberta.
     // Os limites de cooldown/plano abaixo continuam valendo de forma independente.

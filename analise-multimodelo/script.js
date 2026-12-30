@@ -25,6 +25,7 @@
 
     const elements = {
         host: $("#analysisFrame"),
+        platformGateStatus: $("#platformGateStatus"),
         generate: $("#generateButton"),
         close: $("#closeModule"),
         mute: $("#muteButton"),
@@ -81,6 +82,16 @@
             return { window: parentWindow, document: parentDocument, widget: parentDocument?.querySelector(".certeira-widget") || null };
         } catch (_) {
             return { window: null, document: null, widget: null };
+        }
+    }
+
+    function isPlatformNavigationReady() {
+        if (!hostContext.widget) return true;
+        try {
+            const navigation = hostContext.window?.GOPlayNavigation;
+            return typeof navigation?.isReady === "function" && navigation.isReady();
+        } catch (_) {
+            return false;
         }
     }
 
@@ -606,7 +617,9 @@
 
     function updateSelectionControls() {
         const mode = getGameMode();
+        const platformReady = isPlatformNavigationReady();
         elements.host.dataset.gameMode = mode;
+        if (elements.platformGateStatus) elements.platformGateStatus.hidden = platformReady;
         const checked = $("input[name='analysisModel']:checked");
         document.querySelectorAll(".model-option[data-model]").forEach(card => {
             const id = card.dataset.model;
@@ -614,13 +627,18 @@
             const copy = $(".model-copy small", card);
             const cooldownLocked = !MODELOS_LIBERADOS.has(id) || isModelLocked(id, mode);
             const analyzingThisModel = running && selectedStages.some(model => model.id === id);
-            const blocked = running || resultActive || cooldownLocked;
+            const blocked = !platformReady || running || resultActive || cooldownLocked;
             if (input) input.disabled = blocked;
-            card.classList.toggle("is-locked", resultActive || cooldownLocked);
+            card.classList.toggle("is-locked", !platformReady || resultActive || cooldownLocked);
+            card.setAttribute("aria-disabled", String(blocked));
+            if (!platformReady) card.title = "Aguarde a abertura da plataforma para analisar.";
+            else card.removeAttribute("title");
             card.classList.toggle("is-analyzing", analyzingThisModel);
             if (copy) {
                 copy.textContent = resultActive
                     ? "Entrada ativa · aguarde"
+                    : !platformReady
+                    ? "Aguardando a plataforma abrir"
                     : analyzingThisModel
                     ? "Análise em andamento"
                     : cooldownLocked
@@ -904,6 +922,10 @@
     }
 
     function startAnalysis(forcedModel = null) {
+        if (!isPlatformNavigationReady()) {
+            updateSelectionControls();
+            return;
+        }
         if (running || resultActive) return;
         const mode = getGameMode();
         const selectedValue = forcedModel || $("input[name='analysisModel']:checked")?.value || "all";
@@ -975,6 +997,7 @@
         if (!widget) return;
         try {
             hostContext.window?.addEventListener("goplay:game-mode-changed", updateForGameMode);
+            hostContext.window?.addEventListener("goplay:navigation-readiness-changed", updateForGameMode);
             hostContext.window?.addEventListener("storage", updateForGameMode);
         } catch (_) { /* Eventos externos são opcionais. */ }
     }
