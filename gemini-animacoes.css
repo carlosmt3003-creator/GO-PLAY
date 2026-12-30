@@ -1,0 +1,41 @@
+/* Animações da caixa Gemini. Carregar DEPOIS do CSS-base e do gemini.css. */
+#gptScanResult[data-ai="gemini"] .gfx-wave,
+#gptScanResult[data-ai="gemini"] .gfx-arcs { position: absolute; pointer-events: none; }
+
+#gptScanResult[data-ai="gemini"] .gfx-wave {
+    top: calc(234 * var(--u));
+    width: calc(108 * var(--u));
+    height: calc(64 * var(--u));
+    translate: 0 -50%;
+    display: flex; align-items: center; justify-content: space-between;
+}
+#gptScanResult[data-ai="gemini"] .gfx-wave--left { left: calc(24 * var(--u)); }
+#gptScanResult[data-ai="gemini"] .gfx-wave--right { left: calc(532 * var(--u)); }
+#gptScanResult[data-ai="gemini"] .gfx-wave i {
+    width: calc(3.4 * var(--u)); height: 100%;
+    border-radius: 9px; background: #6fd6cd;
+    transform: scaleY(.07); opacity: .35;
+}
+
+#gptScanResult[data-ai="gemini"] .gfx-arcs {
+    display: block; left: 0; top: 0; width: calc(688 * var(--u)); height: calc(420 * var(--u));
+    fill: none; stroke: #9ff5e8; stroke-width: 2.5; stroke-linecap: round;
+}
+.gfx-arcs { display: none; fill: none; }
+.gfx-arcs path { stroke-dasharray: 12 100; stroke-dashoffset: 12; animation: gfx-sweep 3.2s linear infinite; }
+.gfx-arcs path + path { opacity: .45; animation-duration: 4.4s; }
+@keyframes gfx-sweep { to { stroke-dashoffset: -100; } }
+
+#gptScanResult[data-ai="gemini"] .gpt-scan-result__dot { animation: gfx-dot 1.4s ease-in-out infinite; }
+@keyframes gfx-dot { 50% { opacity: .35; filter: drop-shadow(0 0 7px #9ff5e8); scale: .8; } }
+
+#gptScanResult[data-ai="gemini"] .gpt-scan-result__logo { animation: gfx-logo 3s ease-in-out infinite; }
+@keyframes gfx-logo { 50% { scale: 1.09; filter: drop-shadow(0 0 8px #7db4ff99); } }
+
+#gptScanResult[data-ai="gemini"] .gpt-scan-result__gale { animation: gfx-gale 2.4s ease-in-out infinite; }
+@keyframes gfx-gale { 50% { box-shadow: 0 0 calc(18 * var(--u)) #6fd6cd88; } }
+
+@media (prefers-reduced-motion: reduce) {
+    #gptScanResult[data-ai="gemini"] .gfx-arcs { display: none; }
+    #gptScanResult[data-ai="gemini"] :is(.gpt-scan-result__dot, .gpt-scan-result__logo, .gpt-scan-result__gale) { animation: none; }
+}

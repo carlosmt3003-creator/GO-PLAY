@@ -1,509 +1,111 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-
-
 <head>
-    <!-- Google Tag Manager -->
-    <script>
-    (function(w,d,s,l,i){
-        w[l]=w[l]||[];
-        w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});
-        var f=d.getElementsByTagName(s)[0],
-        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
-        j.async=true;
-        j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
-        f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-PBGVD742');
-    </script>
-    <!-- End Google Tag Manager -->
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#050811">
-    <link rel="manifest" href="manifest.json?v=202612231805">
-    <script src="disable-web-push.js?v=1" defer></script>
-
-    <title>GO PLAY | Plataforma de Análise Mega Sic Bac</title>
-
-    <meta name="description" content="Conheça a GO PLAY, uma plataforma com ferramentas de análise do Mega Sic Bac, estatísticas, histórico de resultados e acompanhamento de rodadas.">
-
-    <meta name="keywords" content="GO PLAY, Mega Sic Bac, análise Mega Sic Bac, estatísticas Mega Sic Bac, resultados Mega Sic Bac, plataforma de análise">
-
-    <meta name="author" content="GO PLAY">
-    <meta name="robots" content="index, follow">
-    <meta name="googlebot" content="index, follow">
-
-    <link rel="canonical" href="https://gouveiafrontier.com.br/">
-
-    <meta property="og:type" content="website">
-    <meta property="og:locale" content="pt_BR">
-    <meta property="og:site_name" content="GO PLAY">
-    <meta property="og:title" content="GO PLAY | Análise Mega Sic Bac">
-    <meta property="og:description" content="Acesse a GO PLAY e conheça nossas ferramentas de análise, estatísticas e acompanhamento do Mega Sic Bac.">
-    <meta property="og:url" content="https://gouveiafrontier.com.br/">
-
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="GO PLAY | Análise Mega Sic Bac">
-    <meta name="twitter:description" content="Plataforma GO PLAY de análise e acompanhamento do Mega Sic Bac.">
-
+    <meta name="theme-color" content="#050a08">
+    <meta name="robots" content="noindex, nofollow">
+    <title>GO PLAY · Análise Certeira</title>
+    <script>try { if (window.parent !== window) document.documentElement.classList.add("is-embedded"); } catch (_) { document.documentElement.classList.add("is-embedded"); }</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="login.css?v=202612231805">
-    <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
-    <script src="goplay-intro.js?v=3" defer></script>
-    <link rel="shortcut icon" href="dados.png" type="image/x-icon">
-<link rel="stylesheet" href="premium.css?v=1">
-  <link rel="stylesheet" href="android-updater.css?v=1">
-  <link rel="stylesheet" href="botao-app.css?v=1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&family=IBM+Plex+Mono:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=202612301610">
+    <script src="script.js?v=202612301039" defer></script>
+<link rel="stylesheet" href="../premium.css?v=1">
+<link rel="stylesheet" href="desktop.css?v=202612291317">
+    <link rel="stylesheet" href="result-design.css?v=202612301610">
+    <link rel="stylesheet" href="gemini-animacoes.css?v=202612301239">
+    <link rel="stylesheet" href="ia-animacoes.css?v=202612301209">
+    <link rel="stylesheet" href="scanner-videos.css?v=202612302100">
 </head>
-
-
-
 <body>
-
-<div class="goplay-intro" id="goplayIntro" aria-hidden="true">
-    <div class="goplay-intro__stage">
-        <svg class="goplay-intro__art" viewBox="150 300 1000 580" role="presentation" focusable="false">
-            <image class="goplay-intro__piece goplay-intro__g" href="img/goplay-intro/g.webp" x="174" y="352" width="486" height="324" />
-            <image class="goplay-intro__piece goplay-intro__o" href="img/goplay-intro/o.webp" x="628" y="316" width="478" height="336" />
-            <image class="goplay-intro__piece goplay-intro__play" href="img/goplay-intro/play.webp" x="783" y="428" width="142" height="148" />
-            <image class="goplay-intro__piece goplay-intro__p" href="img/goplay-intro/p.webp" x="169" y="676" width="276" height="192" />
-            <image class="goplay-intro__piece goplay-intro__l" href="img/goplay-intro/l.webp" x="420" y="676" width="209" height="191" />
-            <image class="goplay-intro__piece goplay-intro__a" href="img/goplay-intro/a.webp" x="611" y="676" width="287" height="190" />
-            <image class="goplay-intro__piece goplay-intro__y" href="img/goplay-intro/y.webp" x="876" y="676" width="261" height="188" />
-        </svg>
-        <span class="goplay-intro__shine"></span>
-    </div>
-</div>
-
-<!-- Google Tag Manager (noscript) -->
-<noscript>
-    <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PBGVD742"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe>
-</noscript>
-<!-- End Google Tag Manager (noscript) -->
-
-
-    <!-- ÍCONES (sprite SVG) -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-        <defs>
-            <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-            <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-            <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></symbol>
-            <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
-            <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
-            <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
-            <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
-            <symbol id="i-log-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></symbol>
-            <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></symbol>
-            <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
-            <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
-            <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
-            <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></symbol>
-        </defs>
-    </svg>
-
-    <!-- TRANSIÇÃO AO ENTRAR -->
-    <div class="page-transition" id="pageTransition" aria-hidden="true">
-        <div class="transition-stage">
-            <div class="transition-emblem" aria-hidden="true">
-                <span>G</span>
-                <i class="transition-orbit transition-orbit-a"></i>
-                <i class="transition-orbit transition-orbit-b"></i>
-            </div>
-            <strong class="transition-title">ACESSO AUTORIZADO</strong>
-            <span class="transition-caption">Preparando seu painel</span>
-            <span class="transition-loader" aria-hidden="true"></span>
-        </div>
-    </div>
-
-    <main class="page" id="page" data-mode="login">
-
-        <!-- =====================================
-             LADO DO FORMULÁRIO
-        ===================================== -->
-        <section class="form-side">
-
-            <div class="ambient ambient-a"></div>
-            <div class="ambient ambient-b"></div>
-
-            <div class="form-wrap">
-
-                <header class="brand">
-                    <div class="brand-symbol">G</div>
-
-                    <div class="brand-text">
-                        <h1>GO <span>PLAY</span></h1>
-                        <p>SUA EXPERIÊNCIA COMEÇA AQUI</p>
+    <main class="analysis-frame" id="analysisFrame">
+        <div class="analysis-card">
+            <div class="analysis-card__inner">
+                <header class="analysis-header">
+                    <div class="analysis-brand">
+                        <h1>Analisar com todas as IAs</h1>
+                        <p>ANÁLISE POR IA</p>
+                    </div>
+                    <div class="header-actions">
+                        <button class="icon-button sound-toggle is-audio-on" id="muteButton" type="button" aria-label="Silenciar som do scanner" aria-pressed="true" title="Som do scanner ligado">
+                            <span class="sound-toggle__icon" aria-hidden="true">♫</span><span class="sound-toggle__label">SCAN</span>
+                        </button>
+                        <button class="icon-button sound-toggle is-audio-on" id="voiceToggle" type="button" aria-label="Desativar voz das IAs" aria-pressed="true" title="Voz das IAs ligada">
+                            <span class="sound-toggle__icon" aria-hidden="true">Aa</span><span class="sound-toggle__label">VOZ</span>
+                        </button>
                     </div>
                 </header>
 
-                <div class="auth-box">
+              
 
-                    <div class="tabs" role="tablist" aria-label="Acesso">
-                        <span class="tab-indicator" aria-hidden="true"></span>
-
-                        <button type="button" id="loginTab" class="tab active" role="tab" aria-selected="true">
-                            <svg class="icon"><use href="#i-log-in"/></svg>
-                            Entrar
-                        </button>
-
-                        <button type="button" id="registerTab" class="tab" role="tab" aria-selected="false">
-                            <svg class="icon"><use href="#i-user-plus"/></svg>
-                            Criar conta
-                        </button>
+                <section class="model-picker" aria-labelledby="modelHeading">
+                    <div class="section-heading">
+                        <h2 id="modelHeading">Toque em uma IA para analisar</h2>
+                        <span>ANÁLISE INDIVIDUAL</span>
                     </div>
-
-                    <div class="forms" id="forms">
-
-                        <!-- LOGIN -->
-                        <form id="loginForm" class="form form-login is-active" novalidate>
-
-                            <div class="form-heading stagger" style="--i:0">
-                                <span class="eyebrow">ACESSO À PLATAFORMA</span>
-                                <h2>Bem-vindo de volta!</h2>
-                                <p>Entre na sua conta para continuar.</p>
-                            </div>
-
-                            <div class="field stagger" style="--i:1">
-                                <label for="loginUser">Usuário</label>
-
-                                <div class="input-wrap">
-                                    <svg class="input-icon icon"><use href="#i-user"/></svg>
-                                    <input
-                                        id="loginUser"
-                                        type="text"
-                                        placeholder="Digite seu usuário"
-                                        autocomplete="username"
-                                        spellcheck="false"
-                                        autocapitalize="none"
-                                    >
-                                </div>
-                            </div>
-
-                            <div class="field stagger" style="--i:2">
-                                <label for="loginPassword">Senha</label>
-
-                                <div class="input-wrap">
-                                    <svg class="input-icon icon"><use href="#i-lock"/></svg>
-                                    <input
-                                        id="loginPassword"
-                                        type="password"
-                                        placeholder="Digite sua senha"
-                                        autocomplete="current-password"
-                                    >
-                                    <button type="button" class="toggle-pass" data-target="loginPassword" aria-label="Mostrar senha">
-                                        <svg class="i-on icon"><use href="#i-eye"/></svg>
-                                        <svg class="i-off icon"><use href="#i-eye-off"/></svg>
-                                    </button>
-                                </div>
-
-                                <div class="field-note" id="loginCaps" role="status">
-                                    <svg class="icon"><use href="#i-alert"/></svg>
-                                    <span></span>
-                                </div>
-                            </div>
-
-                            <div class="row stagger" style="--i:3">
-                                <label class="check">
-                                    <input type="checkbox" id="rememberMe">
-                                    <span class="box">
-                                        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                                    </span>
-                                    Lembrar meu usuário
-                                </label>
-                            </div>
-
-                            <button class="submit-button stagger" style="--i:4" type="submit">
-                                <span class="btn-content">
-                                    <span class="btn-label">ENTRAR NA CONTA</span>
-                                    <span class="btn-arrow"><svg class="icon"><use href="#i-arrow"/></svg></span>
-                                </span>
-                                <span class="btn-spinner"></span>
-                                <span class="btn-check"><svg class="icon"><use href="#i-check"/></svg></span>
-                            </button>
-
-                            <div class="form-message" id="message" role="status" aria-live="polite"></div>
-
-                            <div class="or-divider stagger" style="--i:5">
-                                <span></span>
-                                <small>ACESSO GO PLAY</small>
-                                <span></span>
-                            </div>
-
-                            <p class="switch-text stagger" style="--i:6">
-                                Ainda não tem uma conta?
-                                <button type="button" id="createAccountLink">Crie agora →</button>
-                            </p>
-
-                        </form>
-
-                        <!-- CADASTRO -->
-                        <form id="registerForm" class="form form-register" novalidate inert>
-
-                            <div class="form-heading stagger" style="--i:0">
-                                <span class="eyebrow">NOVO CADASTRO</span>
-                                <h2>Crie sua conta</h2>
-                                <p>Preencha os dados para começar.</p>
-                            </div>
-
-                            <div class="field stagger" style="--i:1">
-                                <label for="registerUser">Usuário</label>
-
-                                <div class="input-wrap">
-                                    <svg class="input-icon icon"><use href="#i-user"/></svg>
-                                    <input
-                                        id="registerUser"
-                                        type="text"
-                                        placeholder="Escolha um usuário"
-                                        autocomplete="username"
-                                        spellcheck="false"
-                                        autocapitalize="none"
-                                    >
-                                </div>
-
-                                <div class="field-note" id="userNote" role="status">
-                                    <svg class="icon"><use href="#i-alert"/></svg>
-                                    <span></span>
-                                </div>
-                            </div>
-
-                            <div class="field stagger" style="--i:2">
-                                <label for="registerPassword">Senha</label>
-
-                                <div class="input-wrap">
-                                    <svg class="input-icon icon"><use href="#i-lock"/></svg>
-                                    <input
-                                        id="registerPassword"
-                                        type="password"
-                                        placeholder="Crie uma senha"
-                                        autocomplete="new-password"
-                                    >
-                                    <button type="button" class="toggle-pass" data-target="registerPassword" aria-label="Mostrar senha">
-                                        <svg class="i-on icon"><use href="#i-eye"/></svg>
-                                        <svg class="i-off icon"><use href="#i-eye-off"/></svg>
-                                    </button>
-                                </div>
-
-                                <div class="meter" id="meter" data-level="0" aria-hidden="true">
-                                    <span></span><span></span><span></span><span></span>
-                                    <em id="meterLabel"></em>
-                                </div>
-
-                                <div class="field-note" id="registerCaps" role="status">
-                                    <svg class="icon"><use href="#i-alert"/></svg>
-                                    <span></span>
-                                </div>
-                            </div>
-
-                            <div class="field stagger" style="--i:3">
-                                <label for="confirmPassword">Confirmar senha</label>
-
-                                <div class="input-wrap">
-                                    <svg class="input-icon icon"><use href="#i-lock"/></svg>
-                                    <input
-                                        id="confirmPassword"
-                                        type="password"
-                                        placeholder="Repita sua senha"
-                                        autocomplete="new-password"
-                                    >
-                                    <button type="button" class="toggle-pass" data-target="confirmPassword" aria-label="Mostrar senha">
-                                        <svg class="i-on icon"><use href="#i-eye"/></svg>
-                                        <svg class="i-off icon"><use href="#i-eye-off"/></svg>
-                                    </button>
-                                </div>
-
-                                <div class="field-note" id="confirmNote" role="status">
-                                    <svg class="icon"><use href="#i-alert"/></svg>
-                                    <span></span>
-                                </div>
-                            </div>
-
-                            <button class="submit-button stagger" style="--i:4" type="submit">
-                                <span class="btn-content">
-                                    <span class="btn-label">CRIAR MINHA CONTA</span>
-                                    <span class="btn-arrow"><svg class="icon"><use href="#i-arrow"/></svg></span>
-                                </span>
-                                <span class="btn-spinner"></span>
-                                <span class="btn-check"><svg class="icon"><use href="#i-check"/></svg></span>
-                            </button>
-
-                            <div class="form-message" id="registerMessage" role="status" aria-live="polite"></div>
-
-                            <p class="switch-text register-switch stagger" style="--i:5">
-                                Já possui uma conta?
-                                <button type="button" id="backToLogin">Entrar →</button>
-                            </p>
-
-                        </form>
-
+                    <p class="platform-gate-status" id="platformGateStatus" role="status" aria-live="polite" hidden>Aguardando a abertura da plataforma para liberar as análises.</p>
+                    <input id="analysisAllModels" type="radio" name="analysisModel" value="all" checked hidden>
+                    <div class="model-grid model-grid--brands" role="radiogroup" aria-labelledby="modelHeading">
+                        <label class="model-option model-tile" data-model="gpt"><input type="radio" name="analysisModel" value="gpt"><img src="../img/gpt.webp" alt="Ícone do ChatGPT"><span>GPT-6.1</span></label>
+                        <label class="model-option model-tile" data-model="claude"><input type="radio" name="analysisModel" value="claude"><img src="../img/claude.webp" alt="Ícone do Claude"><span>Opus 5.5</span></label>
+                        <label class="model-option model-tile" data-model="gemini"><input type="radio" name="analysisModel" value="gemini"><img src="../img/gemini.webp?v=2" alt="Ícone do Gemini"><span>4 Argon</span></label>
+                        <label class="model-option model-tile" data-model="deepseek"><input type="radio" name="analysisModel" value="deepseek"><img src="../img/deepseek.webp" alt="Ícone do DeepSeek"><span>V4-Pro</span></label>
                     </div>
+                </section>
 
-                    <div class="security-note">
-                        <span class="security-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
-                        Seus dados estão protegidos neste navegador
+                <section class="scanner-panel" id="scannerPanel" aria-labelledby="scannerHeading" hidden>
+                    <div class="section-heading">
+                        <h2 id="scannerHeading">Análises com IA </h2>
+                        <span id="scannerCount">GPT-6.3 ASTRA</span>
                     </div>
+                    <div class="history-grid" id="historyGrid" role="img" aria-label="Área animada do scanner da IA selecionada">
+                        <canvas id="gptParticleCanvas" aria-hidden="true"></canvas>
+                        <div class="gpt-scan-result" id="gptScanResult" data-ai="gpt" hidden aria-live="polite" aria-label="Resultado da análise simulada">
+                            <svg class="gpt-scan-result__art gpt-scan-result__art--claude" viewBox="21 -2 688 406" aria-hidden="true"><path class="rule" d="M42 140H688"/></svg>
+                            <svg class="gpt-scan-result__art gpt-scan-result__art--gpt" viewBox="21 6 688 357" aria-hidden="true"><path class="rule" d="M42 135H688"/><circle class="ring-dash" cx="121" cy="228" r="80"/><circle class="ring-track" cx="121" cy="228" r="67"/><circle class="ring" cx="121" cy="228" r="67" pathLength="100" transform="rotate(-80 121 228)"/></svg>
+                            <svg class="gpt-scan-result__art gpt-scan-result__art--deepseek" viewBox="21 -2 688 482" aria-hidden="true"><path class="rule" d="M42 135H680"/><path class="edge" d="M91 172L121 189"/><path class="edge" d="M68 193L166 205"/><path class="edge" d="M96 200L225 267"/><path class="edge" d="M121 189L225 267"/><path class="edge" d="M166 205L111 302"/><path class="edge" d="M96 200L111 302"/><path class="edge" d="M111 302L225 267"/><path class="edge" d="M111 302L237 308"/><path class="edge" d="M121 189L166 205"/><path class="edge" d="M166 205L237 308"/><path class="edge" d="M91 172L225 267"/><path class="edge" d="M225 267L270 258"/><path class="edge" d="M68 193L225 267"/><circle class="node" cx="96" cy="200" r="5"/><circle class="node" cx="121" cy="189" r="6"/><circle class="node" cx="166" cy="205" r="4"/><circle class="node" cx="111" cy="302" r="4"/><circle class="spark" cx="102" cy="178" r="3"/><circle class="spark" cx="172" cy="240" r="3"/><circle class="spark" cx="133" cy="262" r="3"/><circle class="spark" cx="188" cy="278" r="3"/><circle class="spark" cx="136" cy="194" r="3"/><circle class="spark" cx="140" cy="207" r="3"/><circle class="spark" cx="119" cy="217" r="3"/><g class="chip"><rect x="79" y="160" width="24" height="24"/><text x="91" y="178">7</text></g><g class="chip"><rect x="56" y="181" width="24" height="24"/><text x="68" y="199">7</text></g><g class="chip"><rect x="213" y="255" width="24" height="24"/><text x="225" y="273">4</text></g><g class="chip"><rect x="225" y="296" width="24" height="24"/><text x="237" y="314">2</text></g><path class="edge" d="M451 238L479 215"/><path class="edge" d="M479 215L553 305"/><path class="edge" d="M479 215L583 293"/><path class="edge" d="M479 215L563 285"/><path class="edge" d="M497 288L652 262"/><path class="edge" d="M497 288L640 299"/><path class="edge" d="M497 288L553 305"/><path class="edge" d="M519 333L652 262"/><path class="edge" d="M519 333L583 293"/><path class="edge" d="M553 305L640 299"/><path class="edge" d="M583 293L652 262"/><path class="edge" d="M593 276L497 288"/><path class="edge" d="M563 285L640 299"/><path class="edge" d="M553 305L652 262"/><path class="edge" d="M479 215L519 333"/><path class="edge" d="M593 276L640 299"/><circle class="node" cx="497" cy="288" r="4"/><circle class="node" cx="563" cy="285" r="6"/><circle class="node" cx="593" cy="276" r="4"/><circle class="node" cx="652" cy="262" r="4"/><circle class="node" cx="640" cy="299" r="5"/><circle class="spark" cx="463" cy="228" r="3"/><circle class="spark" cx="530" cy="253" r="3"/><circle class="spark" cx="568" cy="276" r="3"/><circle class="spark" cx="524" cy="296" r="3"/><circle class="spark" cx="548" cy="315" r="3"/><circle class="spark" cx="623" cy="275" r="3"/><circle class="spark" cx="592" cy="290" r="3"/><circle class="spark" cx="502" cy="282" r="3"/><g class="chip"><rect x="467" y="203" width="24" height="24"/><text x="479" y="221">2</text></g><g class="chip"><rect x="507" y="321" width="24" height="24"/><text x="519" y="339">5</text></g><g class="chip"><rect x="541" y="293" width="24" height="24"/><text x="553" y="311">5</text></g><g class="chip"><rect x="571" y="281" width="24" height="24"/><text x="583" y="299">5</text></g><circle class="core" cx="360" cy="254" r="91"/><circle class="core-dash" cx="360" cy="254" r="81"/><rect class="pill-bg" x="562" y="227" width="116" height="55" rx="14"/></svg>
+                            <svg class="gpt-scan-result__art gpt-scan-result__art--gemini" viewBox="21 9 688 417" aria-hidden="true"><path class="rule" d="M42 138H688"/></svg>
+                            <span class="gpt-scan-result__title">ANÁLISE POR IA</span>
+                            <span class="gpt-scan-result__help" aria-hidden="true">?</span>
+                            <span class="gpt-scan-result__logo"><img id="gptScanModelIcon" src="../img/gpt.webp" alt=""></span>
+                            <strong class="gpt-scan-result__name" id="gptScanResultBrand">CHATGPT</strong>
+                            <span class="gpt-scan-result__status">ANÁLISE CONCLUÍDA</span>
+                            <span class="gpt-scan-result__dot" aria-hidden="true"></span>
+                            <strong class="gpt-scan-result__value gpt-scan-result__winner" id="gptScanResultWinner"><span class="gpt-scan-result__winner-label">—</span><b>—%</b></strong>
+                            <strong class="gpt-scan-result__entry" id="gptScanResultHistory">ACERTO HISTÓRICO</strong>
+                            <span class="gpt-scan-result__history">ACERTO HISTÓRICO</span>
+                            <span class="gpt-scan-result__dots" aria-hidden="true"></span>
+                            <span class="gpt-scan-result__secondary" id="gptScanResultSecondary">PLAYER —%</span>
+                            <small class="gpt-scan-result__note" id="gptScanResultAviso"> ferramenta de análise baseada em resultados históricos!</small>
+                            <span class="gpt-scan-result__timer" id="gptScanResultTimer" hidden></span>
+                            <span class="gpt-scan-result__gale" id="gptScanResultGale" aria-label="Nível de entrada" hidden></span>
+                        </div>
+                    </div>
+                </section>
 
-                </div>
+                
 
+                <button class="generate-button" id="generateButton" type="button" disabled>
+                    <span class="generate-button__models" aria-hidden="true">
+                        <img src="../img/gpt.webp" alt="">
+                        <img src="../img/claude.webp" alt="">
+                        <img src="../img/gemini.webp?v=2" alt="">
+                        <img src="../img/deepseek.webp" alt="">
+                    </span>
+                    <span class="generate-button__label">ANALISAR COM TODAS AS IAs</span>
+                </button>
+                <footer class="analysis-footer">GO PLAY · JOGUE COM RESPONSABILIDADE.</footer>
             </div>
-
-            <div class="goplay-app-download" style="padding:12px 0;text-align:center"><button type="button" id="goplayAppButton" class="install-app-button"><span class="install-icon">↓</span><span data-app-label>BAIXAR APLICATIVO</span></button></div>
-
-            <footer class="login-footer">
-                <span>GO PLAY © 2026</span>
-                <span>TODOS OS DIREITOS RESERVADOS</span>
-            </footer>
-
-        </section>
-
-        <!-- =====================================
-             LADO VISUAL (DADOS)
-        ===================================== -->
-        <aside class="visual-side" aria-hidden="true">
-
-            <div class="visual-frame" id="visualFrame">
-
-                <div class="frame-grid"></div>
-                <div class="frame-blob blob-red"></div>
-                <div class="frame-blob blob-blue"></div>
-                <div class="sparks" id="sparks"></div>
-
-                <div class="visual-top">
-                    <span class="live"><i></i>AO VIVO</span>
-                    <span>GO PLAY • GAME EXPERIENCE</span>
-                </div>
-
-                <div class="visual-content">
-
-                    <div class="visual-art dice-stage animate" id="visualArt" aria-label="Dados tridimensionais vermelhos e azuis">
-                        <div class="dice-orbit orbit-one"></div>
-                        <div class="dice-orbit orbit-two"></div>
-                        <div class="dice-caption"><span class="caption-dot"></span> A SORTE ESTÁ LANÇADA</div>
-
-                        <button class="floating-die die-red die-one" type="button" aria-label="Lançar dado vermelho">
-                            <span class="die-cube">
-                                <span class="die-face face-front"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i></span>
-                                <span class="die-face face-back"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
-                                <span class="die-face face-right"><i class="pip p1"></i><i class="pip p2"></i></span>
-                                <span class="die-face face-left"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
-                                <span class="die-face face-top"><i class="pip p1"></i></span>
-                                <span class="die-face face-bottom"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
-                            </span>
-                        </button>
-
-                        <button class="floating-die die-blue die-two" type="button" aria-label="Lançar dado azul">
-                            <span class="die-cube">
-                                <span class="die-face face-front"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
-                                <span class="die-face face-back"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i></span>
-                                <span class="die-face face-right"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
-                                <span class="die-face face-left"><i class="pip p1"></i><i class="pip p2"></i></span>
-                                <span class="die-face face-top"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
-                                <span class="die-face face-bottom"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
-                            </span>
-                        </button>
-
-                        <button class="floating-die die-blue die-three" type="button" aria-label="Lançar dado azul">
-                            <span class="die-cube">
-                                <span class="die-face face-front"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
-                                <span class="die-face face-back"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
-                                <span class="die-face face-right"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
-                                <span class="die-face face-left"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i></span>
-                                <span class="die-face face-top"><i class="pip p1"></i><i class="pip p2"></i></span>
-                                <span class="die-face face-bottom"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
-                            </span>
-                        </button>
-
-                        <button class="floating-die die-red die-four" type="button" aria-label="Lançar dado vermelho">
-                            <span class="die-cube">
-                                <span class="die-face face-front"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i></span>
-                                <span class="die-face face-back"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i><i class="pip p6"></i></span>
-                                <span class="die-face face-right"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i><i class="pip p5"></i></span>
-                                <span class="die-face face-left"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
-                                <span class="die-face face-top"><i class="pip p1"></i><i class="pip p2"></i><i class="pip p3"></i><i class="pip p4"></i></span>
-                                <span class="die-face face-bottom"><i class="pip p1"></i><i class="pip p2"></i></span>
-                            </span>
-                        </button>
-
-                        <div class="dice-hint"><span>✦</span> Toque nos dados para lançar</div>
-                    </div>
-
-                    <div class="visual-copy">
-
-                        <div class="copy copy-login">
-                            <h2>A emoção,</h2>
-                            <h3>em cada jogada.</h3>
-                            <p>Dados em movimento, cores marcantes e uma experiência feita para quem gosta de jogar.</p>
-                        </div>
-
-                        <div class="copy copy-register">
-                            <h2>Comece em segundos.</h2>
-                            <h3>Crie, explore, evolua.</h3>
-                            <p>Crie sua conta e entre em uma experiência GO PLAY moderna, intuitiva e cheia de personalidade.</p>
-                        </div>
-
-                    </div>
-
-                    <div class="feature-list">
-
-                        <div class="feature">
-                            <span class="feature-icon"><svg class="icon"><use href="#i-zap"/></svg></span>
-                            <div>
-                                <strong>ACESSO</strong>
-                                <small>Rápido</small>
-                            </div>
-                        </div>
-
-                        <div class="feature">
-                            <span class="feature-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
-                            <div>
-                                <strong>INTERFACE</strong>
-                                <small>Moderna</small>
-                            </div>
-                        </div>
-
-                        <div class="feature">
-                            <span class="feature-icon"><svg class="icon"><use href="#i-grid"/></svg></span>
-                            <div>
-                                <strong>AMBIENTE</strong>
-                                <small>Organizado</small>
-                            </div>
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div class="visual-bottom">
-                    <span>GO PLAY</span>
-                    <span>TECNOLOGIA • EXPERIÊNCIA • INOVAÇÃO</span>
-                </div>
-
-            </div>
-
-        </aside>
-
+        </div>
     </main>
-
-    <script src="login.js?v=24"></script>
-    <script src="shortcut-protection.js?v=202612231805"></script>
-
-<script src="premium.js?v=1" defer></script>
-
-<div class="android-update-dialog" id="androidUpdateDialog" hidden aria-hidden="true">
-  <section class="android-update-card" role="dialog" aria-modal="true" aria-labelledby="androidUpdateHeading">
-    <button type="button" class="android-update-close" id="androidUpdateClose" aria-label="Fechar">×</button>
-    <h2 id="androidUpdateHeading">Atualização do GO PLAY</h2>
-    <span class="android-update-version" id="androidUpdateVersion">Versão mais recente</span>
-    <ul class="android-update-notes" id="androidUpdateNotes"></ul>
-    <div class="android-update-progress" id="androidUpdateProgress" role="progressbar" aria-label="Progresso do download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span id="androidUpdateProgressBar"></span></div>
-    <p class="android-update-status" id="androidUpdateStatus" role="status" aria-live="polite">Verificando versão disponível…</p>
-    <button type="button" class="android-update-action" id="androidUpdateAction" hidden>BAIXAR ATUALIZAÇÃO</button>
-  </section>
-</div>
-<script src="android-updater.js?v=2" defer></script>
+    <script src="../disable-web-push.js?v=1"></script>
+<script src="../shortcut-protection.js?v=202612231805"></script>
+<script src="scanner-videos.js?v=202612302200"></script>
+<script src="scanner-v2.js?v=202612302200"></script>
+    <script src="gemini-animacoes.js?v=202612301209"></script>
+    <script src="ia-animacoes.js?v=202612301209"></script>
+    <script src="../premium.js?v=1" defer></script>
 </body>
 </html>

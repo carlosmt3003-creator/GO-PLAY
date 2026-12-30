@@ -1,0 +1,37 @@
+/* Carregar DEPOIS do CSS das caixas. A caixa precisa ter position: relative (ou absolute). */
+#gptScanResult > .ia-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; container-type: size; }
+.ia-fx > div { position: absolute; display: none; }
+
+/* GPT: bolinhas girando devagar. Ajuste left/top (centro) e width (diâmetro). */
+#gptScanResult:is([data-ai="gpt"], [data-ai="chatgpt"]) .ia-orbit {
+    display: block; left: 15.5%; top: 62%; width: 23%; aspect-ratio: 1;
+    translate: -50% -50%; container-type: size;
+    animation: ia-giro 24s linear infinite;
+}
+.ia-orbit i {
+    position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px;
+    border-radius: 50%; background: #8ff5c4; opacity: var(--o);
+    box-shadow: 0 0 6px #5fe0a8;
+    transform: rotate(var(--a)) translateY(-50cqh);
+}
+@keyframes ia-giro { to { rotate: 360deg; } }
+
+/* DeepSeek: brilho azul que some e volta bem devagar. */
+#gptScanResult[data-ai="deepseek"] .ia-glow {
+    display: block; left: 49%; top: 52%; width: 26%; aspect-ratio: 1;
+    translate: -50% -50%; border-radius: 50%;
+    box-shadow: 0 0 22px 6px #4d7dff99, inset 0 0 18px #4d7dff55;
+    animation: ia-respira 7s ease-in-out infinite;
+}
+@keyframes ia-respira { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+/* Claude: um reflexo dourado passando de leve pela fileira de bolinhas. */
+#gptScanResult[data-ai="claude"] .ia-shine {
+    display: block; left: 2%; width: 96%; top: 77.5%; height: 12px; translate: 0 -50%;
+    background: linear-gradient(90deg, transparent 40%, #ffe79a66 50%, transparent 60%) no-repeat;
+    background-size: 250% 100%; mix-blend-mode: screen; filter: blur(2px);
+    animation: ia-reflexo 6s ease-in-out infinite;
+}
+@keyframes ia-reflexo { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) { .ia-fx { display: none; } }

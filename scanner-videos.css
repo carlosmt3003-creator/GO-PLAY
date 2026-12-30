@@ -1,0 +1,6 @@
+/* Fora do painel, a área do scanner segue a proporção do cartão do vídeo. */
+html:not(.is-embedded) #historyGrid.is-running:not(.has-result):is([data-model="claude"], [data-model="deepseek"]) {
+    height: auto;
+    min-height: 0 !important;
+    aspect-ratio: 2 / 1;
+}
