@@ -1281,8 +1281,8 @@ function loadDefaultIframe(platformKey = activeIframePlatform) {
         }
 
         showAccessMessage(
-            `CARREGANDO ${platform.label}`,
-            "Aguarde enquanto a página é aberta."
+            "INTEGRAÇÃO DE HISTÓRICO",
+            "Estabelecendo conexão com a plataforma e sincronizando o histórico de dados para análise."
         );
 
         siteFrame.onload = () => {
