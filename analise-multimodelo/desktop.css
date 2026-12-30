@@ -44,3 +44,12 @@ html.is-embedded .analysis-frame.is-running .scanner-panel,
 html.is-embedded .analysis-frame.is-result-active .scanner-panel { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 html.is-embedded .analysis-frame.is-running .history-grid,
 html.is-embedded .analysis-frame.is-result-active .history-grid { flex: 1 1 auto; min-height: 0 !important; height: auto !important; }
+
+/* Sem a caixa cinza atrás do scanner e do resultado */
+body:has(.analysis-frame:is(.is-running, .is-result-active)),
+.analysis-frame:is(.is-running, .is-result-active),
+.analysis-frame:is(.is-running, .is-result-active) .analysis-card,
+.analysis-frame:is(.is-running, .is-result-active) .analysis-card__inner {
+    background: transparent !important;
+    box-shadow: none !important;
+}

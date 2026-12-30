@@ -106,3 +106,7 @@ body main.container > .access-message.success { display: none !important; }
     body main.container > .horarios-panel,
     body main.container > .daily-login-card { align-self: start; }
 }
+
+/* O iframe das IAs usa o mesmo esquema de cores da página interna. Sem isso o
+   navegador pinta um fundo cinza opaco atrás do cartão. */
+.certeira-module-frame { color-scheme: dark; }

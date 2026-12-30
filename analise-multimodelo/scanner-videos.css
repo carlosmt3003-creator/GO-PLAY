@@ -1,0 +1,19 @@
+/* Fora do painel, a área do scanner segue a proporção do cartão do vídeo. */
+html:not(.is-embedded) #historyGrid.is-running:not(.has-result):is([data-model="claude"], [data-model="deepseek"]) {
+    height: auto;
+    min-height: 0 !important;
+    aspect-ratio: 2 / 1;
+}
+
+/* Sem a caixa cinza atrás do scanner e do resultado */
+html:has(.analysis-frame:is(.is-running, .is-result-active)),
+body:has(.analysis-frame:is(.is-running, .is-result-active)),
+.analysis-frame:is(.is-running, .is-result-active),
+.analysis-frame:is(.is-running, .is-result-active) .analysis-card,
+.analysis-frame:is(.is-running, .is-result-active) .analysis-card__inner,
+.analysis-frame:is(.is-running, .is-result-active) .scanner-panel {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.analysis-frame.is-running #gptParticleCanvas { background: transparent; }

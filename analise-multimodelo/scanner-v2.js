@@ -36,7 +36,7 @@
         gpt:      { dur: 7, lock: 5.7, file: "gpt",      c1: "#19d3a2", c2: "#e8fff8", bg: "#06251f" },
         claude:   { dur: 7, lock: 5.7, file: "claude",   c1: "#ff8a4c", c2: "#ffe3cc", bg: "#2b140b" },
         gemini:   { dur: 7, lock: 5.7, file: "gemini",   c1: "#b58cff", c2: "#ffd6f2", bg: "#1b1033" },
-        deepseek: { dur: 7, lock: 5.7, file: "deepseek", audioVersion: "202612301721", c1: "#4f8cff", c2: "#c9f4ff", bg: "#06172f" },
+        deepseek: { dur: 7, lock: 5.7, file: "deepseek", src: "./audio/v5/deepseek.mp3?v=1", c1: "#4f8cff", c2: "#c9f4ff", bg: "#06172f" },
         all:      { dur: 9, lock: 7.4, file: "todas",    c1: "#3ee58c", c2: "#ffffff", bg: "#0a2417" }
     };
     const logos = Object.fromEntries(IDS.map(id => {
@@ -45,7 +45,7 @@
         return [id, img];
     }));
     const audios = Object.fromEntries(Object.entries(SCANS).map(([id, s]) => {
-        const audio = new Audio(`./audio/v4/${s.file}.mp3?v=${s.audioVersion || 2}`);
+        const audio = new Audio(s.src || `./audio/v4/${s.file}.mp3?v=2`);
         audio.preload = "auto";
         audio.volume = 0.5;
         return [id, audio];
@@ -94,6 +94,14 @@
         while (greens.size < count) greens.add(random(TOTAL));
         greens.forEach(i => { tiles[i].color = GREEN; });
         path = Array.from({ length: 16 }, () => random(TOTAL));
+    }
+    /* Claude e DeepSeek: vermelhas, azuis e de 2 a 4 verdes em lugares aleatórios. */
+    function sortearBlocos(total) {
+        const blocos = Array.from({ length: total }, () => ({ color: random(2) ? RED : BLUE, n: 1 + random(9) }));
+        const verdes = new Set(), quantas = total ? 2 + random(3) : 0;
+        while (verdes.size < quantas) verdes.add(random(total));
+        verdes.forEach(i => { blocos[i].color = GREEN; });
+        return blocos;
     }
     function box(x, y, w, h, r) {
         ctx.beginPath(); ctx.moveTo(x + r, y);
@@ -179,7 +187,16 @@
         else text("✓", cx, cy + r * 0.2, r * 0.6, "#2f6fe4", "center");
     }
 
+    /* Claude e DeepSeek usam as animações dos vídeos (scanner-videos.js). */
+    const videos = Object.fromEntries(Object.entries(window.GoPlayScanVideo || {}).map(([key, v]) =>
+        [key, { draw: v.create(ctx, logos[key]), total: v.total }]));
+    let digits = [];
+
     function draw(t) {
+        if (videos[id]) {
+            videos[id].draw(calm ? 2 : t, digits, W, H);
+            return;
+        }
         const s = SCANS[id], color = PALETTE[id], novo = NOVOS.includes(id), time = calm ? (novo ? 6.5 : 2) : t;
         ctx.save();
         ctx.globalAlpha = 1; ctx.fillStyle = BACK[id]; ctx.fillRect(0, 0, W, H);
@@ -402,7 +419,9 @@
         // Nova análise: nada da análise anterior pode continuar falando.
         stopVoice();
         id = next; start = performance.now();
-        shuffle(); resize(); draw(0); // primeiro quadro imediato
+        shuffle(); resize();
+        digits = sortearBlocos(videos[id]?.total || 0);
+        draw(0); // primeiro quadro imediato
         play(0);
         greet();
         loop();

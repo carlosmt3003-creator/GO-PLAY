@@ -1424,3 +1424,13 @@
         letter-spacing: .08em;
     }
 }
+
+/* Análise e resultado: nenhuma caixa cinza atrás do cartão da IA.
+   Sem :has() de propósito, para a regra valer também em WebView antigo. */
+.analysis-frame.is-running .analysis-card,
+.analysis-frame.is-running .analysis-card__inner,
+.analysis-frame.is-result-active .analysis-card,
+.analysis-frame.is-result-active .analysis-card__inner {
+    background: transparent;
+    box-shadow: none;
+}
