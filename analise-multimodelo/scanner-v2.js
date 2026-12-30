@@ -45,7 +45,7 @@
         return [id, img];
     }));
     const audios = Object.fromEntries(Object.entries(SCANS).map(([id, s]) => {
-        const audio = new Audio(`./audio/v4/${s.file}.mp3?v=1`);
+        const audio = new Audio(`./audio/v4/${s.file}.mp3?v=2`);
         audio.preload = "auto";
         audio.volume = 0.5;
         return [id, audio];
@@ -106,8 +106,81 @@
         ctx.fillText(value, x, y);
     }
 
+    /* Animação dos vídeos de referência (ChatGPT, Claude e Gemini).
+       Tempos em segundos do scanner; posições em [tempo, coluna, linha]. */
+    const NOVOS = ["gpt", "claude", "gemini"];
+    const ONDAS = { gpt: [[2.4, 3.65], [4.05, 4.65]], claude: [[2.7, 3.75], [4.6, 5.1]], gemini: [[3.0, 4.15], [4.8, 5.6]] };
+    const ESCURECE = { gpt: [1.9, 2.45], claude: [2.15, 2.75] };
+    const MIRA = [[1.95,0,0],[2.35,0,0],[2.46,1,0],[2.67,3,0.6],[2.87,5,0],[3.08,7,0.5],[3.3,9,0.8],[3.63,10,2],[4,10,2],[4.3,6,0.8],[4.63,0,0],[5.9,0,0],[6.2,0.6,0]];
+    const BARRA = [[2.15,-0.5,0],[2.6,-0.5,0],[2.87,1.5,1],[3.08,5.5,0],[3.3,4.5,2],[3.5,8.5,1],[3.75,10.5,2]];
+    function rota(pontos, t) {
+        let a = pontos[0];
+        for (const b of pontos) {
+            if (t <= b[0]) {
+                const q = ramp(t, a[0], b[0]), e = q * q * (3 - 2 * q);
+                return [a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
+            }
+            a = b;
+        }
+        return [a[1], a[2]];
+    }
+    /* Frente diagonal: k = coluna + 1.2 * linha. */
+    function onda(t, k) {
+        let lift = 0, lit = 0, trail = 0;
+        const passes = ONDAS[id];
+        passes.forEach(([a, b], n) => {
+            const f = -2 + 16.5 * ramp(t, a, b);
+            if (t > a && t < b) lift = Math.max(lift, clamp(1 - Math.abs(k - f) / 1.7));
+            if (t > a && f > k) {
+                if (!n) lit = clamp((f - k) / 0.8);
+                trail = Math.max(trail, clamp(1 - (f - k) / 5) * (1 - ramp(t, b, b + 0.4)));
+            }
+        });
+        if (t >= passes[0][1]) lit = 1;
+        return { lift, lit, trail };
+    }
+    function cantos(px, py, r, color, alpha) {
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => stroke(color, alpha, 1.2, () => {
+            ctx.moveTo(px + dx * r, py + dy * (r - 5)); ctx.lineTo(px + dx * r, py + dy * r); ctx.lineTo(px + dx * (r - 5), py + dy * r);
+        }));
+    }
+
+    /* DeepSeek: sonar, rede de ligações e convergência no centro (mesmos tempos do MP3). */
+    const PINGS = [2.917, 3.815, 4.712];
+    function mergulho(time, center, cx, cy, width, cell) {
+        const join = ramp(time, 5.1, 5.7), k = join * join * (3 - 2 * join), some = 1 - ramp(time, 5.6, 5.9);
+        PINGS.forEach(ping => {
+            const age = time - ping;
+            if (age <= 0 || age >= 0.9) return;
+            for (let i = 0; i < 3; i++) circle(cx, cy, age * width * 0.7 - i * 9, "#7fa8ff", (1 - age / 0.9) * (0.7 - i * 0.22), 2 - i * 0.5);
+        });
+        const pull = i => { const c = center(path[i]); return { x: c.x + (cx - c.x) * k, y: c.y + (cy - c.y) * k }; };
+        for (let i = 0; i < 12; i++) {
+            const q = ramp(time, 3 + i * 0.17, 3.3 + i * 0.17);
+            if (!q || !some) continue;
+            const a = pull(i), b = pull(i + 1);
+            const x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q;
+            stroke("#9dbdff", 0.65 * some, 1.3, () => { ctx.moveTo(a.x, a.y); ctx.lineTo(x, y); });
+            dot(a.x, a.y, 3.5, "#ffffff", some);
+            const f = (time * 0.8 + i * 0.13) % 1;
+            if (q === 1) dot(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, 2, "#c9f4ff", 0.9 * some);
+        }
+        const open = ramp(time, 5.45, 5.95);
+        if (!open) return;
+        const r = cell * 1.25 * (1 - (1 - open) * (1 - open));
+        ctx.shadowColor = "#5b8cff"; ctx.shadowBlur = 18 + 10 * Math.sin((time - 5.7) * 3);
+        dot(cx, cy, r, "#0a1736", 0.96);
+        circle(cx, cy, r, "#7fa8ff", open, 2);
+        ctx.shadowBlur = 0;
+        stroke("#c9f4ff", 0.6 * open, 1.5, () => ctx.arc(cx, cy, r * 0.82, time * 1.5, time * 1.5 + 4));
+        const img = logos.deepseek;
+        dot(cx, cy, r * 0.52, "#f7f9fc", open);
+        if (img.complete && img.naturalWidth) ctx.drawImage(img, cx - r * 0.35, cy - r * 0.35, r * 0.7, r * 0.7);
+        else text("✓", cx, cy + r * 0.2, r * 0.6, "#2f6fe4", "center");
+    }
+
     function draw(t) {
-        const s = SCANS[id], color = PALETTE[id], time = calm ? 2 : t;
+        const s = SCANS[id], color = PALETTE[id], novo = NOVOS.includes(id), time = calm ? (novo ? 6.5 : 2) : t;
         ctx.save();
         ctx.globalAlpha = 1; ctx.fillStyle = BACK[id]; ctx.fillRect(0, 0, W, H);
         const pad = Math.max(12, Math.min(22, W * 0.035)), width = Math.min(W - pad * 2, 560), x = (W - width) / 2;
@@ -131,33 +204,66 @@
         const dim = 1 - 0.75 * Math.sin(Math.PI * ramp(time, 2.1, 2.9));
         const sweep = ((time - 2.9) / 1.6 % 1) * (width + cell) - cell / 2;
 
+        /* os blocos caem por trás da linha do cabeçalho */
+        ctx.save();
+        if (novo) { ctx.beginPath(); ctx.rect(0, top + 68, W, H); ctx.clip(); }
         tiles.forEach((tile, i) => {
-            const fall = ramp(time, 0.05 + i * 0.032, 0.4 + i * 0.032);
+            const col = i % COLS, row = Math.floor(i / COLS);
+            const delay = novo ? 0.08 + row * 0.3 + col * 0.04 + (col * 7 + row * 3) % 5 * 0.04 : 0.05 + i * 0.032;
+            const fall = ramp(time, delay, delay + (novo ? 0.45 : 0.35));
             if (!fall) return;
             const c = center(i);
-            let lift = -(1 - fall) * (1 - fall) * 46, grow = 1, halo = 0;
+            let lift = -(1 - fall) * (1 - fall) * (novo ? c.y - top - 50 : 46), grow = 1, halo = 0, alpha = 1;
             if (scanning && id === "claude") halo = clamp(1 - Math.abs(c.x - x - sweep) / cell);
-            if (scanning && id === "deepseek") halo = clamp(Math.sin(Math.hypot(c.x - W / 2, c.y - gy - gridH / 2) / cell * 1.3 - time * 7) * 2 - 1);
+            if (scanning && id === "deepseek") PINGS.forEach(ping => {
+                const age = time - ping;
+                if (age > 0 && age < 0.9) halo = Math.max(halo, clamp(1 - Math.abs(Math.hypot(c.x - W / 2, c.y - gy - gridH / 2) - age * width * 0.7) / cell) * (1 - age / 0.9));
+            });
             if (scanning && id === "gemini" && [0, 1, 2].some(k => path[(step + k * 5) % path.length] === i)) halo = Math.sin(Math.PI * ((time - 2.9) / 0.45 % 1));
             if (scanning && (id === "gpt" || id === "all") && i === target) halo = 1;
-            lift -= halo * 5; grow += halo * 0.12;
+            let trail = 0;
+            if (novo) {
+                const w = onda(time, col + row * 1.2);
+                trail = w.trail;
+                if (id === "gemini") { halo = w.lift; grow += w.lift * 0.12; }
+                else {
+                    const [a, b] = ESCURECE[id];
+                    const escuro = 1 - 0.7 * ramp(time, a, b);
+                    alpha = escuro + (1 - escuro) * Math.max(w.lit, w.lift);
+                    lift -= w.lift * cell * 0.38; halo = w.lift * 0.45;
+                    if (id === "gpt" && w.lift > 0.3) cantos(c.x, c.y, cell * 0.52, color, w.lift * 0.5);
+                }
+            } else { alpha = Math.max(dim, halo); lift -= halo * 5; grow += halo * 0.12; }
             const d = size * grow, left = c.x - d / 2, y = c.y - d / 2 + lift;
-            ctx.globalAlpha = fall * Math.max(dim, halo);
+            ctx.globalAlpha = (novo ? Math.min(1, fall * 3) : fall) * alpha;
             ctx.shadowColor = tile.color; ctx.shadowBlur = 5 + halo * 14;
             box(left, y, d, d, d * 0.28); ctx.fillStyle = tile.color; ctx.fill();
             ctx.shadowBlur = 0;
             circle(c.x, c.y + lift, d * 0.31, "#ffffff", ctx.globalAlpha, 1.4);
-            ctx.globalAlpha = fall * Math.max(dim, halo);
+            ctx.globalAlpha = (novo ? Math.min(1, fall * 3) : fall) * alpha;
             ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
             ctx.font = `700 ${d * 0.36}px Inter, system-ui, sans-serif`; ctx.fillText(tile.n, c.x, c.y + lift + 0.5);
+            if (trail > 0 && id === "claude") { ctx.globalAlpha = trail * 0.8; ctx.fillStyle = color; ctx.fillRect(c.x - size * 0.38, c.y + cell * 0.48, size * 0.76, 2); }
+            if (trail > 0 && id === "gemini") {
+                for (let k = 0; k < 4; k++) dot(c.x - cell * 0.38 + k * cell * 0.25, c.y + cell * 0.5, k === 3 ? 1.8 : 1, color, trail * (0.3 + k * 0.23));
+            }
         });
+        ctx.restore();
+        ctx.save();
 
         /* cantos da área lida */
-        [[x, gy - 4, 1, 1], [x + width, gy - 4, -1, 1], [x, gy + gridH + 4, 1, -1], [x + width, gy + gridH + 4, -1, -1]].forEach(([px, py, dx, dy]) =>
-            stroke(color, 0.6, 1.5, () => { ctx.moveTo(px, py + dy * 10); ctx.lineTo(px, py); ctx.lineTo(px + dx * 10, py); }));
+        const moldura = id === "gpt" ? ramp(time, 1.9, 2.1) * (1 - ramp(time, 5.9, 6.3)) : novo ? 0 : 1;
+        if (moldura) [[x, gy - 4, 1, 1], [x + width, gy - 4, -1, 1], [x, gy + gridH + 4, 1, -1], [x + width, gy + gridH + 4, -1, -1]].forEach(([px, py, dx, dy]) =>
+            stroke(color, 0.6 * moldura, 1.5, () => { ctx.moveTo(px, py + dy * 10); ctx.lineTo(px, py); ctx.lineTo(px + dx * 10, py); }));
 
-        if (scanning && (id === "gpt" || id === "all")) {
-            (id === "all" ? [0, 4, 8, 12] : [0]).forEach(offset => {
+        if (id === "gpt" && time >= 1.95 && time < 6.25) {
+            const [mc, ml] = rota(MIRA, time), px = x + mc * cell + cell / 2, py = gy + ml * cell + cell / 2;
+            const r = cell * 0.74, a = 0.75 * ramp(time, 1.95, 2.05) * (1 - ramp(time, 5.95, 6.25));
+            circle(px, py, r, "#ffffff", a, 1.5);
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => stroke("#ffffff", a, 1.5, () => { ctx.moveTo(px + dx * (r + 3), py + dy * (r + 3)); ctx.lineTo(px + dx * (r + 7), py + dy * (r + 7)); }));
+        }
+        if (scanning && id === "all") {
+            [0, 4, 8, 12].forEach(offset => {
                 const a = center(path[(step + offset) % path.length]), b = center(path[(step + offset + 1) % path.length]);
                 const q = ramp((time - 2.9) / 0.45 % 1, 0.55, 1);
                 const px = a.x + (b.x - a.x) * q, py = a.y + (b.y - a.y) * q, r = cell * 0.62;
@@ -165,10 +271,16 @@
                 [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => stroke("#ffffff", 0.9, 2, () => { ctx.moveTo(px + dx * r, py + dy * r); ctx.lineTo(px + dx * (r + 5), py + dy * (r + 5)); }));
             });
         }
-        if (scanning && id === "claude") { ctx.globalAlpha = 0.9; ctx.fillStyle = color; ctx.fillRect(x + clamp(sweep / width) * width - 1, gy - 6, 2, gridH + 12); }
-        if (t >= s.lock) {
-            ctx.globalAlpha = 0.22 * (1 - ramp(t, s.lock, s.lock + 0.5)); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H);
+        if (id === "claude" && time >= 2.15 && time < 6.6) {
+            const [bc, bl] = rota(BARRA, time);
+            ctx.globalAlpha = 0.95 * ramp(time, 2.15, 2.35) * (1 - ramp(time, 6, 6.6)); ctx.fillStyle = color;
+            ctx.fillRect(x + bc * cell + cell / 2 - 1, gy + bl * cell + cell * 0.12, 2.5, cell * 0.76);
         }
+        if (id === "deepseek") mergulho(time, center, W / 2, gy + gridH / 2, width, cell);
+        if (t >= s.lock) {
+            ctx.globalAlpha = (novo ? 0 : 0.22) * (1 - ramp(t, s.lock, s.lock + 0.5)); ctx.fillStyle = color; ctx.fillRect(0, 0, W, H);
+        }
+        ctx.restore();
         ctx.restore();
     }
 
