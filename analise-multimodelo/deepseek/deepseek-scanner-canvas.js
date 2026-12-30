@@ -1,297 +1,371 @@
+/*
+ * GO PLAY — Scanner DeepSeek em canvas, recriado quadro a quadro do vídeo, com som sincronizado.
+ * Requer <canvas id="gptParticleCanvas"> com largura definida no CSS (a altura se ajusta).
+ * Não carregue junto com scanner-v2.js: ambos desenham no mesmo canvas.
+ *
+ * window.startDeepseekCanvasScanner({ numbers, sound })
+ *   numbers: 36 números (0-9), linha por linha. Par = verde. Sem isso, sorteia.
+ *   sound:   false para rodar mudo. O navegador só libera som após um toque/clique.
+ */
 "use strict";
 (() => {
-  const C = {
-    model: "deepseek", event: "deepseek", logos: [["deepseek", "DeepSeek"]],
-    t: { scan: 1.6, analyze: 4.0, merge: 5.8, lock: 6.8, end: 8.6 },
-    root: 49, sweep: 900, reverb: 0.75, wave: "sine",
-    scale: [1, 1.2, 1.333, 1.5, 1.6], chord: [1, 1.2, 1.5, 2], nodes: 14,
-    bg: "#020611", colors: ["#4d6bfe", "#a9d4ff"],
-    motif: ({ t, x, y, R, c1, c2, T, arc, a }) => { // sonar: cada pulso segue a batida da análise
-      for (let i = 0; i < 4; i++) {
-        const p = ((t - T.analyze) / 1.6 + i / 4 + 4) % 1;
-        arc(x, y, R * (0.55 + p), a * (1 - p) * 0.8, i % 2 ? c1 : c2, 1.4);
-      }
-      arc(x, y, R * 1.38, a * 0.8, c2, 3, t * 1.8, 0.7);
+    const canvas = document.getElementById("gptParticleCanvas");
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+
+    // Medidas do vídeo, numa base de 952 x 470
+    const W = 952, H = 470, COLS = 12, ROWS = 3, TILE = 60, STEP = 74.4;
+    const GX = 67, GY = [216, 299, 382], CX = GX + 5.5 * STEP, CY = GY[1];
+    const END = 6.83, TAU = Math.PI * 2;
+    const WAVE1 = [[2.48, -1], [2.82, 4], [3.08, 6.5], [3.25, 8.5], [3.6, 14.5], [3.75, 16.5]];
+    const WAVE2 = [[4.08, 16.5], [4.21, 13], [4.33, 9.5], [4.46, 5.5], [4.58, 3], [4.71, 0], [4.86, -2]];
+    const FONT = '"Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const logo = new Image();
+    logo.src = "../img/deepseek.webp?v=2";
+
+    let frame = 0, startedAt = 0, numbers = [], last = 0, audio = null, run = 0;
+    const clamp = v => Math.min(1, Math.max(0, v));
+    const ramp = (t, a, b) => clamp((t - a) / (b - a));
+    const smooth = q => q * q * (3 - 2 * q);
+    const delayOf = (col, row) => .18 + row * .2 + col * .033 + ((col * 7 + row * 3) % 5) * .035;
+
+    function route(points, t) {
+        let p = points[0];
+        for (const n of points) {
+            if (t <= n[0]) return p[1] + (n[1] - p[1]) * ramp(t, p[0], n[0]);
+            p = n;
+        }
+        return p[1];
     }
-  };
-  const grid = document.getElementById("historyGrid");
-  const canvas = document.getElementById("gptParticleCanvas");
-  const ctx = canvas?.getContext("2d");
-  if (!grid || !ctx) return;
 
-  /* Linha do tempo única: imagem e som leem os mesmos instantes (segundos). */
-  const T = C.t, END = T.end, TAU = Math.PI * 2;
-  const TICKS = Array.from({ length: C.nodes }, (_, i) => T.analyze + i * (T.merge - T.analyze - 0.15) / C.nodes);
-  const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const clamp = v => Math.min(1, Math.max(0, v));
-  const ph = (t, a, b) => clamp((t - a) / (b - a));
-  const ease = x => x * x * (3 - 2 * x);
-  // posição da linha de leitura: -1 (topo) a 1 (base), ida e volta
-  const scanPos = t => -Math.cos(ph(t, T.scan, T.analyze) * TAU);
-
-  let W = 1, H = 1, raf = 0, t0 = 0, run = 0, running = false, done = false;
-  let ac = null, out = null, voice = null, rendered = null, volume = 0.8, muted = false;
-
-  /* ---------- som: renderizado uma vez, com a duração exata da animação ---------- */
-
-  function render(rate) {
-    const o = new OfflineAudioContext(2, Math.ceil(END * rate), rate);
-    const comp = o.createDynamicsCompressor(), master = o.createGain(), verb = o.createConvolver(), wet = o.createGain();
-    comp.threshold.value = -16; comp.ratio.value = 4;
-    master.connect(comp).connect(o.destination);
-    master.gain.setValueAtTime(1, END - 0.5);
-    master.gain.linearRampToValueAtTime(0, END);
-    const ir = o.createBuffer(2, rate * 1.6, rate), noise = o.createBuffer(1, rate * 2, rate);
-    for (let c = 0; c < 2; c++) ir.getChannelData(c).forEach((_, i, d) => d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2));
-    noise.getChannelData(0).forEach((_, i, d) => d[i] = Math.random() * 2 - 1);
-    verb.buffer = ir; wet.gain.value = C.reverb; verb.connect(wet).connect(master);
-
-    function tone({ at, dur, f, to = f, vol, type = "sine", pan = 0, atk = 0.008, send = 0.5, hiss, q = 4, swell }) {
-      const g = o.createGain(), p = o.createStereoPanner(), s = o.createGain();
-      let src, freq;
-      if (hiss) {
-        src = o.createBufferSource(); src.buffer = noise; src.loop = true;
-        const bp = o.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = q;
-        src.connect(bp).connect(g); freq = bp.frequency;
-      } else {
-        src = o.createOscillator(); src.type = type; src.connect(g); freq = src.frequency;
-      }
-      freq.setValueAtTime(f, at); freq.exponentialRampToValueAtTime(to, at + dur);
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(vol, at + (swell ? dur * swell : atk));
-      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      p.pan.value = pan; s.gain.value = send;
-      g.connect(p).connect(master); p.connect(s).connect(verb);
-      src.start(at); src.stop(at + dur + 0.02);
+    function fit() {
+        const w = canvas.getBoundingClientRect().width;
+        if (!w) return;
+        const ratio = Math.min(window.devicePixelRatio || 1, 3), s = w / W;
+        const pw = Math.round(w * ratio), ph = Math.round(H * s * ratio);
+        if (canvas.width !== pw || canvas.height !== ph) {
+            canvas.width = pw; canvas.height = ph;
+            canvas.style.height = `${H * s}px`;
+        }
+        ctx.setTransform(ratio * s, 0, 0, ratio * s, 0, 0);
     }
-    const R = C.root;
 
-    // 1. inicialização: base grave e um toque por segmento do anel
-    tone({ at: 0, dur: T.scan, f: R, vol: 0.2, swell: 0.6 });
-    tone({ at: 0, dur: T.scan, f: R * 1.5, vol: 0.07, swell: 0.7, type: "triangle" });
-    for (let i = 0; i < 6; i++) tone({ at: 0.15 + i * (T.scan - 0.5) / 6, dur: 0.18, f: R * 8 * C.scale[i % C.scale.length], vol: 0.06, type: C.wave, pan: (i - 2.5) / 3 });
-
-    // 2. varredura: o filtro sobe e desce junto com a linha na tela
-    const len = T.analyze - T.scan;
-    for (let i = 0; i < 16; i++) {
-      const a = T.scan + i * len / 16, hz = x => C.sweep * Math.pow(2, -scanPos(x) * 1.6);
-      tone({ at: a, dur: len / 16 + 0.08, f: hz(a), to: hz(a + len / 16), vol: 0.16, hiss: true, q: 7, atk: 0.07 });
-      tone({ at: a, dur: len / 16 + 0.08, f: hz(a) / 4, to: hz(a + len / 16) / 4, vol: 0.035, atk: 0.07 });
+    function box(x, y, w, h, r, fill, line) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (line) { ctx.strokeStyle = line; ctx.lineWidth = 1.5; ctx.stroke(); }
     }
-    [T.scan, T.scan + len / 2].forEach(a => tone({ at: a, dur: 0.6, f: R * 2, to: R, vol: 0.28 }));
 
-    // 3. análise: cada ponto que acende tem o seu som, no mesmo lado da tela
-    TICKS.forEach((at, i) => {
-      const f = R * 8 * C.scale[(i * 3) % C.scale.length];
-      tone({ at, dur: 0.14, f, vol: 0.08, type: C.wave, pan: Math.cos(i / C.nodes * TAU) * 0.7 });
-      tone({ at, dur: 0.025, f: 5200, vol: 0.05, hiss: true, q: 2, atk: 0.002 });
-      if (i % 4 === 0) tone({ at, dur: 0.35, f: R, to: R * 0.75, vol: 0.18 });
-    });
-
-    // 4. convergência: tensão crescente até o travamento
-    const m = T.lock - T.merge;
-    tone({ at: T.merge, dur: m, f: 300, to: 6000, vol: 0.2, hiss: true, q: 1.5, swell: 0.96 });
-    tone({ at: T.merge, dur: m, f: R * 2, to: R * 8, vol: 0.09, swell: 0.96, type: "triangle" });
-
-    // 5. confirmação e cauda, terminando junto com a imagem
-    tone({ at: T.lock, dur: 0.9, f: R * 2.5, to: R * 0.8, vol: 0.55, atk: 0.004 });
-    tone({ at: T.lock, dur: 0.12, f: 2400, vol: 0.18, hiss: true, q: 0.8, atk: 0.002 });
-    C.chord.forEach((n, i) => tone({ at: T.lock + i * 0.035, dur: END - T.lock - i * 0.035, f: R * 4 * n, vol: 0.085, type: i ? "sine" : "triangle", pan: (i - 1.5) / 3, send: 0.9 }));
-    return o.startRendering();
-  }
-
-  const allowed = () => {
-    try { return localStorage.getItem("goplay_master_audio_muted") !== "true" && localStorage.getItem("goplay_ai_audio_muted") !== "true" && grid.dataset.audioMuted !== "true"; }
-    catch { return true; }
-  };
-  function unlock() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!ac) { ac = new AC(); out = ac.createGain(); out.gain.value = volume; out.connect(ac.destination); }
-    ac.resume().catch(() => {});
-    rendered ||= render(ac.sampleRate);
-  }
-  function stopAudio() {
-    if (!voice) return;
-    const v = voice; voice = null;
-    v.g.gain.setTargetAtTime(0, ac.currentTime, 0.015);
-    v.src.stop(ac.currentTime + 0.08);
-  }
-  const now = () => voice ? ac.currentTime - voice.start : (performance.now() - t0) / 1000;
-
-  async function playAudio(offset) {
-    if (!allowed() || muted) return;
-    unlock();
-    if (!ac) return;
-    const id = run;
-    await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 300))]).catch(() => {});
-    const buffer = await rendered;
-    if (id !== run || !running || ac.state !== "running" || muted) return;
-    stopAudio();
-    const at = offset ?? now();
-    if (at >= END) return;
-    const src = ac.createBufferSource(), g = ac.createGain();
-    src.buffer = buffer; src.connect(g).connect(out);
-    g.gain.setValueAtTime(at > 0.05 ? 0 : 1, ac.currentTime);
-    g.gain.linearRampToValueAtTime(1, ac.currentTime + 0.03);
-    voice = { src, g, start: ac.currentTime - at };
-    t0 = performance.now() - at * 1000;
-    src.start(0, at);
-  }
-
-  /* ---------- imagem ---------- */
-
-  const logos = C.logos.map(([file, label]) => new Promise(resolve => {
-    const c = document.createElement("canvas"), g = c.getContext("2d");
-    const text = () => {
-      c.width = 600; c.height = 240;
-      g.fillStyle = "#eef2f7"; g.font = "600 104px system-ui, sans-serif";
-      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(label, 300, 120);
-      resolve(c);
-    };
-    const img = new Image();
-    img.onerror = text;
-    img.onload = () => {
-      c.width = img.naturalWidth || 300; c.height = img.naturalHeight || 300;
-      g.drawImage(img, 0, 0, c.width, c.height);
-      try { // clareia logos escuras
-        const d = g.getImageData(0, 0, c.width, c.height).data;
-        let sum = 0, n = 0;
-        for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 80) { sum += d[i] + d[i + 1] + d[i + 2]; n++; }
-        if (n && sum / n / 3 < 60) { g.globalCompositeOperation = "source-in"; g.fillStyle = "#eef2f7"; g.fillRect(0, 0, c.width, c.height); }
-      } catch {}
-      resolve(c);
-    };
-    img.src = `../img/${file}.webp`;
-  }));
-  let art = [];
-
-  function build() {
-    const r = grid.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
-    W = Math.max(1, r.width); H = Math.max(1, r.height);
-    canvas.width = W * d; canvas.height = H * d;
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-  }
-  function line(a, color, width, path) {
-    if (a <= 0.005) return;
-    ctx.globalAlpha = clamp(a); ctx.strokeStyle = color; ctx.lineWidth = width;
-    ctx.beginPath(); path(); ctx.stroke();
-  }
-  const arc = (x, y, r, a, c, w, from = 0, len = TAU) => line(a, c, w, () => ctx.arc(x, y, r, from, from + len));
-  function image(img, x, y, box, a) {
-    const k = box / Math.max(img.width, img.height);
-    ctx.globalAlpha = clamp(a);
-    ctx.drawImage(img, x - img.width * k / 2, y - img.height * k / 2, img.width * k, img.height * k);
-  }
-
-  function draw(t) {
-    const x = W / 2, y = H / 2, R = Math.min(W, H) * 0.3, [c1, c2] = C.colors;
-    const fade = 1 - ph(t, END - 0.5, END), merge = ease(ph(t, T.merge, T.lock));
-    const hit = t < T.lock ? 0 : Math.exp(-(t - T.lock) * 3.5);
-    ctx.globalAlpha = 1; ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    const halo = ctx.createRadialGradient(x, y, 0, x, y, R * 2);
-    halo.addColorStop(0, c1); halo.addColorStop(1, "transparent");
-    ctx.globalAlpha = (0.08 + 0.1 * merge + 0.2 * hit) * fade; ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
-
-    // anel segmentado de inicialização
-    for (let i = 0; i < 6; i++) {
-      const at = 0.15 + i * (T.scan - 0.5) / 6;
-      arc(x, y, R * 1.22, ph(t, at, at + 0.2) * 0.8 * fade, c1, 2, i * TAU / 6 + t * 0.12, TAU / 6 - 0.12);
+    function circle(x, y, r, fill, line, width = 2) {
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(0, r), 0, TAU);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (line) { ctx.strokeStyle = line; ctx.lineWidth = width; ctx.stroke(); }
     }
-    C.motif({ ctx, t, x, y, R, c1, c2, T, TAU, line, arc, a: ph(t, 0.4, T.scan) * (1 - merge) * fade });
 
-    // pontos de análise
-    TICKS.forEach((at, i) => {
-      const lit = ph(t, at, at + 0.08);
-      if (!lit) return;
-      const ang = i / C.nodes * TAU, d = R * (1.05 - merge * 0.55);
-      const px = x + Math.cos(ang) * d, py = y + Math.sin(ang) * d, flash = Math.exp(-(t - at) * 6);
-      arc(px, py, 2 + flash * 3, (1 - merge) * fade, c2, 2);
-      line((0.12 + flash * 0.7) * (1 - merge) * fade, c2, 1, () => { ctx.moveTo(px, py); ctx.lineTo(x + Math.cos(ang) * R * 0.6, y + Math.sin(ang) * R * 0.6); });
-    });
-
-    // logos
-    const many = art.length > 1;
-    art.forEach((img, i) => {
-      const ang = i / art.length * TAU - TAU / 4, d = many ? R * 0.52 * (1 - merge * 0.12) : 0;
-      image(img, x + Math.cos(ang) * d, y + Math.sin(ang) * d, R * (many ? 0.42 : 0.85 + 0.05 * hit), ph(t, 0, 0.8) * fade);
-    });
-
-    // linha de leitura
-    if (t > T.scan && t < T.analyze) {
-      const sy = y + scanPos(t) * R, a = Math.min(1, (t - T.scan) * 5, (T.analyze - t) * 5);
-      const g = ctx.createLinearGradient(x - R * 1.2, 0, x + R * 1.2, 0);
-      g.addColorStop(0, "transparent"); g.addColorStop(0.5, c2); g.addColorStop(1, "transparent");
-      ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(x - R * 1.2, sy - 1, R * 2.4, 2);
-      ctx.globalAlpha = a * 0.12; ctx.fillRect(x - R * 1.2, sy - 14, R * 2.4, 28);
+    function text(value, x, y, size, color, align = "left", weight = 800, space = 0) {
+        ctx.font = `${weight} ${size}px ${FONT}`;
+        ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+        const chars = space ? [...value] : [value];
+        const widths = chars.map(c => ctx.measureText(c).width + space);
+        const total = widths.reduce((a, b) => a + b, 0) - space;
+        let cx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
+        chars.forEach((c, i) => { ctx.fillText(c, cx, y); cx += widths[i]; });
     }
-    // travamento: onda de choque
-    if (t >= T.lock) {
-      const p = ph(t, T.lock, T.lock + 0.9);
-      arc(x, y, R * (0.75 + p * 1.1), (1 - p) * fade, c2, 3 - 2 * p);
-      arc(x, y, R * 0.78, ph(t, T.lock, T.lock + 0.15) * fade, c1, 2);
+
+    function header(t) {
+        const pulse = .5 + .5 * Math.cos(t * TAU / 1.9);
+        text("ANÁLISE POR IA", 26, 50, 22, "#9aa3b5");
+        ctx.globalAlpha = .6 + .4 * pulse;
+        box(230, 28, 126, 44, 14, "#0a1430", "#2c4a8a");
+        text("LENDO", 293, 51, 21, "#9db9f0", "center", 800, 1.5);
+        ctx.globalAlpha = 1;
+        circle(895, 50, 15, null, "#9aa3b5", 2.5);
+        text("?", 895, 51, 19, "#9aa3b5", "center");
+        circle(52, 115, 26, "#f7f9fc");
+        if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, 33, 96, 38, 38);
+        text("DEEPSEEK", 96, 116, 25, "#e8ecf6", "left", 800, 1);
+        text("LEITURA ATIVA", 898, 115, 19, "#636b80", "right", 700, 2);
+        ctx.globalAlpha = .55 + .45 * pulse;
+        circle(920, 115, 7, "#4d9bff");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#10172c";
+        ctx.fillRect(26, 160, W - 52, 1.5);
     }
-    // estado e progresso
-    const label = t < T.scan ? "Iniciando" : t < T.analyze ? "Lendo dados" : t < T.merge ? "Analisando" : t < T.lock ? "Consolidando" : "Análise concluída";
-    const w = Math.min(W * 0.6, 280), by = H - 26;
-    ctx.globalAlpha = fade; ctx.fillStyle = "#c9d1dc"; ctx.font = "500 13px system-ui, sans-serif";
-    ctx.textAlign = "left"; ctx.fillText(label, x - w / 2, by - 9);
-    ctx.textAlign = "right"; ctx.fillText(Math.round(ph(t, 0, T.lock) * 100) + "%", x + w / 2, by - 9);
-    ctx.globalAlpha = 0.15 * fade; ctx.fillRect(x - w / 2, by, w, 2);
-    ctx.globalAlpha = fade; ctx.fillStyle = c1; ctx.fillRect(x - w / 2, by, w * ph(t, 0, T.lock), 2);
-    ctx.restore();
-  }
 
-  /* ---------- controle ---------- */
+    // Malha diagonal de fundo durante a leitura
+    function mesh(t) {
+        const a = ramp(t, 2.05, 2.4) * (1 - ramp(t, 5.9, 6.2));
+        if (!a) return;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(30, 180, W - 60, 238); ctx.clip();
+        ctx.globalAlpha = .24 * a; ctx.strokeStyle = "#4d7dff"; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let x = -300; x < W + 300; x += 44) {
+            const d = t * 18 % 44;
+            ctx.moveTo(x + d, 420); ctx.lineTo(x + 300 + d, 175);
+            ctx.moveTo(x - d, 175); ctx.lineTo(x + 300 - d, 420);
+        }
+        ctx.stroke();
+        ctx.restore();
+    }
 
-  const active = () => grid.classList.contains("is-running") && grid.dataset.model === C.model;
+    function tile(n, x, y, alpha, scaleX) {
+        const green = n % 2 === 0;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(Math.max(.08, scaleX), 1);
+        // Escurece misturando com o fundo, para o número continuar legível
+        const mix = rgb => `rgb(${rgb.map((v, i) => Math.round([4, 7, 24][i] + (v - [4, 7, 24][i]) * alpha))})`;
+        const fill = mix(green ? [62, 220, 70] : [27, 32, 48]);
+        ctx.globalAlpha = Math.min(1, alpha * 4);
+        if (green) { ctx.shadowColor = fill; ctx.shadowBlur = 8 * alpha; }
+        box(-TILE / 2, -TILE / 2, TILE, TILE, 16, fill);
+        ctx.shadowBlur = 0;
+        const ink = mix(green ? [5, 24, 8] : [238, 241, 248]);
+        circle(0, 0, 17, null, ink, 3.5);
+        text(String(n), 0, 1, 21, ink, "center");
+        ctx.restore();
+    }
 
-  function finish() {
-    running = false; done = true; voice = null;
-    cancelAnimationFrame(raf);
-    grid.dispatchEvent(new CustomEvent(`goplay:${C.event}-animation-ended`));
-  }
-  function loop() {
-    if (!running) return;
-    const t = Math.min(END, Math.max(0, now()));
-    draw(t);
-    if (t < END) raf = requestAnimationFrame(loop); else finish();
-  }
-  async function start() {
-    const id = ++run;
-    running = true; muted = false;
-    const loaded = await Promise.all(logos);
-    if (id !== run) return;
-    art = loaded; build();
-    if (REDUCED) { draw(T.lock + 1); return finish(); }
-    t0 = performance.now();
-    await playAudio(0); // imagem e som partem juntos
-    if (id !== run) return;
-    if (!voice) t0 = performance.now();
-    loop();
-  }
-  function sync() {
-    if (active()) { if (!running && !done) start(); return; }
-    run++; running = false; done = false;
-    cancelAnimationFrame(raf); stopAudio();
-  }
-  const silence = () => { if (running) { t0 = performance.now() - now() * 1000; muted = true; stopAudio(); } };
-  const resume = () => { if (running && active()) { muted = false; playAudio(); } };
+    function grid(t) {
+        const gather = smooth(ramp(t, 5.98, 6.3));
+        const rings = [];
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 162, W, H - 162); ctx.clip();
+        numbers.forEach((n, i) => {
+            const col = i % COLS, row = Math.floor(i / COLS);
+            const fall = ramp(t, delayOf(col, row), delayOf(col, row) + .42);
+            if (!fall) return;
+            const x = GX + col * STEP, y = GY[row], pos = col + row * 2;
+            const front1 = route(WAVE1, t), front2 = route(WAVE2, t);
+            const passed1 = t >= WAVE1[0][0] ? front1 - pos : -9;
+            const passed2 = t >= WAVE2[0][0] ? pos - front2 : -9;
+            let alpha = 1 - .68 * ramp(t, 1.9, 2.33), scaleX = 1, ring = 0;
+            // Cada onda vira o bloco (como uma carta) e deixa um anel
+            if (passed1 > -1) {
+                const q = clamp((passed1 + 1) / 2);
+                scaleX = Math.abs(Math.cos(q * Math.PI));
+                if (q > .5) { alpha = 1; ring = ramp(q, .5, 1) * (1 - ramp(t, 3.96, 4.1)); }
+            }
+            if (passed2 > -1) {
+                const q = clamp((passed2 + 1) / 2);
+                scaleX = Math.abs(Math.cos(q * Math.PI));
+                if (q < .5) alpha = 1 - q;
+                ring = ramp(q, .4, 1);
+            }
+            const drop = (1 - fall) * (1 - fall) * (y - 130);
+            tile(n, x, y - drop, Math.min(1, fall * 3) * alpha, scaleX);
+            const ghost = .2 * ramp(t, 1.95, 2.3);
+            if (Math.max(ring, ghost)) rings.push([x, y, Math.max(ring, ghost)]);
+        });
+        // No fim os anéis encolhem para um bloco compacto no centro
+        rings.forEach(([x, y, a]) => {
+            ctx.globalAlpha = a * .76 * (1 - .5 * gather) * (1 - ramp(t, 6.2, 6.4));
+            circle(x + (CX - x) * gather * .82, y + (CY - y) * gather * .82,
+                37 * (1 - .72 * gather), null, "#bcc5dd", 3.8 - 1.8 * gather);
+        });
+        ctx.restore();
+        ctx.globalAlpha = 1;
+    }
 
-  const setVolume = v => {
-    if (!Number.isFinite(+v)) return;
-    volume = clamp(+v);
-    out?.gain.setTargetAtTime(volume, ac.currentTime, 0.02);
-  };
-  const previous = window.setScannerVolume;
-  window.setScannerVolume = v => { previous?.(v); setVolume(v); };
+    function link(a, b, alpha) {
+        ctx.globalAlpha = alpha; ctx.strokeStyle = "#8fb0ff"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    }
 
-  ["pointerdown", "keydown"].forEach(e => document.addEventListener(e, unlock, { capture: true, passive: true }));
-  new MutationObserver(sync).observe(grid, { attributes: true, attributeFilter: ["class", "data-model"] });
-  new ResizeObserver(() => { if (running && art.length) build(); }).observe(grid);
-  grid.addEventListener("goplay:shared-scanner-stop-audio", silence);
-  grid.addEventListener("goplay:shared-scanner-play-audio", resume);
-  grid.addEventListener(`goplay:${C.model}-scanner-resume-audio`, resume);
-  sync();
+    function network(t) {
+        // Linha de pontos que acompanha cada onda
+        for (const [points, dir] of [[WAVE1, 1], [WAVE2, -1]]) {
+            const from = points[0][0], to = points[points.length - 1][0];
+            if (t < from + .1 || t > to + .25) continue;
+            const front = route(points, t), a = 1 - ramp(t, to, to + .25);
+            let prev = null;
+            for (let k = 0; k < 7; k++) {
+                const row = k / 3;
+                const col = front - row * 2 - dir * (k % 2 ? 1.7 : .7);
+                if (col < -.3 || col > 11.3) { prev = null; continue; }
+                const p = [GX + col * STEP, GY[0] + row * 83 + (k % 2 ? 14 : 30)];
+                if (prev) link(prev, p, .6 * a);
+                ctx.globalAlpha = a; circle(p[0], p[1], 3.8, "#ffffff");
+                prev = p;
+            }
+        }
+        // Pontos que se juntam no centro
+        const fade = ramp(t, 4.85, 5.0) * (1 - ramp(t, 5.9, 6.05));
+        if (fade) {
+            const pull = smooth(ramp(t, 5.05, 5.85));
+            const pts = Array.from({ length: 14 }, (_, i) => {
+                const x = GX + (i * 5 % 12 + .5) * STEP * .96, y = GY[i % 3] + 36;
+                return [x + (CX - x) * pull, y + (CY - y) * pull];
+            });
+            pts.forEach((p, i) => {
+                if (i) link(pts[i - 1], p, .2 * fade);
+                ctx.globalAlpha = fade; circle(p[0], p[1], 3, "#ffffff");
+            });
+        }
+        // Pulsos azuis no centro
+        for (const start of [4.95, 5.35, 5.7]) {
+            const age = (t - start) / .6;
+            if (age <= 0 || age >= 1) continue;
+            ctx.globalAlpha = .4 * (1 - age);
+            ctx.beginPath();
+            ctx.ellipse(CX, CY, 30 + age * 210, 12 + age * 55, 0, 0, TAU);
+            ctx.strokeStyle = "#4d7dff"; ctx.lineWidth = 5; ctx.stroke();
+        }
+        // Ponto final
+        const dot = ramp(t, 6.38, 6.5) * (1 - ramp(t, 6.62, END));
+        if (dot) {
+            ctx.globalAlpha = dot; ctx.shadowColor = "#4d9bff"; ctx.shadowBlur = 26;
+            circle(CX, CY - 11, 9, "#5b9dff");
+            ctx.shadowBlur = 0;
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function draw(t) {
+        last = t;
+        fit();
+        ctx.clearRect(0, 0, W, H);
+        box(1, 1, W - 2, H - 2, 28, "#040718", "#171d36");
+        header(t);
+        mesh(t);
+        grid(t);
+        network(t);
+    }
+
+    /* ---------- Som (sintetizado; mesmos tempos da animação) ---------- */
+    function scheduleSound(ac, t0) {
+        const master = ac.createGain();
+        const comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.ratio.value = 4;
+        master.gain.value = 1.7;
+        comp.connect(master).connect(ac.destination);
+
+        // Ruído e reverberação gerados com semente fixa: o som sai sempre igual
+        let seed = 7;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
+        const buffer = (seconds, decay) => {
+            const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * seconds), ac.sampleRate);
+            const d = b.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = rnd() * (1 - i / d.length) ** decay;
+            return b;
+        };
+        const reverb = ac.createConvolver(), wet = ac.createGain();
+        reverb.buffer = buffer(.9, 3); wet.gain.value = .22;
+        reverb.connect(wet).connect(comp);
+        const noiseData = buffer(2, 0);
+
+        const out = (at, dur, vol, attack, send) => {
+            const g = ac.createGain();
+            g.gain.setValueAtTime(.0001, t0 + at);
+            g.gain.exponentialRampToValueAtTime(vol, t0 + at + attack);
+            g.gain.exponentialRampToValueAtTime(.0001, t0 + at + dur);
+            g.connect(comp);
+            if (send) g.connect(reverb);
+            return g;
+        };
+        const tone = (at, dur, f1, f2, vol, { type = "sine", attack = .008, send = true } = {}) => {
+            const osc = ac.createOscillator();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f1, t0 + at);
+            osc.frequency.exponentialRampToValueAtTime(f2, t0 + at + dur);
+            osc.connect(out(at, dur, vol, attack, send));
+            osc.start(t0 + at); osc.stop(t0 + at + dur + .02);
+        };
+        const whoosh = (at, dur, f1, f2, vol, peak = .5) => {
+            const src = ac.createBufferSource(), filter = ac.createBiquadFilter();
+            src.buffer = noiseData;
+            filter.type = "bandpass"; filter.Q.value = 1.6;
+            filter.frequency.setValueAtTime(f1, t0 + at);
+            filter.frequency.exponentialRampToValueAtTime(f2, t0 + at + dur);
+            src.connect(filter).connect(out(at, dur, vol, dur * peak, true));
+            src.start(t0 + at); src.stop(t0 + at + dur + .02);
+        };
+
+        // Cama de fundo grave do primeiro ao último quadro
+        for (const [f, v] of [[55, .1], [82.4, .05], [110.4, .04]]) tone(0, END, f, f, v, { attack: .4, send: false });
+        // Abertura do cartão
+        whoosh(0, .45, 300, 4000, .22);
+        // Cada bloco que cai faz um toque curto quando assenta
+        const scale = [523.25, 587.33, 659.25, 783.99, 880];
+        for (let col = 0; col < COLS; col++)
+            for (let row = 0; row < ROWS; row++) {
+                const at = delayOf(col, row) + .34, f = scale[(col + row * 2) % 5] * (row === 2 ? .5 : 1);
+                tone(at, .11, f * 2, f * 1.9, .075, { type: "triangle" });
+            }
+        // A grade apaga
+        tone(1.9, .5, 330, 55, .22);
+        whoosh(1.9, .5, 3000, 200, .25, .2);
+        // Viradas: ida (notas sobem) e volta (notas descem)
+        const flips = (from, to, up) => {
+            whoosh(from, to - from, up ? 500 : 5000, up ? 5000 : 500, .3);
+            for (let i = 0; i < 12; i++) {
+                const n = up ? i : 11 - i;
+                const f = scale[n % 5] * 2 ** Math.floor(n / 5);
+                tone(from + .07 + i * (to - from - .12) / 12, .14, f, f, .11);
+                tone(from + .07 + i * (to - from - .12) / 12, .025, 3200, 1800, .06, { type: "square", send: false });
+            }
+        };
+        flips(2.5, 3.72, true);
+        flips(4.1, 4.84, false);
+        // Pulsos no centro e pontos se juntando
+        for (const at of [4.95, 5.35, 5.7]) {
+            tone(at, .38, 140, 55, .3, { send: false });
+            tone(at, .3, 1174.7, 1174.7, .06);
+        }
+        for (let i = 0, at = 5.0; i < 16; i++, at += .085 - i * .0035)
+            tone(at, .04, 1500 + i * 130, 1500 + i * 130, .05, { type: "triangle" });
+        tone(5.0, 1.0, 220, 990, .1, { attack: .8 });
+        // Anéis se fecham
+        whoosh(5.95, .42, 6000, 250, .34, .7);
+        // Ponto azul: acorde de sino
+        for (const [f, v] of [[880, .2], [1318.5, .13], [1760, .08], [2637, .04]]) tone(6.38, .45, f, f, v);
+        return master;
+    }
+
+    function silence() {
+        audio?.master.disconnect();
+        if (audio) audio.master = null;
+    }
+
+    function animate(now) {
+        const t = Math.min(END, Math.max(0, (now - startedAt) / 1000));
+        draw(t);
+        if (t < END) frame = requestAnimationFrame(animate);
+    }
+
+    async function start(options = {}) {
+        const id = ++run;
+        cancelAnimationFrame(frame);
+        silence();
+        numbers = options.numbers?.length === COLS * ROWS
+            ? [...options.numbers]
+            : Array.from({ length: COLS * ROWS }, () => Math.floor(Math.random() * 10));
+        if (reduced) return draw(2);
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (options.sound !== false && Audio) {
+            audio ||= { ac: new Audio(), master: null };
+            // Se o navegador bloquear o som, a animação roda muda
+            await Promise.race([audio.ac.resume().catch(() => {}), new Promise(r => setTimeout(r, 150))]);
+            if (id !== run) return;
+            if (audio.ac.state === "running") audio.master = scheduleSound(audio.ac, audio.ac.currentTime + .03);
+        }
+        startedAt = performance.now() + 30;
+        frame = requestAnimationFrame(animate);
+    }
+
+    new ResizeObserver(() => { if (numbers.length) draw(last); }).observe(canvas);
+    window.startDeepseekCanvasScanner = start;
+    window.stopDeepseekCanvasScanner = () => { run++; cancelAnimationFrame(frame); silence(); };
+    // Usados para gerar o WAV e a prévia
+    window.deepseekScannerTools = { scheduleSound, duration: END, renderAt: draw };
+    start({ sound: false });
 })();

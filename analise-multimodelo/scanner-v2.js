@@ -36,7 +36,7 @@
         gpt:      { dur: 7, lock: 5.7, file: "gpt",      c1: "#19d3a2", c2: "#e8fff8", bg: "#06251f" },
         claude:   { dur: 7, lock: 5.7, file: "claude",   c1: "#ff8a4c", c2: "#ffe3cc", bg: "#2b140b" },
         gemini:   { dur: 7, lock: 5.7, file: "gemini",   c1: "#b58cff", c2: "#ffd6f2", bg: "#1b1033" },
-        deepseek: { dur: 7, lock: 5.7, file: "deepseek", c1: "#4f8cff", c2: "#c9f4ff", bg: "#06172f" },
+        deepseek: { dur: 7, lock: 5.7, file: "deepseek", audioVersion: "202612301721", c1: "#4f8cff", c2: "#c9f4ff", bg: "#06172f" },
         all:      { dur: 9, lock: 7.4, file: "todas",    c1: "#3ee58c", c2: "#ffffff", bg: "#0a2417" }
     };
     const logos = Object.fromEntries(IDS.map(id => {
@@ -45,7 +45,7 @@
         return [id, img];
     }));
     const audios = Object.fromEntries(Object.entries(SCANS).map(([id, s]) => {
-        const audio = new Audio(`./audio/v4/${s.file}.mp3?v=2`);
+        const audio = new Audio(`./audio/v4/${s.file}.mp3?v=${s.audioVersion || 2}`);
         audio.preload = "auto";
         audio.volume = 0.5;
         return [id, audio];
