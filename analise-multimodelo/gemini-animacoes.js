@@ -26,16 +26,26 @@
 
     let frame = 0;
 
+    // Ajuste da velocidade: menor = mais lento
+    const SPEED = 2.6;
+    // Ajuste da suavidade: menor = mais suave
+    const SMOOTH = 5;
+    let last = 0;
+
     function draw(ms) {
         const t = ms / 1000;
-        // "Voz": frases e sílabas, com pequenas pausas
-        const voice = .5 + .65 * Math.max(0, Math.sin(t * 2.1) * .6 + Math.sin(t * 5.3) * .4 + .35);
+        // Mesmo movimento em telas de 60, 90 ou 120 Hz
+        const dt = last ? Math.min(.05, (ms - last) / 1000) : 1 / 60;
+        last = ms;
+        const ease = 1 - Math.exp(-SMOOTH * dt);
+        // "Voz": sobe e desce devagar, sem pausas bruscas
+        const voice = .65 + .2 * Math.sin(t * .9) + .15 * Math.sin(t * 1.7);
         for (const bar of bars) {
-            const x = t * 9 - bar.pos * .55; // a onda sai do centro para fora
-            const noise = Math.abs(Math.sin(x * 1.7) * .6 + Math.sin(x * 3.1 + bar.pos) * .4);
+            const x = t * SPEED - bar.pos * .45; // a onda sai do centro para fora
+            const noise = .5 + .5 * (Math.sin(x) * .65 + Math.sin(x * 1.6 + bar.pos * .4) * .35);
             const fade = 1 - bar.pos / (BARS * 1.25);
-            const target = Math.min(1, .07 + noise * voice * fade * 1.8);
-            bar.level += (target - bar.level) * .3;
+            const target = .07 + noise * voice * fade * .9;
+            bar.level += (target - bar.level) * ease;
             bar.el.style.transform = `scaleY(${bar.level.toFixed(3)})`;
             bar.el.style.opacity = (.35 + bar.level * .65).toFixed(2);
         }
@@ -44,6 +54,7 @@
 
     function sync() {
         cancelAnimationFrame(frame);
+        last = 0;
         const active = !box.hidden && box.dataset.ai === "gemini";
         if (active && !reduced.matches) frame = requestAnimationFrame(draw);
         else bars.forEach(b => { b.el.style.transform = ""; b.el.style.opacity = ""; });
