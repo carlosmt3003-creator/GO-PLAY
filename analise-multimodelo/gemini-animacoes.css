@@ -18,9 +18,10 @@
 }
 
 #gptScanResult[data-ai="gemini"] .gfx-arcs {
-    left: 0; top: 0; width: calc(688 * var(--u)); height: calc(420 * var(--u));
+    display: block; left: 0; top: 0; width: calc(688 * var(--u)); height: calc(420 * var(--u));
     fill: none; stroke: #9ff5e8; stroke-width: 2.5; stroke-linecap: round;
 }
+.gfx-arcs { display: none; fill: none; }
 .gfx-arcs path { stroke-dasharray: 12 100; stroke-dashoffset: 12; animation: gfx-sweep 3.2s linear infinite; }
 .gfx-arcs path + path { opacity: .45; animation-duration: 4.4s; }
 @keyframes gfx-sweep { to { stroke-dashoffset: -100; } }
