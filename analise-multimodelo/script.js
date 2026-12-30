@@ -15,7 +15,6 @@
     const PAUSED_RESULT_KEY = "goplay_mm_v3_paused_result";
     const MOTION_REDUZIDO = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const $ = (selector, root = document) => root.querySelector(selector);
-    const MASTER_AUDIO_MUTE_KEY = "goplay_master_audio_muted";
     const AI_AUDIO_MUTE_KEY = "goplay_ai_audio_muted";
     const AI_VOICE_MUTE_KEY = "goplay_ai_voice_muted";
     function readAudioMutePreference(key) {
@@ -59,7 +58,6 @@
     let running = false;
     let resultActive = false;
     let claudePreviewCompleted = false;
-    let masterAudioMuted = readAudioMutePreference(MASTER_AUDIO_MUTE_KEY);
     let aiAudioMuted = readAudioMutePreference(AI_AUDIO_MUTE_KEY);
     let aiVoiceMuted = readAudioMutePreference(AI_VOICE_MUTE_KEY);
     let audioUnlocked = false;
@@ -219,7 +217,8 @@
     }
 
     function isAudioMuted() {
-        return masterAudioMuted || aiAudioMuted;
+        // O scanner tem áudio independente do som principal do GO PLAY.
+        return aiAudioMuted;
     }
 
     function saveAudioMutePreference(key, value) {
@@ -231,14 +230,12 @@
         elements.grid.dataset.audioMuted = String(isAudioMuted());
         elements.grid.dataset.voiceMuted = String(aiVoiceMuted);
         if (elements.mute) {
-            const enabled = !isAudioMuted();
+            const enabled = !aiAudioMuted;
             elements.mute.classList.toggle("is-audio-on", enabled);
             elements.mute.classList.toggle("is-muted", !enabled);
             elements.mute.setAttribute("aria-pressed", String(enabled));
             elements.mute.setAttribute("aria-label", enabled ? "Silenciar som do scanner" : "Ativar som do scanner");
-            elements.mute.title = masterAudioMuted && !aiAudioMuted
-                ? "O som do scanner está liberado, mas o som geral está desligado."
-                : enabled ? "Som do scanner ligado" : "Som do scanner desligado";
+            elements.mute.title = enabled ? "Som do scanner ligado" : "Som do scanner desligado";
         }
         if (elements.voice) {
             const enabled = !aiVoiceMuted;
@@ -258,14 +255,6 @@
     function applyAIAudioMuted(value, persist = true) {
         aiAudioMuted = Boolean(value);
         if (persist) saveAudioMutePreference(AI_AUDIO_MUTE_KEY, aiAudioMuted);
-        syncAudioMuteButtons();
-        if (isAudioMuted()) stopScanner();
-        else resumeCurrentAnalysisAudio();
-    }
-
-    function applyMasterAudioMuted(value, persist = true) {
-        masterAudioMuted = Boolean(value);
-        if (persist) saveAudioMutePreference(MASTER_AUDIO_MUTE_KEY, masterAudioMuted);
         syncAudioMuteButtons();
         if (isAudioMuted()) stopScanner();
         else resumeCurrentAnalysisAudio();
@@ -1011,8 +1000,7 @@
     elements.mute?.addEventListener("click", toggleMute);
     elements.voice?.addEventListener("click", toggleVoice);
     window.addEventListener("storage", event => {
-        if (event.key === MASTER_AUDIO_MUTE_KEY) applyMasterAudioMuted(event.newValue === "true", false);
-        else if (event.key === AI_AUDIO_MUTE_KEY) applyAIAudioMuted(event.newValue === "true", false);
+        if (event.key === AI_AUDIO_MUTE_KEY) applyAIAudioMuted(event.newValue === "true", false);
         else if (event.key === AI_VOICE_MUTE_KEY) applyAIVoiceMuted(event.newValue === "true", false);
     });
     syncAudioMuteButtons();
