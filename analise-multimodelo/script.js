@@ -322,16 +322,24 @@
         }
     }
 
+    function getPausedResultRemainingMs(snapshot, now = Date.now()) {
+        const expiresAt = Number(snapshot?.expiresAt);
+        if (!Number.isFinite(expiresAt)) return 0;
+        return Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(expiresAt - now)));
+    }
+
     function persistActiveResultSnapshot(remainingMs) {
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
         const gale = document.getElementById("gptScanResultGale");
         if (!box || !winner || !secondary) return;
+        const boundedRemainingMs = Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(Number(remainingMs) || 0)));
         const snapshot = {
             mode: analysisMode,
             modelIds: selectedStages.map(model => model.id),
-            remainingMs: Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(Number(remainingMs) || 0))),
+            remainingMs: boundedRemainingMs,
+            expiresAt: Date.now() + boundedRemainingMs,
             durationMs: Math.max(0, Math.min(LIMITE_RESULTADO_MS, Number(activeResultDuration) || Number(remainingMs) || 0)),
             analysisResults,
             claudeVisualTest: selectedStages.length === 1 && selectedStages[0].id === "claude",
@@ -413,7 +421,7 @@
         const snapshot = readPausedResultSnapshot();
         if (!snapshot) return false;
         const stages = models.filter(model => snapshot.modelIds.includes(model.id));
-        const remainingMs = Math.max(0, Math.min(LIMITE_RESULTADO_MS, Number(snapshot.remainingMs) || 0));
+        const remainingMs = getPausedResultRemainingMs(snapshot);
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
