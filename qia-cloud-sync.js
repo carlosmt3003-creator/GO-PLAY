@@ -453,13 +453,21 @@
         // text/plain é uma requisição simples: evita preflight OPTIONS. A confirmação
         // real é feita por JSONP read-only porque Apps Script/ContentService pode
         // redirecionar e não expõe a resposta de POST em CORS no navegador.
-        const response = await fetch(endpoint, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body,
-            cache: "no-store"
-        });
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 20000) : null;
+        let response;
+        try {
+            response = await fetch(endpoint, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body,
+                cache: "no-store",
+                ...(controller ? { signal: controller.signal } : {})
+            });
+        } finally {
+            if (timeoutId !== null) clearTimeout(timeoutId);
+        }
         if (!response || response.type !== "opaque") {
             // Browsers may expose a response in some deployments; it is intentionally
             // not trusted. The JSONP read below verifies the token and saved state.

@@ -401,9 +401,10 @@
     function activateMobileMedia() {
         userActivated = true;
         unlockVoice();
-        if (audio && !muted()) {
-            const pending = audio.play();
-            pending?.then(() => audio.pause()).catch(() => {});
+        const activeAudio = audio;
+        if (activeAudio && activeAudio.paused && !activeAudio.ended && !muted()) {
+            const pending = activeAudio.play();
+            pending?.then(() => activeAudio.pause()).catch(() => {});
         }
     }
     function stop() {

@@ -60,6 +60,12 @@
     let bufferAudioAviso = null;
     let carregamentoAudioAviso = null;
     let audioAvisoFallback = null;
+    const CHAVE_AUDIO_GLOBAL = "goplay_master_audio_muted";
+    let audioGlobalSilenciado = (() => {
+        try { return localStorage.getItem(CHAVE_AUDIO_GLOBAL) === "true"; }
+        catch (_) { return false; }
+    })();
+    const fontesAudioAvisosAtivas = new Set();
 
     function aleatorioEntre(minimo, maximo) {
         return minimo + Math.floor(Math.random() * (maximo - minimo + 1));
@@ -105,7 +111,19 @@
         return carregamentoAudioAviso;
     }
 
+    function pararAudioAvisos() {
+        fontesAudioAvisosAtivas.forEach(fonte => {
+            try { fonte.stop(); } catch (_) { /* A fonte pode já ter terminado. */ }
+        });
+        fontesAudioAvisosAtivas.clear();
+        if (audioAvisoFallback) {
+            audioAvisoFallback.pause();
+            try { audioAvisoFallback.currentTime = 0; } catch (_) { /* Áudio ainda não inicializado. */ }
+        }
+    }
+
     function tocarAudioAvisoFallback() {
+        if (audioGlobalSilenciado) return;
         try {
             if (!audioAvisoFallback) {
                 audioAvisoFallback = new Audio(AUDIO_AVISO_URL);
@@ -118,6 +136,7 @@
     }
 
     function tocarApitoAviso() {
+        if (audioGlobalSilenciado) return;
         const contexto = contextoAudioAvisos;
         if (!contexto || contexto.state === "closed") {
             tocarAudioAvisoFallback();
@@ -128,6 +147,7 @@
             try {
                 if (contexto.state === "suspended") await contexto.resume();
                 const buffer = bufferAudioAviso || await carregarAudioAviso();
+                if (audioGlobalSilenciado) return;
                 if (!buffer || contexto.state !== "running") {
                     tocarAudioAvisoFallback();
                     return;
@@ -135,6 +155,12 @@
                 const fonte = contexto.createBufferSource();
                 fonte.buffer = buffer;
                 fonte.connect(contexto.destination);
+                fontesAudioAvisosAtivas.add(fonte);
+                fonte.onended = () => fontesAudioAvisosAtivas.delete(fonte);
+                if (audioGlobalSilenciado) {
+                    fontesAudioAvisosAtivas.delete(fonte);
+                    return;
+                }
                 fonte.start();
             } catch (erro) {
                 console.warn("Não foi possível reproduzir o áudio do aviso de entrada:", erro);
@@ -647,6 +673,11 @@
             else reiniciarSequenciaSeInativa();
         }, duracaoEntradaMs);
     }
+
+    window.addEventListener("goplay:master-audio-muted", event => {
+        audioGlobalSilenciado = event.detail?.muted === true;
+        if (audioGlobalSilenciado) pararAudioAvisos();
+    });
 
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", inicializar, { once: true });

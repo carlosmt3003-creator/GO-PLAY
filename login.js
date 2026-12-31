@@ -667,6 +667,11 @@ function resumeSavedSession() {
         return true;
     }
 
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        goToPanel();
+        return true;
+    }
+
     intro.addEventListener("animationend", event => {
         if (event.target === intro && event.animationName === "goplay-intro-exit") {
             goToPanel();

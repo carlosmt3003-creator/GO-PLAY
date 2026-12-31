@@ -2411,9 +2411,13 @@ console.log("MEGA SIC - Interface inicializada.");
         }
 
         const width = 900, height = 230, padX = 30, padTop = 24, padBottom = 34;
-        const values = entries.map(e => e.value);
-        let min = Math.min(...values, 0);
-        let max = Math.max(...values, state.goal > 0 ? state.goal : 0, 0);
+        let min = 0;
+        let max = 0;
+        for (const entry of entries) {
+            min = Math.min(min, entry.value);
+            max = Math.max(max, entry.value);
+        }
+        max = Math.max(max, state.goal > 0 ? state.goal : 0, 0);
         if (min === max) max = min + 1;
         const range = max - min;
 
