@@ -31,7 +31,7 @@
     }
 
     function setView(view) {
-        if (view !== "main" && view !== "agents") return;
+        if (view !== "main" && view !== "agents" && view !== "history") return;
         body.dataset.goplayView = view;
         viewButtons.forEach(button => {
             const active = button.dataset.goplayView === view;

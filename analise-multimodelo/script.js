@@ -58,6 +58,7 @@
     let running = false;
     let resultActive = false;
     let activeResultFeedback = null;
+    let activeHistoryEntryId = null;
     let greenFeedbackAudio = null;
     let claudePreviewCompleted = false;
     let masterAudioMuted = readAudioMutePreference(MASTER_AUDIO_MUTE_KEY);
@@ -148,11 +149,12 @@
         } catch (_) { /* A memória mantém o progresso durante esta sessão. */ }
     }
 
-    function savePendingAnalysis(mode, stages) {
+    function savePendingAnalysis(mode, stages, historyEntryId) {
         try {
             localStorage.setItem(PENDING_ANALYSIS_KEY, JSON.stringify({
                 mode,
                 modelIds: stages.map(model => model.id),
+                historyEntryId,
                 savedAt: Date.now()
             }));
         } catch (_) { /* A análise continua mesmo se o armazenamento estiver indisponível. */ }
@@ -172,6 +174,8 @@
         const stages = models.filter(model => pending.modelIds.includes(model.id));
         if (!stages.length) { clearPendingAnalysis(); return false; }
         const mode = pending.mode === "football" ? "football" : "mega";
+        try { hostContext.window?.GOPlayEntryHistory?.interrupt(pending.historyEntryId); }
+        catch (_) { /* Uma tentativa interrompida não bloqueia a recuperação do scanner. */ }
         const stagesWithoutCooldown = stages.filter(model => !isModelLocked(model.id, mode));
         if (stagesWithoutCooldown.length) startModelCooldowns(stagesWithoutCooldown, mode, Date.now());
         clearPendingAnalysis();
@@ -389,6 +393,7 @@
         const snapshot = {
             mode: analysisMode,
             modelIds: selectedStages.map(model => model.id),
+            historyEntryId: activeHistoryEntryId,
             remainingMs: boundedRemainingMs,
             expiresAt: hasFeedback ? Date.now() + boundedRemainingMs : null,
             durationMs: hasFeedback ? Math.max(0, Math.min(LIMITE_RESULTADO_MS, Number(activeResultDuration) || Number(remainingMs) || 0)) : 0,
@@ -485,6 +490,7 @@
 
         analysisMode = snapshot.mode === "football" ? "football" : "mega";
         selectedStages = stages;
+        activeHistoryEntryId = typeof snapshot.historyEntryId === "string" ? snapshot.historyEntryId : null;
         syncScannerResultIdentity(stages[0]);
         analysisResults = snapshot.analysisResults || null;
         activeResultFeedback = hasFeedback ? snapshot.feedback : null;
@@ -921,6 +927,7 @@
         const completedMode = analysisMode;
         resultActive = false;
         activeResultFeedback = null;
+        activeHistoryEntryId = null;
         renderResultFeedback();
         setHostResultActive(false);
         elements.scanner.hidden = true;
@@ -983,6 +990,16 @@
         if (!claudeVisualTest) {
             renderResult(analysisResults, analysisMode);
         }
+        const winner = document.getElementById("gptScanResultWinner");
+        const predictionLabel = winner?.querySelector(".gpt-scan-result__winner-label")?.textContent?.trim() || winner?.textContent?.trim() || "";
+        const predictionPercent = winner?.querySelector("b")?.textContent?.trim() || "";
+        const prediction = [predictionLabel, predictionPercent].filter(Boolean).join(" · ");
+        try {
+            hostContext.window?.GOPlayEntryHistory?.complete(activeHistoryEntryId, {
+                prediction,
+                gale: galeLevel
+            });
+        } catch (_) { /* O registro do histórico é complementar e não bloqueia a análise. */ }
         setHostRunning(false);
         setHostResultActive(true);
         resultActive = true;
@@ -1018,8 +1035,15 @@
 
         analysisMode = mode;
         selectedStages = chosen;
+        try {
+            activeHistoryEntryId = hostContext.window?.GOPlayEntryHistory?.create({
+                mode,
+                modelIds: chosen.map(model => model.id),
+                models: chosen.map(model => model.name)
+            }) || null;
+        } catch (_) { activeHistoryEntryId = null; }
         syncScannerResultIdentity(chosen[0]);
-        savePendingAnalysis(mode, chosen);
+        savePendingAnalysis(mode, chosen, activeHistoryEntryId);
         claudePreviewCompleted = false;
         analysisResults = calculateDistribution(mode);
         running = true;
@@ -1083,6 +1107,8 @@
         if (feedback !== "green" && feedback !== "red") return;
         activeResultFeedback = feedback;
         renderResultFeedback();
+        try { hostContext.window?.GOPlayEntryHistory?.rate(activeHistoryEntryId, feedback); }
+        catch (_) { /* O feedback visual continua mesmo se o histórico local estiver indisponível. */ }
         if (feedback === "green") playGreenFeedbackSound();
         const feedbackDisplayMs = 2_000;
         persistActiveResultSnapshot(feedbackDisplayMs);

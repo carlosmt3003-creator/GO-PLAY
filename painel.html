@@ -47,13 +47,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612281435">
-    <link rel="stylesheet" href="goplay-navigation.css?v=202612281500">
+    <link rel="stylesheet" href="goplay-navigation.css?v=202701011406">
     <link rel="stylesheet" href="assets/scanner-duplos/scanner-duplos-v2.css?v=202612292200">
     <link rel="stylesheet" href="agentes-ia.css?v=202612281344">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
     <script src="goplay-intro.js?v=2" defer></script>
-    <script src="goplay-navigation.js?v=202612281500" defer></script>
+    <script src="goplay-navigation.js?v=202701011406" defer></script>
+    <script src="goplay-entry-history.js?v=202701011412"></script>
 
     <link rel="icon" href="dados.png" type="image/png">
 <link rel="stylesheet" href="premium.css?v=1">
@@ -217,6 +218,32 @@
             </div>
 
             <div class="agents-list" id="agentsList" aria-label="Agentes Orion, Nova, Apollo e Ultran"></div>
+        </section>
+
+        <section class="panel goplay-entry-history" id="goplay-entry-history-panel" aria-labelledby="goplayEntryHistoryTitle">
+            <header class="goplay-entry-history__header">
+                <div>
+                    <span class="goplay-menu__eyebrow">GO PLAY · ACOMPANHAMENTO</span>
+                    <h2 id="goplayEntryHistoryTitle">Histórico de entradas</h2>
+                    <p>As análises concluídas e seus resultados ficam registrados aqui.</p>
+                </div>
+                <label class="goplay-entry-history__retention" for="goplayEntryHistoryRetention">
+                    <span>Manter por</span>
+                    <select id="goplayEntryHistoryRetention" aria-label="Prazo de retenção para novas entradas">
+                        <option value="24">24 horas</option>
+                        <option value="48">48 horas</option>
+                        <option value="72">72 horas</option>
+                    </select>
+                </label>
+            </header>
+            <p class="goplay-entry-history__retention-note">O prazo escolhido vale para novas entradas; registros existentes mantêm o prazo original.</p>
+            <div class="goplay-entry-history__stats" aria-label="Resumo do histórico">
+                <article><span>ENTRADAS</span><strong id="goplayEntryHistoryTotal">0</strong></article>
+                <article><span>GREEN</span><strong id="goplayEntryHistoryGreen">0</strong></article>
+                <article><span>RED</span><strong id="goplayEntryHistoryRed">0</strong></article>
+            </div>
+            <p class="goplay-entry-history__empty" id="goplayEntryHistoryEmpty">Nenhuma entrada registrada neste período.</p>
+            <div class="goplay-entry-history__list" id="goplayEntryHistoryList" aria-live="polite"></div>
         </section>
 
         <section aria-label="Ferramentas de análise" class="analysis-grid">
@@ -440,7 +467,7 @@
             <div class="certeira-panel">
                 <iframe
                     class="certeira-module-frame"
-                    src="analise-multimodelo/index.html?v=202701011350"
+                    src="analise-multimodelo/index.html?v=202701011406"
                     title="Analisar com todas as IAs"
                     loading="eager"
                     allow="autoplay"
@@ -709,6 +736,9 @@
         </button>
         <button type="button" class="goplay-menu__link" data-goplay-view="agents">
             <span aria-hidden="true">✦</span> Agentes de IA
+        </button>
+        <button type="button" class="goplay-menu__link" data-goplay-view="history">
+            <span aria-hidden="true">◷</span> Histórico de entradas
         </button>
     </div>
 
