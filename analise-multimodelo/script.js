@@ -290,7 +290,9 @@
     function buildScanner() {
         const canvas = document.getElementById("gptParticleCanvas");
         const result = document.getElementById("gptScanResult");
-        elements.grid.replaceChildren(canvas, result);
+        const controls = document.getElementById("gptScanFeedbackControls");
+        const message = document.getElementById("gptScanFeedbackMessage");
+        elements.grid.replaceChildren(canvas, result, controls, message);
     }
 
     function clearTimers() {
@@ -1040,7 +1042,7 @@
         input.addEventListener("change", () => startAnalysis(input.value));
     });
     elements.grid.addEventListener("goplay:scanner-ended", () => finishAfterTestLoading());
-    document.getElementById("gptScanResult")?.addEventListener("click", event => {
+    elements.grid.addEventListener("click", event => {
         const button = event.target.closest("[data-result-feedback]");
         if (!button || !resultActive || activeResultFeedback) return;
         const feedback = button.dataset.resultFeedback;

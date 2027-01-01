@@ -203,16 +203,20 @@ html.is-embedded #historyGrid:is(.is-running, .has-result) {
     display: flex !important;
     align-items: center;
     justify-content: center;
+    flex-direction: column;
+    gap: 4px;
     height: 100% !important;
     min-height: 0 !important;
+    box-sizing: border-box;
+    overflow: visible;
     container-type: size;
 }
-html.is-embedded #gptScanResult { flex: 0 0 auto; max-width: 100%; max-height: 100%; margin: 0; }
-html.is-embedded #gptScanResult[data-ai="claude"] { --u: min(calc(100cqw / 688), calc(100cqh / 406)); width: calc(688 * var(--u)); height: calc(406 * var(--u)); }
+html.is-embedded #gptScanResult { position: relative; inset: auto; flex: 0 1 auto; max-width: 100%; max-height: calc(100% - 46px); margin: 0; box-sizing: border-box; }
+html.is-embedded #gptScanResult[data-ai="claude"] { --u: min(calc(100cqw / 688), calc((100cqh - 46px) / 406)); width: calc(688 * var(--u)); height: calc(406 * var(--u)); }
 html.is-embedded #gptScanResult[data-ai="gpt"],
-html.is-embedded #gptScanResult[data-ai="all"] { --u: min(calc(100cqw / 688), calc(100cqh / 357)); width: calc(688 * var(--u)); height: calc(357 * var(--u)); }
-html.is-embedded #gptScanResult[data-ai="deepseek"] { --u: min(calc(100cqw / 688), calc(100cqh / 482)); width: calc(688 * var(--u)); height: calc(482 * var(--u)); }
-html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688), calc(100cqh / 417)); width: calc(688 * var(--u)); height: calc(417 * var(--u)); }
+html.is-embedded #gptScanResult[data-ai="all"] { --u: min(calc(100cqw / 688), calc((100cqh - 46px) / 357)); width: calc(688 * var(--u)); height: calc(357 * var(--u)); }
+html.is-embedded #gptScanResult[data-ai="deepseek"] { --u: min(calc(100cqw / 688), calc((100cqh - 46px) / 482)); width: calc(688 * var(--u)); height: calc(482 * var(--u)); }
+html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688), calc((100cqh - 46px) / 417)); width: calc(688 * var(--u)); height: calc(417 * var(--u)); }
 
 /* Selo de gale: centralizado, dimensionado para "SEM GALE" e na paleta da IA. */
 #gptScanResult .gpt-scan-result__gale {
@@ -246,69 +250,71 @@ html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688),
     font-size: min(calc(18 * var(--u)), 18px) !important;
 }
 
-/* Avaliação da entrada: controles só são exibidos enquanto o resultado estiver ativo. */
-#gptScanResult .gpt-scan-feedback,
-#gptScanResult .gpt-scan-feedback__message {
-    position: absolute;
+/* Avaliação: a faixa é irmã do cartão e fica sempre abaixo dele. */
+.history-grid .gpt-scan-feedback {
+    position: relative;
     z-index: 5;
-    left: 50%;
-    right: auto;
-    bottom: max(3px, calc(5 * var(--u)));
-    translate: -50% 0;
-    box-sizing: border-box;
-    border-radius: 999px;
-}
-#gptScanResult .gpt-scan-feedback {
     display: flex;
-    width: max-content;
-    gap: 12px;
-}
-#gptScanResult .gpt-scan-feedback[hidden],
-#gptScanResult .gpt-scan-feedback__message[hidden] { display: none !important; }
-#gptScanResult .gpt-scan-feedback__button {
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: clamp(30px, calc(40 * var(--u)), 40px);
-    height: clamp(30px, calc(40 * var(--u)), 40px);
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: 50%;
-    color: #f1fff8;
-    font: 800 clamp(16px, calc(24 * var(--u)), 24px) / 1 "GP Sans", Inter, sans-serif;
-    cursor: pointer;
-    transition: filter .18s ease, transform .18s ease, box-shadow .18s ease;
-}
-#gptScanResult .gpt-scan-feedback__button:hover { filter: brightness(1.12); transform: translateY(-1px); }
-#gptScanResult .gpt-scan-feedback__button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-#gptScanResult .gpt-scan-feedback__button--green {
-    background: linear-gradient(135deg, #08784e, #06482f);
-    border-color: rgba(84, 232, 171, .62);
-    box-shadow: 0 0 9px rgba(40, 218, 149, .14);
-}
-#gptScanResult .gpt-scan-feedback__button--red {
-    background: linear-gradient(135deg, #a52b3c, #641321);
-    border-color: rgba(255, 107, 127, .62);
-    box-shadow: 0 0 9px rgba(243, 57, 82, .14);
-}
-#gptScanResult .gpt-scan-feedback__message {
-    display: flex;
+    flex: 0 0 38px;
     align-items: center;
     justify-content: center;
     width: max-content;
-    max-width: calc(100% - 32 * var(--u));
-    min-height: max(24px, calc(30 * var(--u)));
-    padding: 2px max(9px, calc(13 * var(--u)));
+    gap: 12px;
+    margin: 0 auto;
+    border-radius: 10px;
+}
+.history-grid .gpt-scan-feedback__message {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    max-width: 100%;
+    min-height: 32px;
+    margin: 0 auto;
+    padding: 2px 12px;
+    box-sizing: border-box;
     border: 1px solid rgba(84, 232, 171, .72);
+    border-radius: 9px;
     color: #80f3bf;
     background: rgba(4, 43, 30, .94);
     box-shadow: 0 0 10px rgba(40, 218, 149, .12);
-    font: 800 max(9px, calc(12 * var(--u))) / 1.2 "GP Sans", Inter, sans-serif;
+    font: 800 11px / 1.2 "GP Sans", Inter, sans-serif;
     letter-spacing: .015em;
     text-align: center;
     white-space: normal;
 }
-#gptScanResult .gpt-scan-feedback__message[data-feedback="red"] {
+.history-grid .gpt-scan-feedback[hidden],
+.history-grid .gpt-scan-feedback__message[hidden] { display: none !important; }
+.history-grid .gpt-scan-feedback__button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: clamp(30px, 3vw, 38px);
+    height: clamp(30px, 3vw, 38px);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #f1fff8;
+    font: 800 clamp(16px, 2vw, 22px) / 1 "GP Sans", Inter, sans-serif;
+    cursor: pointer;
+    transition: filter .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.history-grid .gpt-scan-feedback__button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.history-grid .gpt-scan-feedback__button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.history-grid .gpt-scan-feedback__button--green {
+    background: linear-gradient(135deg, #08784e, #06482f);
+    border-color: rgba(84, 232, 171, .62);
+    box-shadow: 0 0 9px rgba(40, 218, 149, .14);
+}
+.history-grid .gpt-scan-feedback__button--red {
+    background: linear-gradient(135deg, #a52b3c, #641321);
+    border-color: rgba(255, 107, 127, .62);
+    box-shadow: 0 0 9px rgba(243, 57, 82, .14);
+}
+.history-grid .gpt-scan-feedback__message[data-feedback="red"] {
     border-color: rgba(255, 107, 127, .78);
     color: #ff9ba9;
     background: rgba(61, 12, 22, .94);
@@ -317,5 +323,5 @@ html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688),
 #gptScanResult.has-feedback .gpt-scan-result__note { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-    #gptScanResult .gpt-scan-feedback__button { transition: none; }
+    .history-grid .gpt-scan-feedback__button { transition: none; }
 }
