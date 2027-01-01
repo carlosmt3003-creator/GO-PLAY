@@ -350,6 +350,14 @@
         const box = document.getElementById("gptScanResult");
         if (!controls || !message) return;
         const hasFeedback = activeResultFeedback === "green" || activeResultFeedback === "red";
+        try {
+            if (window.parent !== window) {
+                window.parent.postMessage(
+                    { type: "goplay:volume-pending", pending: Boolean(resultActive && !hasFeedback) },
+                    window.location.origin
+                );
+            }
+        } catch (_) { /* A integração nativa é opcional fora do aplicativo Android. */ }
         const greenFeedback = resultActive && activeResultFeedback === "green";
         box?.classList.toggle("has-feedback", resultActive);
         box?.classList.toggle("is-green-feedback", greenFeedback);
@@ -1070,10 +1078,8 @@
         input.addEventListener("change", () => startAnalysis(input.value));
     });
     elements.grid.addEventListener("goplay:scanner-ended", () => finishAfterTestLoading());
-    elements.grid.addEventListener("click", event => {
-        const button = event.target.closest("[data-result-feedback]");
-        if (!button || !resultActive || activeResultFeedback) return;
-        const feedback = button.dataset.resultFeedback;
+    function applyResultFeedback(feedback) {
+        if (!resultActive || activeResultFeedback) return;
         if (feedback !== "green" && feedback !== "red") return;
         activeResultFeedback = feedback;
         renderResultFeedback();
@@ -1081,6 +1087,15 @@
         const feedbackDisplayMs = 2_000;
         persistActiveResultSnapshot(feedbackDisplayMs);
         scheduleActiveResultReset(feedbackDisplayMs);
+    }
+    elements.grid.addEventListener("click", event => {
+        const button = event.target.closest("[data-result-feedback]");
+        if (!button) return;
+        applyResultFeedback(button.dataset.resultFeedback);
+    });
+    window.addEventListener("message", event => {
+        if (event.origin !== window.location.origin || event.data?.type !== "goplay:volume-feedback") return;
+        applyResultFeedback(event.data.feedback);
     });
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);

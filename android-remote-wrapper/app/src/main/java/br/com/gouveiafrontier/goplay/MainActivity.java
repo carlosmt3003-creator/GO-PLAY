@@ -6,7 +6,9 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -19,6 +21,14 @@ public final class MainActivity extends Activity {
     private static final String START_URL = "https://gouveiafrontier.com.br";
     private WebView webView;
     private ProgressBar progress;
+    private volatile boolean resultPending;
+
+    private final class GoPlayVolumeBridge {
+        @JavascriptInterface
+        public void setResultPending(boolean pending) {
+            resultPending = pending;
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -40,6 +50,7 @@ public final class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setUserAgentString(settings.getUserAgentString() + " GoPlayApp");
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        webView.addJavascriptInterface(new GoPlayVolumeBridge(), "GoPlayVolumeBridge");
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -71,6 +82,19 @@ public final class MainActivity extends Activity {
                 }
                 return false;
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                view.evaluateJavascript(
+                        "(function(){if(window.__goplayVolumeBridgeInstalled)return;"
+                                + "window.__goplayVolumeBridgeInstalled=true;"
+                                + "window.addEventListener('message',function(e){"
+                                + "var f=document.querySelector('iframe.certeira-module-frame');"
+                                + "if(e.origin!==location.origin||!f||e.source!==f.contentWindow||!e.data||e.data.type!=='goplay:volume-pending')return;"
+                                + "window.GoPlayVolumeBridge.setResultPending(!!e.data.pending);});})();",
+                        null);
+            }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -86,6 +110,22 @@ public final class MainActivity extends Activity {
         } else {
             webView.restoreState(savedInstanceState);
         }
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (resultPending && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            final String feedback = keyCode == KeyEvent.KEYCODE_VOLUME_UP ? "green" : "red";
+            if (webView != null) {
+                webView.evaluateJavascript(
+                        "(function(){var f=document.querySelector('iframe.certeira-module-frame');"
+                                + "if(f&&f.contentWindow){f.contentWindow.postMessage({type:'goplay:volume-feedback',feedback:'"
+                                + feedback + "'},location.origin);}})();",
+                        null);
+            }
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     @Override
