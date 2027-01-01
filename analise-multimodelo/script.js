@@ -1047,10 +1047,9 @@
         if (feedback !== "green" && feedback !== "red") return;
         activeResultFeedback = feedback;
         renderResultFeedback();
-        const remainingMs = resultTimerPaused
-            ? pausedResultRemainingMs
-            : Math.max(0, resetDeadline - Date.now());
-        persistActiveResultSnapshot(remainingMs);
+        const feedbackDisplayMs = 2_000;
+        persistActiveResultSnapshot(feedbackDisplayMs);
+        scheduleActiveResultReset(feedbackDisplayMs);
     });
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
