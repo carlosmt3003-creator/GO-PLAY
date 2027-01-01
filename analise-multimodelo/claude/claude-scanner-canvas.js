@@ -202,7 +202,6 @@
         text(side, x + vw + 14, 220, 21, "#e8c33e", { weight: 800, space: 3 });
         box(332, 240, 120, 42, 21, "#211a05", "#6d5a17");
         text(gale, 392, 262, 21, "#f0cc4c", { align: "center", weight: 800 });
-        text("ACERTO HISTÓRICO", 392, 304, 16, "#77734e", { align: "center", font: MONO, space: 2.5 });
         const lit = Math.round(32 * percent / 100);
         for (let i = 0; i < 32; i++) circle(27 + i * 23.5, 332, 3.6, i < lit ? "#f0cc4c" : "#2b260d");
         text(`${100 - percent}% ${other}`, 24, 363, 18, "#807d68", { font: MONO, space: 1 });
