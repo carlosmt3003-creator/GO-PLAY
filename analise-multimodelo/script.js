@@ -342,8 +342,8 @@
         message.textContent = !hasFeedback
             ? ""
             : activeResultFeedback === "green"
-            ? "GREEN! O resultado bateu com a análise."
-            : "Loss — O resultado não bateu com a análise.";
+            ? "✔ GREEN — bateu com a análise."
+            : "× LOSS — não bateu com a análise.";
     }
 
     function persistActiveResultSnapshot(remainingMs) {

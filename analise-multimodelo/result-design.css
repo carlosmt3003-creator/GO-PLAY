@@ -251,28 +251,31 @@ html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688),
 #gptScanResult .gpt-scan-feedback__message {
     position: absolute;
     z-index: 5;
-    left: calc(22 * var(--u));
-    right: calc(22 * var(--u));
-    bottom: calc(18 * var(--u));
+    left: 50%;
+    right: auto;
+    bottom: max(3px, calc(5 * var(--u)));
+    translate: -50% 0;
     box-sizing: border-box;
-    min-height: max(29px, calc(40 * var(--u)));
-    border-radius: max(10px, calc(16 * var(--u)));
+    border-radius: 999px;
 }
 #gptScanResult .gpt-scan-feedback {
     display: flex;
-    gap: max(7px, calc(10 * var(--u)));
+    width: max-content;
+    gap: 6px;
 }
 #gptScanResult .gpt-scan-feedback[hidden],
 #gptScanResult .gpt-scan-feedback__message[hidden] { display: none !important; }
 #gptScanResult .gpt-scan-feedback__button {
-    flex: 1 1 50%;
-    min-width: 0;
-    min-height: inherit;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: clamp(25px, calc(34 * var(--u)), 34px);
+    height: clamp(25px, calc(34 * var(--u)), 34px);
+    padding: 0;
     border: 1px solid transparent;
-    border-radius: inherit;
+    border-radius: 50%;
     color: #f1fff8;
-    font: 800 max(11px, calc(15 * var(--u))) / 1 "GP Sans", Inter, sans-serif;
-    letter-spacing: .12em;
+    font: 800 clamp(14px, calc(21 * var(--u)), 21px) / 1 "GP Sans", Inter, sans-serif;
     cursor: pointer;
     transition: filter .18s ease, transform .18s ease, box-shadow .18s ease;
 }
@@ -280,24 +283,27 @@ html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688),
 #gptScanResult .gpt-scan-feedback__button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #gptScanResult .gpt-scan-feedback__button--green {
     background: linear-gradient(135deg, #08784e, #06482f);
-    border-color: rgba(84, 232, 171, .72);
-    box-shadow: inset 0 0 0 1px rgba(84, 232, 171, .1), 0 0 16px rgba(40, 218, 149, .18);
+    border-color: rgba(84, 232, 171, .62);
+    box-shadow: 0 0 9px rgba(40, 218, 149, .14);
 }
 #gptScanResult .gpt-scan-feedback__button--red {
     background: linear-gradient(135deg, #a52b3c, #641321);
-    border-color: rgba(255, 107, 127, .72);
-    box-shadow: inset 0 0 0 1px rgba(255, 107, 127, .1), 0 0 16px rgba(243, 57, 82, .17);
+    border-color: rgba(255, 107, 127, .62);
+    box-shadow: 0 0 9px rgba(243, 57, 82, .14);
 }
 #gptScanResult .gpt-scan-feedback__message {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 max(10px, calc(16 * var(--u)));
+    width: max-content;
+    max-width: calc(100% - 32 * var(--u));
+    min-height: max(24px, calc(30 * var(--u)));
+    padding: 2px max(9px, calc(13 * var(--u)));
     border: 1px solid rgba(84, 232, 171, .72);
     color: #80f3bf;
     background: rgba(4, 43, 30, .94);
-    box-shadow: 0 0 18px rgba(40, 218, 149, .16);
-    font: 800 max(10px, calc(14 * var(--u))) / 1.2 "GP Sans", Inter, sans-serif;
+    box-shadow: 0 0 10px rgba(40, 218, 149, .12);
+    font: 800 max(9px, calc(12 * var(--u))) / 1.2 "GP Sans", Inter, sans-serif;
     letter-spacing: .015em;
     text-align: center;
     white-space: normal;
@@ -306,7 +312,7 @@ html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688),
     border-color: rgba(255, 107, 127, .78);
     color: #ff9ba9;
     background: rgba(61, 12, 22, .94);
-    box-shadow: 0 0 18px rgba(243, 57, 82, .16);
+    box-shadow: 0 0 10px rgba(243, 57, 82, .12);
 }
 #gptScanResult.has-feedback .gpt-scan-result__note { display: none !important; }
 
