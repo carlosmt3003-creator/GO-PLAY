@@ -10,11 +10,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&family=IBM+Plex+Mono:wght@700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=202612301800">
-    <script src="script.js?v=202612311805" defer></script>
+    <link rel="stylesheet" href="style.css?v=202701011230">
+    <script src="script.js?v=202701011230" defer></script>
 <link rel="stylesheet" href="../premium.css?v=1">
 <link rel="stylesheet" href="desktop.css?v=202612301800">
-    <link rel="stylesheet" href="result-design.css?v=202612301610">
+    <link rel="stylesheet" href="result-design.css?v=202701011230">
     <link rel="stylesheet" href="gemini-animacoes.css?v=202612301239">
     <link rel="stylesheet" href="ia-animacoes.css?v=202612301209">
     <link rel="stylesheet" href="scanner-videos.css?v=202612301800">
@@ -81,6 +81,11 @@
                             <small class="gpt-scan-result__note" id="gptScanResultAviso"> ferramenta de análise baseada em resultados históricos!</small>
                             <span class="gpt-scan-result__timer" id="gptScanResultTimer" hidden></span>
                             <span class="gpt-scan-result__gale" id="gptScanResultGale" aria-label="Nível de entrada" hidden></span>
+                            <div class="gpt-scan-feedback" id="gptScanFeedbackControls" role="group" aria-label="Avaliar o resultado da análise" hidden>
+                                <button class="gpt-scan-feedback__button gpt-scan-feedback__button--green" type="button" data-result-feedback="green">GREEN</button>
+                                <button class="gpt-scan-feedback__button gpt-scan-feedback__button--red" type="button" data-result-feedback="red">RED</button>
+                            </div>
+                            <div class="gpt-scan-feedback__message" id="gptScanFeedbackMessage" role="status" aria-live="polite" hidden></div>
                         </div>
                     </div>
                 </section>

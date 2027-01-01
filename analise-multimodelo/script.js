@@ -4,8 +4,8 @@
     const MODELOS_LIBERADOS = new Set(["gpt", "deepseek", "claude", "gemini", "all"]);
     const MAX_SENSORES = 30;
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25_000, G1: 25_000, G2: 25_000 });
-    const LIMITE_RESULTADO_MS = 25_000;
-    const DURACAO_RESULTADO_TESTE = 25_000;
+    const LIMITE_RESULTADO_MS = 35_000;
+    const DURACAO_RESULTADO_TESTE = 35_000;
     const DURACAO_CARREGAMENTO_TESTE = 10_000;
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const BLOQUEIO_IA = 150_000;
@@ -58,6 +58,7 @@
     let analysisMode = getGameMode();
     let running = false;
     let resultActive = false;
+    let activeResultFeedback = null;
     let claudePreviewCompleted = false;
     let masterAudioMuted = readAudioMutePreference(MASTER_AUDIO_MUTE_KEY);
     let aiAudioMuted = readAudioMutePreference(AI_AUDIO_MUTE_KEY);
@@ -328,6 +329,23 @@
         return Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(expiresAt - now)));
     }
 
+    function renderResultFeedback() {
+        const controls = document.getElementById("gptScanFeedbackControls");
+        const message = document.getElementById("gptScanFeedbackMessage");
+        const box = document.getElementById("gptScanResult");
+        if (!controls || !message) return;
+        const hasFeedback = activeResultFeedback === "green" || activeResultFeedback === "red";
+        box?.classList.toggle("has-feedback", resultActive);
+        controls.hidden = !resultActive || hasFeedback;
+        message.hidden = !resultActive || !hasFeedback;
+        message.dataset.feedback = hasFeedback ? activeResultFeedback : "";
+        message.textContent = !hasFeedback
+            ? ""
+            : activeResultFeedback === "green"
+            ? "GREEN! O resultado bateu com a análise."
+            : "Loss — O resultado não bateu com a análise.";
+    }
+
     function persistActiveResultSnapshot(remainingMs) {
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
@@ -349,7 +367,8 @@
             secondaryText: secondary.textContent,
             galeText: gale?.textContent || "",
             galeHidden: gale?.hidden ?? true,
-            galeLevel: gale?.dataset.level || ""
+            galeLevel: gale?.dataset.level || "",
+            feedback: activeResultFeedback
         };
         try { localStorage.setItem(PAUSED_RESULT_KEY, JSON.stringify(snapshot)); }
         catch (_) { /* A caixa segue contando normalmente se o armazenamento estiver indisponível. */ }
@@ -434,6 +453,7 @@
         selectedStages = stages;
         syncScannerResultIdentity(stages[0]);
         analysisResults = snapshot.analysisResults || null;
+        activeResultFeedback = snapshot.feedback === "green" || snapshot.feedback === "red" ? snapshot.feedback : null;
         running = false;
         resultActive = true;
         claudePreviewCompleted = Boolean(snapshot.claudeVisualTest);
@@ -444,6 +464,7 @@
             .forEach(name => box.classList.add(name));
         winner.innerHTML = String(snapshot.winnerHtml || "");
         secondary.textContent = String(snapshot.secondaryText || "");
+        renderResultFeedback();
         const gale = document.getElementById("gptScanResultGale");
         if (gale) {
             gale.textContent = String(snapshot.galeText || "");
@@ -859,6 +880,8 @@
         const completedStages = selectedStages.slice();
         const completedMode = analysisMode;
         resultActive = false;
+        activeResultFeedback = null;
+        renderResultFeedback();
         setHostResultActive(false);
         elements.scanner.hidden = true;
         if (elements.result) elements.result.hidden = true;
@@ -912,6 +935,8 @@
         clearTimers();
         elements.grid.classList.remove("is-running", "is-final-scanning", "is-clearing");
         elements.grid.querySelectorAll(".is-scanning").forEach(dot => dot.classList.remove("is-scanning"));
+        activeResultFeedback = null;
+        renderResultFeedback();
         renderScannerResult(analysisResults, analysisMode);
         const galeBadge = document.getElementById("gptScanResultGale");
         const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase().replace(/^ATÉ\s+/, "") : "";
@@ -922,6 +947,7 @@
         setHostRunning(false);
         setHostResultActive(true);
         resultActive = true;
+        renderResultFeedback();
         activeResultDuration = resultDuration;
         resultTimerPaused = false;
         pausedResultRemainingMs = 0;
@@ -1014,6 +1040,18 @@
         input.addEventListener("change", () => startAnalysis(input.value));
     });
     elements.grid.addEventListener("goplay:scanner-ended", () => finishAfterTestLoading());
+    document.getElementById("gptScanResult")?.addEventListener("click", event => {
+        const button = event.target.closest("[data-result-feedback]");
+        if (!button || !resultActive || activeResultFeedback) return;
+        const feedback = button.dataset.resultFeedback;
+        if (feedback !== "green" && feedback !== "red") return;
+        activeResultFeedback = feedback;
+        renderResultFeedback();
+        const remainingMs = resultTimerPaused
+            ? pausedResultRemainingMs
+            : Math.max(0, resetDeadline - Date.now());
+        persistActiveResultSnapshot(remainingMs);
+    });
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);
