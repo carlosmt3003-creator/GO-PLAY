@@ -9,9 +9,23 @@
     const THRESHOLD_KEY = "goplay_ai_entry_history_threshold_v1";
     const MIN_SESSION_RESULTS = 5;
     const VIEW_OPTIONS = ["all", "24", "48", "72"];
+    const COMPARISON_SCHEMA_VERSION = 1;
+    const MODEL_CATALOG = [
+        { id: "gpt", name: "GPT", icon: "img/gpt.webp" },
+        { id: "claude", name: "Claude", icon: "img/claude.webp" },
+        { id: "gemini", name: "Gemini", icon: "img/gemini.webp?v=2" },
+        { id: "deepseek", name: "DeepSeek", icon: "img/deepseek.webp" }
+    ];
+    const GALE_GROUPS = [
+        { id: "none", label: "Sem gale" },
+        { id: "G1", label: "G1" },
+        { id: "G2", label: "G2" }
+    ];
+    const MIN_COMPARISON_SAMPLE = 5;
     let list, empty, totalCount, greenCount, redCount, efficiencyCard, efficiencyValue, efficiencyLabel;
     let viewSelect, sessionSelect, sessionButton, sessionState, notice, confirmBox, confirmText, selectedCount;
     let thresholdInput, thresholdHelp, dailyChart, dailyChartEmpty, selectVisible;
+    let comparisonGrid, comparisonSummary, comparisonLeader;
     let midnightTimer = null;
     const selectedIds = new Set();
 
@@ -154,6 +168,73 @@
             return `<article class="goplay-entry-history__session-card${current ? " is-active" : ""}"><div><strong>${escapeHTML(sessionTitle(session))}${current ? " · ATIVA" : ""}</strong><small>${escapeHTML(formatDate(session.startedAt))}${session.endedAt ? ` — encerrada ${escapeHTML(formatDate(session.endedAt))}` : " — em andamento"}</small></div><span>${items.length} entradas · ${items.filter(e => e.feedback === "green").length} GREEN · ${items.filter(e => e.feedback === "red").length} RED · ${pct === null ? "—" : `${pct}%`}</span></article>`;
         }).join("")}</div>`;
     }
+    function isRated(entry) { return entry.feedback === "green" || entry.feedback === "red"; }
+    function galeGroup(entry) {
+        const value = String(entry?.gale || "").trim().toUpperCase().replace(/^ATÉ\s+/, "");
+        if (["SEM GALE", "SEMGALE", "NO GALE"].includes(value)) return "none";
+        if (value === "G1") return "G1";
+        if (value === "G2") return "G2";
+        return null;
+    }
+    function summarize(entries) {
+        const evaluated = entries.filter(isRated);
+        const greens = evaluated.filter(entry => entry.feedback === "green").length;
+        const reds = evaluated.length - greens;
+        return { greens, reds, total: evaluated.length, percentage: evaluated.length ? Math.round(greens / evaluated.length * 100) : null };
+    }
+    function compareGales(entries) {
+        return GALE_GROUPS.map(group => {
+            const groupEntries = entries.filter(entry => isRated(entry) && galeGroup(entry) === group.id);
+            return { ...group, ...summarize(groupEntries) };
+        });
+    }
+    function formatPercent(value) { return value === null ? "—" : `${value}%`; }
+    function comparisonCardMarkup({ title, icon = "", tag, entries, best = false, tone = "" }) {
+        const stats = summarize(entries);
+        const galeStats = compareGales(entries);
+        const testedGales = galeStats.filter(item => item.total >= MIN_COMPARISON_SAMPLE);
+        const bestGaleRate = testedGales.length ? Math.max(...testedGales.map(item => item.percentage)) : null;
+        const logo = icon ? `<img src="${escapeHTML(icon)}" alt="" aria-hidden="true">` : "";
+        const galeMarkup = galeStats.map(item => {
+            const isTop = bestGaleRate !== null && item.total >= MIN_COMPARISON_SAMPLE && item.percentage === bestGaleRate;
+            return `<div class="goplay-entry-history__gale-metric${isTop ? " is-best" : ""}"><span>${escapeHTML(item.label)}</span><strong>${formatPercent(item.percentage)}</strong><small>GREEN ${item.greens} · RED ${item.reds} · n=${item.total}</small></div>`;
+        }).join("");
+        return `<article class="goplay-entry-history__compare-card${best ? " is-best" : ""}${tone ? ` ${tone}` : ""}"><header><div class="goplay-entry-history__compare-title">${logo}<strong>${escapeHTML(title)}</strong></div><span class="goplay-entry-history__compare-tag">${escapeHTML(tag)}</span></header>${best ? `<span class="goplay-entry-history__leader-tag">MELHOR AMOSTRA ATUAL</span>` : ""}<div class="goplay-entry-history__compare-main"><strong>${formatPercent(stats.percentage)}</strong><span>APROVEITAMENTO</span></div><div class="goplay-entry-history__compare-counts"><span>GREEN <b>${stats.greens}</b></span><span>RED <b>${stats.reds}</b></span><span>AVALIADAS <b>${stats.total}</b></span></div><div class="goplay-entry-history__gale-heading">APROVEITAMENTO POR GALE</div><div class="goplay-entry-history__gale-grid">${galeMarkup}</div></article>`;
+    }
+    function renderComparison(entries, selectedSession, sessions) {
+        if (!comparisonGrid) return;
+        const individualGroups = MODEL_CATALOG.map(model => {
+            const ownEntries = entries.filter(entry => {
+                if (entry.comparisonSchemaVersion !== COMPARISON_SCHEMA_VERSION || entry.analysisScope !== "individual") return false;
+                const result = entry.modelResults?.[model.id];
+                return Array.isArray(entry.modelIds) && entry.modelIds.length === 1 && entry.modelIds[0] === model.id && result && isRated(result);
+            }).map(entry => ({ ...entry, feedback: entry.modelResults[model.id].feedback, gale: entry.modelResults[model.id].gale ?? entry.gale }));
+            return { ...model, entries: ownEntries, stats: summarize(ownEntries) };
+        });
+        const eligible = individualGroups.filter(model => model.stats.total >= MIN_COMPARISON_SAMPLE);
+        const bestRate = eligible.length ? Math.max(...eligible.map(model => model.stats.percentage)) : null;
+        const bestIds = bestRate === null ? [] : eligible.filter(model => model.stats.percentage === bestRate).map(model => model.id);
+        const ensembleEntries = entries.filter(entry => entry.comparisonSchemaVersion === COMPARISON_SCHEMA_VERSION && entry.analysisScope === "ensemble" && Array.isArray(entry.modelIds) && entry.modelIds.length > 1 && isRated(entry));
+        const legacyEntries = entries.filter(entry => !entry.comparisonSchemaVersion);
+        const scopeText = selectedSession === "all" ? "Todas as sessões" : selectedSession === "none" ? "Entradas sem sessão" : sessionTitle(sessions.find(item => item.id === selectedSession) || { number: "—" });
+        const periodText = readView() === "all" ? "todo o histórico" : `últimas ${readView()} horas`;
+        if (comparisonSummary) comparisonSummary.textContent = `Visão atual: ${scopeText} · ${periodText}. Para comparar uma sessão, selecione-a no filtro “Resumo e entradas” acima.`;
+        if (comparisonLeader) comparisonLeader.textContent = bestRate === null
+            ? `Ainda não há pelo menos ${MIN_COMPARISON_SAMPLE} avaliações em uma IA individual para indicar uma líder com amostra mínima. Os percentuais e quantidades continuam visíveis abaixo.`
+            : `Maior aproveitamento individual com pelo menos ${MIN_COMPARISON_SAMPLE} avaliações: ${bestIds.map(id => MODEL_CATALOG.find(model => model.id === id)?.name).filter(Boolean).join(" / ")} · ${bestRate}%.`;
+        const cards = individualGroups.map(model => comparisonCardMarkup({
+            title: model.name,
+            icon: model.icon,
+            tag: "IA INDIVIDUAL",
+            entries: model.entries,
+            best: bestIds.includes(model.id),
+            tone: "is-model"
+        }));
+        cards.push(comparisonCardMarkup({ title: "Todas as IAs", tag: "CONJUNTO", entries: ensembleEntries, tone: "is-ensemble" }));
+        cards.push(comparisonCardMarkup({ title: "Total GO PLAY", tag: "GERAL · INCLUI LEGADO", entries, tone: "is-total" }));
+        cards.push(comparisonCardMarkup({ title: "Histórico anterior", tag: `LEGADO · ${legacyEntries.length} ENTRADAS`, entries: legacyEntries, tone: "is-legacy" }));
+        comparisonGrid.innerHTML = cards.join("");
+    }
     function render() {
         if (!list) return;
         const allEntries = readArchive();
@@ -212,6 +293,7 @@
         });
         const sessionsContainer = document.getElementById("goplayEntryHistorySessions");
         if (sessionsContainer) sessionsContainer.innerHTML = sessionStatsMarkup(sessions, allEntries);
+        renderComparison(entries, selectedSession, sessions);
         const threshold = readThreshold();
         if (thresholdInput && thresholdInput.value !== String(threshold)) thresholdInput.value = String(threshold);
         if (thresholdHelp) thresholdHelp.textContent = `Avisar quando a sessão atingir ${threshold}% ou menos, após pelo menos ${MIN_SESSION_RESULTS} resultados GREEN/RED. O aviso recomenda uma pausa, mas não bloqueia novas entradas.`;
@@ -243,16 +325,35 @@
             const now = Date.now();
             const active = activeSessionId();
             const session = readSessions().find(item => item.id === active && !item.endedAt);
-            const entry = { id: idForEntry(), createdAt: now, expiresAt: now + 72 * 60 * 60 * 1000, mode: details.mode === "football" ? "football" : "mega", modelIds: Array.isArray(details.modelIds) ? details.modelIds.map(String) : [], models: Array.isArray(details.models) ? details.models.map(String) : [], status: "ANALISANDO", prediction: "", gale: "", feedback: "pending", sessionId: session ? session.id : null };
+            const modelIds = Array.isArray(details.modelIds) ? details.modelIds.map(String) : [];
+            const analysisScope = modelIds.length === 1 ? "individual" : modelIds.length > 1 ? "ensemble" : "unattributed";
+            const entry = { id: idForEntry(), createdAt: now, expiresAt: now + 72 * 60 * 60 * 1000, mode: details.mode === "football" ? "football" : "mega", modelIds, models: Array.isArray(details.models) ? details.models.map(String) : [], comparisonSchemaVersion: COMPARISON_SCHEMA_VERSION, analysisScope, modelResults: {}, status: "ANALISANDO", prediction: "", gale: "", feedback: "pending", sessionId: session ? session.id : null };
             writeEntries([...readArchive(), entry]);
             return entry.id;
         },
         complete(id, details = {}) {
-            return updateEntry(id, entry => ({ ...entry, status: "AGUARDANDO", prediction: String(details.prediction || ""), gale: String(details.gale || "") }));
+            return updateEntry(id, entry => {
+                const prediction = String(details.prediction || "");
+                const gale = String(details.gale || "").trim().toUpperCase();
+                const updated = { ...entry, status: "AGUARDANDO", prediction, gale };
+                if (entry.comparisonSchemaVersion === COMPARISON_SCHEMA_VERSION && entry.analysisScope === "individual" && entry.modelIds?.length === 1) {
+                    updated.modelPredictions = { [entry.modelIds[0]]: { prediction, gale } };
+                }
+                return updated;
+            });
         },
         rate(id, feedback) {
             if (feedback !== "green" && feedback !== "red") return false;
-            const ok = updateEntry(id, entry => entry.feedback === "pending" ? { ...entry, status: feedback.toUpperCase(), feedback, evaluatedAt: Date.now() } : null);
+            const ok = updateEntry(id, entry => {
+                if (entry.feedback !== "pending") return null;
+                const evaluatedAt = Date.now();
+                const updated = { ...entry, status: feedback.toUpperCase(), feedback, evaluatedAt };
+                if (entry.comparisonSchemaVersion === COMPARISON_SCHEMA_VERSION && entry.analysisScope === "individual" && entry.modelIds?.length === 1) {
+                    const modelId = entry.modelIds[0];
+                    updated.modelResults = { ...(entry.modelResults || {}), [modelId]: { feedback, gale: entry.gale || "", evaluatedAt } };
+                }
+                return updated;
+            });
             if (ok) { const entry = readArchive().find(item => item.id === id); if (entry?.sessionId) checkSessionLimit(entry.sessionId); }
             return ok;
         },
@@ -323,6 +424,9 @@
         dailyChart = document.getElementById("goplayEntryHistoryChart");
         dailyChartEmpty = document.getElementById("goplayEntryHistoryChartEmpty");
         selectVisible = document.getElementById("goplayEntryHistorySelectVisible");
+        comparisonGrid = document.getElementById("goplayEntryHistoryComparisonGrid");
+        comparisonSummary = document.getElementById("goplayEntryHistoryComparisonSummary");
+        comparisonLeader = document.getElementById("goplayEntryHistoryComparisonLeader");
         // Migra os registros ainda existentes no esquema v1 para o arquivo permanente local.
         const currentArchive = safeParse(ARCHIVE_KEY, null);
         if (!Array.isArray(currentArchive)) {

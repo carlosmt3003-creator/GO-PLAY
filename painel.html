@@ -47,14 +47,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612281435">
-    <link rel="stylesheet" href="goplay-navigation.css?v=202701011543">
+    <link rel="stylesheet" href="goplay-navigation.css?v=202701011600">
     <link rel="stylesheet" href="assets/scanner-duplos/scanner-duplos-v2.css?v=202612292200">
     <link rel="stylesheet" href="agentes-ia.css?v=202612281344">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
     <script src="goplay-intro.js?v=2" defer></script>
     <script src="goplay-navigation.js?v=202701011406" defer></script>
-    <script src="goplay-entry-history.js?v=202701011543"></script>
+    <script src="goplay-entry-history.js?v=202701011600"></script>
 
     <link rel="icon" href="dados.png" type="image/png">
 <link rel="stylesheet" href="premium.css?v=1">
@@ -276,6 +276,14 @@
                     <strong id="goplayEntryHistoryRate">—</strong>
                 </article>
             </div>
+            <section class="goplay-entry-history__comparison" aria-labelledby="goplayEntryHistoryComparisonTitle">
+                <div class="goplay-entry-history__section-heading">
+                    <div><h3 id="goplayEntryHistoryComparisonTitle">Desempenho por IA e gale</h3><p id="goplayEntryHistoryComparisonSummary">Selecione todas as sessões para ver o longo prazo ou escolha uma sessão no filtro acima.</p></div>
+                </div>
+                <p class="goplay-entry-history__comparison-note">Comparação individual usa somente novas análises iniciadas com uma IA selecionada. Análises com todas entram em <strong>Conjunto</strong>; registros anteriores aparecem como <strong>Legado</strong> e não são atribuídos a IAs. O scanner atual usa uma distribuição histórica comum e sorteia o gale exibido: os percentuais descrevem os registros do scanner, não respostas independentes de APIs de IA. Destaques de IA e gale exigem pelo menos 5 avaliações.</p>
+                <p class="goplay-entry-history__comparison-leader" id="goplayEntryHistoryComparisonLeader" aria-live="polite">Ainda não há amostra suficiente para apontar uma IA líder.</p>
+                <div class="goplay-entry-history__comparison-grid" id="goplayEntryHistoryComparisonGrid" aria-live="polite"></div>
+            </section>
             <section class="goplay-entry-history__chart-panel" aria-labelledby="goplayEntryHistoryChartTitle">
                 <div class="goplay-entry-history__section-heading"><div><h3 id="goplayEntryHistoryChartTitle">Aproveitamento diário</h3><p>Visão global de longo prazo; não depende da sessão selecionada.</p></div></div>
                 <p class="goplay-entry-history__chart-empty" id="goplayEntryHistoryChartEmpty">O gráfico será formado conforme as entradas forem avaliadas. Atualização automática diária à meia-noite.</p>
