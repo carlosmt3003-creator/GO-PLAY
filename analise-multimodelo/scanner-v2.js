@@ -433,6 +433,11 @@
     document.addEventListener("pointerdown", activateMobileMedia, { passive: true });
     grid.addEventListener("goplay:shared-scanner-stop-audio", () => { audio?.pause(); });
     grid.addEventListener("goplay:shared-scanner-play-audio", () => play(clock()));
+    grid.addEventListener("goplay:result-feedback", event => {
+        const feedback = event.detail?.feedback;
+        if (feedback === "green") say("Resultado bateu com a análise.");
+        else if (feedback === "red") say("O resultado não bateu com a análise.");
+    });
     grid.addEventListener("goplay:voice-setting-changed", () => {
         if (grid.dataset.voiceMuted === "true") stopVoice();
         else unlockVoice();

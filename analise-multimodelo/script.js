@@ -1110,6 +1110,7 @@
         try { hostContext.window?.GOPlayEntryHistory?.rate(activeHistoryEntryId, feedback); }
         catch (_) { /* O feedback visual continua mesmo se o histórico local estiver indisponível. */ }
         if (feedback === "green") playGreenFeedbackSound();
+        elements.grid.dispatchEvent(new CustomEvent("goplay:result-feedback", { detail: { feedback } }));
         const feedbackDisplayMs = 2_000;
         persistActiveResultSnapshot(feedbackDisplayMs);
         scheduleActiveResultReset(feedbackDisplayMs);
