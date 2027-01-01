@@ -304,7 +304,7 @@
     /* Voz do navegador (português do Brasil). */
     const voice = window.speechSynthesis;
     const NOMES_FEMININOS = /francisca|luciana|thalita|maria|fernanda|vitoria|vitória|let[ií]cia|brenda|elza|giovanna|leila|female|helena|camila|ana/i;
-    const NOMES_MASCULINOS = /antonio|antônio|daniel|felipe|ricardo|donato|humberto|fabio|fábio|julio|júlio|nicolau|valerio|valério|carlos|joão|joao|male|masculin/i;
+    const NOMES_MASCULINOS = /antonio|antônio|daniel|felipe|ricardo|donato|humberto|fabio|fábio|julio|júlio|nicolau|valerio|valério|carlos|joão|joao|andré|andre|bruno|caio|david|eduardo|enzo|fernando|gabriel|guilherme|gustavo|heitor|henrique|hugo|igor|jorge|josé|jose|leonardo|lucas|luís|luis|luiz|marcelo|marcos|mateus|matheus|nicolas|paulo|pedro|rafael|renato|roberto|rodrigo|rogério|rogerio|sérgio|sergio|thiago|tiago|vicente|vitor|victor|william|male|masculin/i;
     let saySeq = 0, sayTimer = 0;
     /* Cancela a fala atual e invalida qualquer fala que ainda estava agendada. */
     function stopVoice() {
@@ -319,7 +319,10 @@
         const speech = new SpeechSynthesisUtterance(message);
         speech.lang = "pt-BR"; speech.rate = 1.08;
         const locais = voice.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase() === "pt-br");
-        const masculina = locais.find(v => NOMES_MASCULINOS.test(v.name) && !NOMES_FEMININOS.test(v.name));
+        const masculina = locais.find(v => {
+            const identificacao = `${v.name} ${v.voiceURI || ""}`;
+            return NOMES_MASCULINOS.test(identificacao) && !NOMES_FEMININOS.test(identificacao);
+        });
         if (masculina) speech.voice = masculina;
         // Chrome e Safari perdem a fala quando speak() vem logo depois de cancel():
         // por isso a frase nova só entra no próximo ciclo.
