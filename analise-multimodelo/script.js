@@ -59,6 +59,7 @@
     let running = false;
     let resultActive = false;
     let activeResultFeedback = null;
+    let greenFeedbackAudio = null;
     let claudePreviewCompleted = false;
     let masterAudioMuted = readAudioMutePreference(MASTER_AUDIO_MUTE_KEY);
     let aiAudioMuted = readAudioMutePreference(AI_AUDIO_MUTE_KEY);
@@ -223,6 +224,19 @@
         return masterAudioMuted || aiAudioMuted;
     }
 
+    function playGreenFeedbackSound() {
+        if (isAudioMuted()) return;
+        try {
+            if (!greenFeedbackAudio) {
+                greenFeedbackAudio = new Audio(new URL("audio/green-feedback-cristal.wav", document.baseURI).href);
+                greenFeedbackAudio.preload = "auto";
+            }
+            greenFeedbackAudio.currentTime = 0;
+            const playback = greenFeedbackAudio.play();
+            if (playback && typeof playback.catch === "function") playback.catch(() => {});
+        } catch (_) { /* Falha de áudio não interrompe o feedback nem o fechamento da caixa. */ }
+    }
+
     function saveAudioMutePreference(key, value) {
         try { localStorage.setItem(key, String(value)); }
         catch (_) { /* A preferência continua valendo nesta sessão. */ }
@@ -337,7 +351,14 @@
         const box = document.getElementById("gptScanResult");
         if (!controls || !message) return;
         const hasFeedback = activeResultFeedback === "green" || activeResultFeedback === "red";
+        const greenFeedback = resultActive && activeResultFeedback === "green";
         box?.classList.toggle("has-feedback", resultActive);
+        box?.classList.toggle("is-green-feedback", greenFeedback);
+        const winnerPercent = box?.querySelector(".gpt-scan-result__winner b");
+        if (winnerPercent) {
+            if (greenFeedback) winnerPercent.style.setProperty("color", "#71efa6", "important");
+            else winnerPercent.style.removeProperty("color");
+        }
         controls.hidden = !resultActive || hasFeedback;
         message.hidden = !resultActive || !hasFeedback;
         message.dataset.feedback = hasFeedback ? activeResultFeedback : "";
@@ -1049,6 +1070,7 @@
         if (feedback !== "green" && feedback !== "red") return;
         activeResultFeedback = feedback;
         renderResultFeedback();
+        if (feedback === "green") playGreenFeedbackSound();
         const feedbackDisplayMs = 2_000;
         persistActiveResultSnapshot(feedbackDisplayMs);
         scheduleActiveResultReset(feedbackDisplayMs);

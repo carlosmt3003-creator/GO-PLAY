@@ -286,6 +286,21 @@ html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688),
     text-align: center;
     white-space: normal;
 }
+.history-grid .gpt-scan-feedback__message:not([hidden]) {
+    animation: gpt-feedback-message-in .62s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes gpt-feedback-message-in {
+    0% { opacity: 0; transform: translateY(7px) scale(.97); filter: blur(1px); }
+    72% { opacity: 1; transform: translateY(-1px) scale(1.005); filter: blur(0); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes gpt-green-percentage-soft-pulse {
+    0%, 100% { opacity: .88; text-shadow: 0 0 3px rgba(82, 220, 145, .2); }
+    50% { opacity: 1; text-shadow: 0 0 10px rgba(82, 220, 145, .52); }
+}
+#gptScanResult.is-green-feedback .gpt-scan-result__winner b {
+    animation: gpt-green-percentage-soft-pulse 1.5s ease-in-out infinite;
+}
 .history-grid .gpt-scan-feedback[hidden],
 .history-grid .gpt-scan-feedback__message[hidden] { display: none !important; }
 .history-grid .gpt-scan-feedback__button {
@@ -324,4 +339,6 @@ html.is-embedded #gptScanResult[data-ai="gemini"] { --u: min(calc(100cqw / 688),
 
 @media (prefers-reduced-motion: reduce) {
     .history-grid .gpt-scan-feedback__button { transition: none; }
+    .history-grid .gpt-scan-feedback__message:not([hidden]),
+    #gptScanResult.is-green-feedback .gpt-scan-result__winner b { animation: none; }
 }
