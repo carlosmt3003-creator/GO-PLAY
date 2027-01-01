@@ -9,6 +9,9 @@
     let totalCount = null;
     let greenCount = null;
     let redCount = null;
+    let efficiencyCard = null;
+    let efficiencyValue = null;
+    let efficiencyLabel = null;
     let select = null;
     let expirationTimer = null;
 
@@ -76,9 +79,20 @@
         const entries = pruneExpired().sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
         const greens = entries.filter(entry => entry.feedback === "green").length;
         const reds = entries.filter(entry => entry.feedback === "red").length;
+        const evaluated = greens + reds;
+        const percentage = evaluated > 0 ? Math.round((greens / evaluated) * 100) : null;
+        const efficiencyBand = percentage === null ? "is-neutral" : percentage >= 70 ? "is-good" : percentage >= 50 ? "is-medium" : "is-low";
+        const efficiencyText = { "is-neutral": "SEM AVALIAÇÕES", "is-good": "BOM", "is-medium": "MÉDIO", "is-low": "BAIXO" }[efficiencyBand];
         if (totalCount) totalCount.textContent = String(entries.length);
         if (greenCount) greenCount.textContent = String(greens);
         if (redCount) redCount.textContent = String(reds);
+        if (efficiencyCard && efficiencyValue && efficiencyLabel) {
+            efficiencyCard.classList.remove("is-neutral", "is-good", "is-medium", "is-low");
+            efficiencyCard.classList.add(efficiencyBand);
+            efficiencyValue.textContent = percentage === null ? "—" : `${percentage}%`;
+            efficiencyLabel.textContent = efficiencyText;
+            efficiencyCard.setAttribute("aria-label", percentage === null ? "Aproveitamento: sem avaliações GREEN ou RED" : `Aproveitamento: ${percentage} por cento, ${efficiencyText.toLowerCase()}`);
+        }
         if (empty) empty.hidden = entries.length > 0;
         list.replaceChildren();
 
@@ -162,6 +176,9 @@
         totalCount = document.getElementById("goplayEntryHistoryTotal");
         greenCount = document.getElementById("goplayEntryHistoryGreen");
         redCount = document.getElementById("goplayEntryHistoryRed");
+        efficiencyCard = document.getElementById("goplayEntryHistoryEfficiency");
+        efficiencyValue = document.getElementById("goplayEntryHistoryRate");
+        efficiencyLabel = document.getElementById("goplayEntryHistoryEfficiencyLabel");
         select = document.getElementById("goplayEntryHistoryRetention");
         if (select) {
             select.value = String(readRetention());

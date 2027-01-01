@@ -178,12 +178,19 @@ body[data-goplay-view="history"] #goplay-entry-history-panel {
 .goplay-entry-history__retention { display: grid; gap: 6px; min-width: 132px; color: #a9b9ae; font-size: 11px; font-weight: 700; }
 .goplay-entry-history__retention select { min-height: 40px; padding: 0 12px; border: 1px solid rgba(127, 157, 137, .28); border-radius: 11px; background: #0b1510; color: #eaf7ed; font: 650 12px Inter, system-ui, sans-serif; }
 .goplay-entry-history__retention-note { margin: 15px 0; color: #77877d; font-size: 11px; line-height: 1.5; }
-.goplay-entry-history__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.goplay-entry-history__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
 .goplay-entry-history__stats article { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; padding: 12px 15px; border: 1px solid rgba(127, 157, 137, .16); border-radius: 13px; background: rgba(255,255,255,.025); }
 .goplay-entry-history__stats article span { color: #8fa196; font-size: 10px; font-weight: 800; letter-spacing: .1em; }
 .goplay-entry-history__stats article strong { color: #f2fff5; font: 800 21px/1 "Chakra Petch", Inter, sans-serif; }
 .goplay-entry-history__stats article:nth-child(2) strong { color: #53e28c; }
 .goplay-entry-history__stats article:nth-child(3) strong { color: #ff6674; }
+.goplay-entry-history__stats .goplay-entry-history__efficiency { --efficiency-color: #a3adb0; }
+.goplay-entry-history__efficiency > div { display: grid; gap: 4px; min-width: 0; }
+.goplay-entry-history__efficiency small { color: var(--efficiency-color); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.goplay-entry-history__stats .goplay-entry-history__efficiency strong { color: var(--efficiency-color); }
+.goplay-entry-history__stats .goplay-entry-history__efficiency.is-good { --efficiency-color: #53e28c; border-color: rgba(83,226,140,.35); background: rgba(40,180,98,.09); }
+.goplay-entry-history__stats .goplay-entry-history__efficiency.is-medium { --efficiency-color: #f2bd5b; border-color: rgba(242,189,91,.35); background: rgba(202,155,49,.09); }
+.goplay-entry-history__stats .goplay-entry-history__efficiency.is-low { --efficiency-color: #ff6674; border-color: rgba(255,102,116,.35); background: rgba(222,55,70,.09); }
 .goplay-entry-history__empty { margin: 20px 0; padding: 25px 15px; border: 1px dashed rgba(127,157,137,.22); border-radius: 14px; color: #8d9c92; font-size: 13px; text-align: center; }
 .goplay-entry-history__empty[hidden] { display: none; }
 .goplay-entry-history__list { display: grid; gap: 10px; }
@@ -208,6 +215,7 @@ body.goplay-menu-open { overflow: hidden; }
     .goplay-menu { padding: 19px; border-radius: 19px; }
     .goplay-entry-history__header { flex-direction: column; }
     .goplay-entry-history__retention { width: 100%; }
+    .goplay-entry-history__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .goplay-entry-history__stats { gap: 7px; }
     .goplay-entry-history__stats article { display: grid; justify-items: center; min-height: 62px; padding: 9px 6px; }
     .goplay-entry-history__item-foot small { margin-left: 0; width: 100%; }

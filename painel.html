@@ -47,14 +47,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612281435">
-    <link rel="stylesheet" href="goplay-navigation.css?v=202701011406">
+    <link rel="stylesheet" href="goplay-navigation.css?v=202701011532">
     <link rel="stylesheet" href="assets/scanner-duplos/scanner-duplos-v2.css?v=202612292200">
     <link rel="stylesheet" href="agentes-ia.css?v=202612281344">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
     <script src="goplay-intro.js?v=2" defer></script>
     <script src="goplay-navigation.js?v=202701011406" defer></script>
-    <script src="goplay-entry-history.js?v=202701011412"></script>
+    <script src="goplay-entry-history.js?v=202701011532"></script>
 
     <link rel="icon" href="dados.png" type="image/png">
 <link rel="stylesheet" href="premium.css?v=1">
@@ -241,6 +241,10 @@
                 <article><span>ENTRADAS</span><strong id="goplayEntryHistoryTotal">0</strong></article>
                 <article><span>GREEN</span><strong id="goplayEntryHistoryGreen">0</strong></article>
                 <article><span>RED</span><strong id="goplayEntryHistoryRed">0</strong></article>
+                <article class="goplay-entry-history__efficiency is-neutral" id="goplayEntryHistoryEfficiency" aria-live="polite" aria-label="Aproveitamento: sem avaliações">
+                    <div><span>APROVEITAMENTO</span><small id="goplayEntryHistoryEfficiencyLabel">SEM AVALIAÇÕES</small></div>
+                    <strong id="goplayEntryHistoryRate">—</strong>
+                </article>
             </div>
             <p class="goplay-entry-history__empty" id="goplayEntryHistoryEmpty">Nenhuma entrada registrada neste período.</p>
             <div class="goplay-entry-history__list" id="goplayEntryHistoryList" aria-live="polite"></div>
