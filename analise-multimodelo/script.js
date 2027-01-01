@@ -5,7 +5,6 @@
     const MAX_SENSORES = 30;
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25_000, G1: 25_000, G2: 25_000 });
     const LIMITE_RESULTADO_MS = 35_000;
-    const DURACAO_RESULTADO_TESTE = 35_000;
     const DURACAO_CARREGAMENTO_TESTE = 10_000;
     try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const BLOQUEIO_IA = 150_000;
@@ -375,13 +374,16 @@
         const secondary = document.getElementById("gptScanResultSecondary");
         const gale = document.getElementById("gptScanResultGale");
         if (!box || !winner || !secondary) return;
-        const boundedRemainingMs = Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(Number(remainingMs) || 0)));
+        const hasFeedback = activeResultFeedback === "green" || activeResultFeedback === "red";
+        const boundedRemainingMs = hasFeedback
+            ? Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(Number(remainingMs) || 0)))
+            : null;
         const snapshot = {
             mode: analysisMode,
             modelIds: selectedStages.map(model => model.id),
             remainingMs: boundedRemainingMs,
-            expiresAt: Date.now() + boundedRemainingMs,
-            durationMs: Math.max(0, Math.min(LIMITE_RESULTADO_MS, Number(activeResultDuration) || Number(remainingMs) || 0)),
+            expiresAt: hasFeedback ? Date.now() + boundedRemainingMs : null,
+            durationMs: hasFeedback ? Math.max(0, Math.min(LIMITE_RESULTADO_MS, Number(activeResultDuration) || Number(remainingMs) || 0)) : 0,
             analysisResults,
             claudeVisualTest: selectedStages.length === 1 && selectedStages[0].id === "claude",
             scannerCount: elements.scannerCount?.textContent || "",
@@ -463,11 +465,12 @@
         const snapshot = readPausedResultSnapshot();
         if (!snapshot) return false;
         const stages = models.filter(model => snapshot.modelIds.includes(model.id));
-        const remainingMs = getPausedResultRemainingMs(snapshot);
+        const hasFeedback = snapshot.feedback === "green" || snapshot.feedback === "red";
+        const remainingMs = hasFeedback ? getPausedResultRemainingMs(snapshot) : 0;
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
-        if (!stages.length || !remainingMs || !box || !winner || !secondary) {
+        if (!stages.length || (hasFeedback && !remainingMs) || !box || !winner || !secondary) {
             clearPausedResultSnapshot();
             return false;
         }
@@ -476,11 +479,13 @@
         selectedStages = stages;
         syncScannerResultIdentity(stages[0]);
         analysisResults = snapshot.analysisResults || null;
-        activeResultFeedback = snapshot.feedback === "green" || snapshot.feedback === "red" ? snapshot.feedback : null;
+        activeResultFeedback = hasFeedback ? snapshot.feedback : null;
         running = false;
         resultActive = true;
         claudePreviewCompleted = Boolean(snapshot.claudeVisualTest);
-        activeResultDuration = Math.max(remainingMs, Math.min(LIMITE_RESULTADO_MS, Number(snapshot.durationMs) || remainingMs));
+        activeResultDuration = hasFeedback
+            ? Math.max(remainingMs, Math.min(LIMITE_RESULTADO_MS, Number(snapshot.durationMs) || remainingMs))
+            : 0;
         box.classList.remove("is-banca", "is-player", "is-unavailable");
         (Array.isArray(snapshot.resultClasses) ? snapshot.resultClasses : [])
             .filter(name => ["is-banca", "is-player", "is-unavailable"].includes(name))
@@ -514,10 +519,14 @@
         setHostRunning(false);
         setHostResultActive(true);
         updateSelectionControls();
-        clearPausedResultSnapshot();
         resultTimerPaused = false;
         pausedResultRemainingMs = 0;
-        scheduleActiveResultReset(remainingMs);
+        if (hasFeedback) {
+            clearPausedResultSnapshot();
+            scheduleActiveResultReset(remainingMs);
+        } else {
+            persistActiveResultSnapshot(null);
+        }
         return true;
     }
 
@@ -963,7 +972,6 @@
         renderScannerResult(analysisResults, analysisMode);
         const galeBadge = document.getElementById("gptScanResultGale");
         const galeLevel = galeBadge && !galeBadge.hidden ? galeBadge.textContent.trim().toUpperCase().replace(/^ATÉ\s+/, "") : "";
-        const resultDuration = DURACAO_RESULTADO_TESTE;
         if (!claudeVisualTest) {
             renderResult(analysisResults, analysisMode);
         }
@@ -971,11 +979,10 @@
         setHostResultActive(true);
         resultActive = true;
         renderResultFeedback();
-        activeResultDuration = resultDuration;
+        activeResultDuration = 0;
         resultTimerPaused = false;
         pausedResultRemainingMs = 0;
-        persistActiveResultSnapshot(resultDuration);
-        scheduleActiveResultReset(resultDuration);
+        persistActiveResultSnapshot(null);
     }
 
     function startAnalysis(forcedModel = null) {
