@@ -232,3 +232,61 @@ body.goplay-menu-open { overflow: hidden; }
     .goplay-menu-toggle,
     .goplay-menu__link { transition: none; }
 }
+
+/* Histórico de longo prazo: controles e gráficos reutilizam a paleta atual do GO PLAY. */
+.goplay-entry-history__sessions,
+.goplay-entry-history__chart-panel { margin: 18px 0; padding: 16px; border: 1px solid rgba(127,157,137,.16); border-radius: 15px; background: rgba(255,255,255,.018); }
+.goplay-entry-history__section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.goplay-entry-history__section-heading h3 { margin: 0; color: #eaf7ed; font: 700 17px/1.2 "Chakra Petch", Inter, sans-serif; }
+.goplay-entry-history__section-heading p { margin: 5px 0 0; color: #89998f; font-size: 11px; line-height: 1.5; }
+.goplay-entry-history__button { min-height: 40px; padding: 9px 13px; border: 1px solid rgba(127,157,137,.25); border-radius: 10px; background: rgba(255,255,255,.035); color: #dce9df; font: 750 10px/1.2 Inter,system-ui,sans-serif; letter-spacing: .04em; cursor: pointer; }
+.goplay-entry-history__button:hover, .goplay-entry-history__button:focus-visible { border-color: rgba(83,226,140,.55); outline: none; }
+.goplay-entry-history__button.is-primary { border-color: rgba(83,226,140,.35); background: rgba(40,180,98,.12); color: #72efa5; }
+.goplay-entry-history__button.is-danger { border-color: rgba(255,102,116,.35); background: rgba(222,55,70,.12); color: #ff8b95; }
+.goplay-entry-history__button.is-danger-quiet { border-color: rgba(255,102,116,.19); color: #c87a80; }
+.goplay-entry-history__session-list { display: grid; gap: 8px; margin-top: 13px; }
+.goplay-entry-history__session-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 13px; border: 1px solid rgba(127,157,137,.13); border-radius: 11px; background: rgba(0,0,0,.13); }
+.goplay-entry-history__session-card.is-active { border-color: rgba(83,226,140,.35); background: rgba(40,180,98,.055); }
+.goplay-entry-history__session-card > div { display: grid; gap: 4px; min-width: 0; }
+.goplay-entry-history__session-card strong { color: #dce9df; font-size: 11px; }
+.goplay-entry-history__session-card small, .goplay-entry-history__session-card > span { color: #89998f; font-size: 10px; line-height: 1.45; }
+.goplay-entry-history__session-card > span { text-align: right; }
+.goplay-entry-history__session-empty { margin: 13px 0 2px; color: #829187; font-size: 11px; line-height: 1.5; }
+.goplay-entry-history__session-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 15px; }
+.goplay-entry-history__control { display: grid; gap: 6px; color: #a9b9ae; font-size: 10px; font-weight: 700; }
+.goplay-entry-history__control select, .goplay-entry-history__threshold input { width: 100%; min-height: 40px; padding: 0 11px; border: 1px solid rgba(127,157,137,.25); border-radius: 10px; background: #0b1510; color: #eaf7ed; font: 650 12px Inter,system-ui,sans-serif; }
+.goplay-entry-history__threshold { display: flex; align-items: center; gap: 8px; }
+.goplay-entry-history__threshold input { max-width: 120px; }
+.goplay-entry-history__threshold > span { color: #8fa196; font-size: 12px; }
+.goplay-entry-history__help { display: block; margin: 9px 0 0; color: #77877d; font-size: 10px; line-height: 1.55; }
+.goplay-entry-history__notice, .goplay-entry-history__confirm { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 13px 0; padding: 12px 14px; border: 1px solid rgba(83,226,140,.27); border-radius: 12px; background: rgba(40,180,98,.07); color: #d4e9da; font-size: 12px; line-height: 1.5; }
+.goplay-entry-history__notice[hidden], .goplay-entry-history__confirm[hidden] { display: none !important; }
+.goplay-entry-history__notice.is-warning { border-color: rgba(242,189,91,.35); background: rgba(202,155,49,.09); color: #f2d99d; }
+.goplay-entry-history__notice.is-error { border-color: rgba(255,102,116,.35); background: rgba(222,55,70,.09); color: #ffb0b6; }
+.goplay-entry-history__notice button { flex: 0 0 30px; width: 30px; height: 30px; border: 0; background: transparent; color: inherit; font-size: 22px; cursor: pointer; }
+.goplay-entry-history__confirm { display: block; border-color: rgba(255,102,116,.35); background: rgba(222,55,70,.075); }
+.goplay-entry-history__confirm p { margin: 0 0 11px; color: #ffdadd; }
+.goplay-entry-history__confirm > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.goplay-entry-history__chart { width: 100%; overflow-x: auto; }
+.goplay-entry-history__chart svg { display: block; width: 100%; min-width: 460px; height: auto; overflow: visible; }
+.goplay-entry-history__chart svg line { stroke: rgba(143,161,150,.19); stroke-width: 1; }
+.goplay-entry-history__chart svg text { fill: #819187; font: 10px Inter,system-ui,sans-serif; }
+.goplay-entry-history__chart-line { fill: none; stroke: #53e28c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.goplay-entry-history__chart circle { fill: #53e28c; stroke: #0b1510; stroke-width: 1.5; }
+.goplay-entry-history__chart-empty { margin: 16px 0 4px; padding: 18px 12px; border: 1px dashed rgba(127,157,137,.2); border-radius: 11px; color: #84948a; font-size: 11px; text-align: center; line-height: 1.5; }
+.goplay-entry-history__list-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 18px 0 11px; }
+.goplay-entry-history__list-toolbar > label { display: inline-flex; align-items: center; gap: 7px; color: #9eafa4; font-size: 10px; }
+.goplay-entry-history__list-toolbar > span { margin-right: auto; color: #829187; font-size: 10px; }
+.goplay-entry-history__list-toolbar input, .goplay-entry-history__select input { accent-color: #53e28c; }
+.goplay-entry-history__select { display: inline-flex; align-items: center; gap: 6px; color: #809087; font-size: 9px; }
+.goplay-entry-history__session-tag { color: #75d998; font-size: 9px; font-weight: 700; }
+.goplay-entry-history__item-foot time { color: #829187; }
+
+@media (max-width: 700px) {
+    .goplay-entry-history__section-heading { align-items: flex-start; }
+    .goplay-entry-history__session-tools { grid-template-columns: 1fr; }
+    .goplay-entry-history__session-card { align-items: flex-start; flex-direction: column; }
+    .goplay-entry-history__session-card > span { text-align: left; }
+    .goplay-entry-history__list-toolbar > span { margin-right: 0; }
+    .goplay-entry-history__list-toolbar .goplay-entry-history__button { flex: 1 1 100%; }
+}

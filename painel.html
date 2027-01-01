@@ -47,14 +47,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612281435">
-    <link rel="stylesheet" href="goplay-navigation.css?v=202701011532">
+    <link rel="stylesheet" href="goplay-navigation.css?v=202701011543">
     <link rel="stylesheet" href="assets/scanner-duplos/scanner-duplos-v2.css?v=202612292200">
     <link rel="stylesheet" href="agentes-ia.css?v=202612281344">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
     <script src="goplay-intro.js?v=2" defer></script>
     <script src="goplay-navigation.js?v=202701011406" defer></script>
-    <script src="goplay-entry-history.js?v=202701011532"></script>
+    <script src="goplay-entry-history.js?v=202701011543"></script>
 
     <link rel="icon" href="dados.png" type="image/png">
 <link rel="stylesheet" href="premium.css?v=1">
@@ -225,19 +225,49 @@
                 <div>
                     <span class="goplay-menu__eyebrow">GO PLAY · ACOMPANHAMENTO</span>
                     <h2 id="goplayEntryHistoryTitle">Histórico de entradas</h2>
-                    <p>As análises concluídas e seus resultados ficam registrados aqui.</p>
+                    <p>Consulte entradas, sessões e aproveitamento em um histórico local de longo prazo.</p>
                 </div>
                 <label class="goplay-entry-history__retention" for="goplayEntryHistoryRetention">
-                    <span>Manter por</span>
-                    <select id="goplayEntryHistoryRetention" aria-label="Prazo de retenção para novas entradas">
-                        <option value="24">24 horas</option>
-                        <option value="48">48 horas</option>
-                        <option value="72">72 horas</option>
+                    <span>Período exibido</span>
+                    <select id="goplayEntryHistoryRetention" aria-label="Período de entradas exibido">
+                        <option value="all">Todo o histórico</option>
+                        <option value="24">Últimas 24 horas</option>
+                        <option value="48">Últimas 48 horas</option>
+                        <option value="72">Últimas 72 horas</option>
                     </select>
                 </label>
             </header>
-            <p class="goplay-entry-history__retention-note">O prazo escolhido vale para novas entradas; registros existentes mantêm o prazo original.</p>
-            <div class="goplay-entry-history__stats" aria-label="Resumo do histórico">
+            <p class="goplay-entry-history__retention-note">O período altera apenas o que aparece na lista; os registros permanecem neste dispositivo até serem excluídos.</p>
+
+            <section class="goplay-entry-history__sessions" aria-labelledby="goplayEntryHistorySessionsTitle">
+                <div class="goplay-entry-history__section-heading">
+                    <div><h3 id="goplayEntryHistorySessionsTitle">Sessões</h3><p id="goplayEntryHistorySessionState" aria-live="polite">Nenhuma sessão está ativa.</p></div>
+                    <button type="button" class="goplay-entry-history__button is-primary" id="goplayEntryHistorySessionToggle">INICIAR SESSÃO</button>
+                </div>
+                <div class="goplay-entry-history__session-list" id="goplayEntryHistorySessions"></div>
+                <div class="goplay-entry-history__session-tools">
+                    <label class="goplay-entry-history__control"><span>Resumo e entradas</span>
+                        <select id="goplayEntryHistorySessionFilter" aria-label="Selecionar resumo de todas as entradas ou de uma sessão">
+                            <option value="all">Todas as entradas</option>
+                            <option value="none">Sem sessão</option>
+                        </select>
+                    </label>
+                    <label class="goplay-entry-history__control"><span>Limite de aproveitamento da sessão</span>
+                        <div class="goplay-entry-history__threshold"><input id="goplayEntryHistoryThreshold" type="number" min="1" max="100" step="1" value="20" aria-label="Limite de aproveitamento em porcentagem"><span>%</span></div>
+                    </label>
+                </div>
+                <p class="goplay-entry-history__help" id="goplayEntryHistoryThresholdHelp">O aviso recomenda uma pausa e não bloqueia novas entradas.</p>
+            </section>
+
+            <aside class="goplay-entry-history__notice" id="goplayEntryHistoryNotice" role="status" aria-live="polite" hidden>
+                <span></span><button type="button" id="goplayEntryHistoryDismissNotice" aria-label="Fechar aviso">×</button>
+            </aside>
+            <section class="goplay-entry-history__confirm" id="goplayEntryHistoryConfirm" aria-live="assertive" hidden>
+                <p id="goplayEntryHistoryConfirmText"></p>
+                <div><button type="button" class="goplay-entry-history__button is-danger" id="goplayEntryHistoryConfirmDelete">CONFIRMAR EXCLUSÃO</button><button type="button" class="goplay-entry-history__button" id="goplayEntryHistoryCancelDelete">CANCELAR</button></div>
+            </section>
+
+            <div class="goplay-entry-history__stats" aria-label="Resumo do filtro selecionado">
                 <article><span>ENTRADAS</span><strong id="goplayEntryHistoryTotal">0</strong></article>
                 <article><span>GREEN</span><strong id="goplayEntryHistoryGreen">0</strong></article>
                 <article><span>RED</span><strong id="goplayEntryHistoryRed">0</strong></article>
@@ -246,7 +276,19 @@
                     <strong id="goplayEntryHistoryRate">—</strong>
                 </article>
             </div>
-            <p class="goplay-entry-history__empty" id="goplayEntryHistoryEmpty">Nenhuma entrada registrada neste período.</p>
+            <section class="goplay-entry-history__chart-panel" aria-labelledby="goplayEntryHistoryChartTitle">
+                <div class="goplay-entry-history__section-heading"><div><h3 id="goplayEntryHistoryChartTitle">Aproveitamento diário</h3><p>Visão global de longo prazo; não depende da sessão selecionada.</p></div></div>
+                <p class="goplay-entry-history__chart-empty" id="goplayEntryHistoryChartEmpty">O gráfico será formado conforme as entradas forem avaliadas. Atualização automática diária à meia-noite.</p>
+                <div class="goplay-entry-history__chart" id="goplayEntryHistoryChart" hidden></div>
+                <small class="goplay-entry-history__help">Cada ponto mostra GREEN ÷ (GREEN + RED) daquele dia. Os dias sem avaliação não entram no cálculo.</small>
+            </section>
+            <div class="goplay-entry-history__list-toolbar">
+                <label><input type="checkbox" id="goplayEntryHistorySelectVisible"><span>Selecionar entradas visíveis</span></label>
+                <span id="goplayEntryHistorySelectedCount">0 selecionadas</span>
+                <button type="button" class="goplay-entry-history__button is-danger" id="goplayEntryHistoryDeleteSelected">EXCLUIR SELECIONADAS</button>
+                <button type="button" class="goplay-entry-history__button is-danger-quiet" id="goplayEntryHistoryClearAll">LIMPAR TODO O HISTÓRICO</button>
+            </div>
+            <p class="goplay-entry-history__empty" id="goplayEntryHistoryEmpty">Nenhuma entrada registrada ainda.</p>
             <div class="goplay-entry-history__list" id="goplayEntryHistoryList" aria-live="polite"></div>
         </section>
 
