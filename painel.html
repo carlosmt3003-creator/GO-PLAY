@@ -23,6 +23,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#030906">
 
+    <style>html.goplay-auth-pending body { visibility: hidden; }</style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js?v=1"></script>
+    <script src="goplay-auth.js?v=1"></script>
+    <script src="goplay-auth-guard.js?v=1"></script>
+
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
 
@@ -47,14 +53,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=202612281435">
-    <link rel="stylesheet" href="goplay-navigation.css?v=202701011600">
+    <link rel="stylesheet" href="goplay-navigation.css?v=202701012100">
     <link rel="stylesheet" href="assets/scanner-duplos/scanner-duplos-v2.css?v=202612292200">
     <link rel="stylesheet" href="agentes-ia.css?v=202612281344">
     <link rel="stylesheet" href="limites.css?v=4">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
     <script src="goplay-intro.js?v=2" defer></script>
     <script src="goplay-navigation.js?v=202701011406" defer></script>
-    <script src="goplay-entry-history.js?v=202701011600"></script>
+    <script src="goplay-entry-history.js?v=202701012041"></script>
 
     <link rel="icon" href="dados.png" type="image/png">
 <link rel="stylesheet" href="premium.css?v=1">
@@ -225,7 +231,7 @@
                 <div>
                     <span class="goplay-menu__eyebrow">GO PLAY · ACOMPANHAMENTO</span>
                     <h2 id="goplayEntryHistoryTitle">Histórico de entradas</h2>
-                    <p>Consulte entradas, sessões e aproveitamento em um histórico local de longo prazo.</p>
+                    <p>Consulte entradas, sessões e aproveitamento desta conta neste dispositivo.</p>
                 </div>
                 <label class="goplay-entry-history__retention" for="goplayEntryHistoryRetention">
                     <span>Período exibido</span>
@@ -280,7 +286,7 @@
                 <div class="goplay-entry-history__section-heading">
                     <div><h3 id="goplayEntryHistoryComparisonTitle">Desempenho por IA e gale</h3><p id="goplayEntryHistoryComparisonSummary">Selecione todas as sessões para ver o longo prazo ou escolha uma sessão no filtro acima.</p></div>
                 </div>
-                <p class="goplay-entry-history__comparison-note">Comparação individual usa somente novas análises iniciadas com uma IA selecionada. Análises com todas entram em <strong>Conjunto</strong>; registros anteriores aparecem como <strong>Legado</strong> e não são atribuídos a IAs. O scanner atual usa uma distribuição histórica comum e sorteia o gale exibido: os percentuais descrevem os registros do scanner, não respostas independentes de APIs de IA. Destaques de IA e gale exigem pelo menos 5 avaliações.</p>
+                <p class="goplay-entry-history__comparison-note">Comparação individual usa somente novas análises iniciadas com uma IA selecionada. Análises com todas entram em <strong>Conjunto</strong>. O arquivo antigo, sem proprietário, fica separado abaixo e não entra nos percentuais. O scanner atual usa uma distribuição histórica comum e sorteia o gale exibido: os percentuais descrevem os registros do scanner, não respostas independentes de APIs de IA. Destaques de IA e gale exigem pelo menos 5 avaliações.</p>
                 <p class="goplay-entry-history__comparison-leader" id="goplayEntryHistoryComparisonLeader" aria-live="polite">Ainda não há amostra suficiente para apontar uma IA líder.</p>
                 <div class="goplay-entry-history__comparison-grid" id="goplayEntryHistoryComparisonGrid" aria-live="polite"></div>
             </section>
@@ -298,6 +304,23 @@
             </div>
             <p class="goplay-entry-history__empty" id="goplayEntryHistoryEmpty">Nenhuma entrada registrada ainda.</p>
             <div class="goplay-entry-history__list" id="goplayEntryHistoryList" aria-live="polite"></div>
+            <section class="goplay-entry-history__sessions goplay-entry-history__legacy" id="goplayEntryHistoryLegacy" aria-labelledby="goplayEntryHistoryLegacyTitle" hidden>
+                <div class="goplay-entry-history__section-heading">
+                    <div><h3 id="goplayEntryHistoryLegacyTitle">Arquivo local anterior</h3><p>Dados gravados antes do Supabase, preservados neste navegador.</p></div>
+                    <span class="goplay-entry-history__compare-tag" id="goplayEntryHistoryLegacyCount"></span>
+                </div>
+                <p class="goplay-entry-history__comparison-note">Esse arquivo global não contém <code>user_id</code>. Validar um usuário antigo neste navegador não prova que cada entrada ou sessão seja dele; por isso, a visualização é somente leitura, não é somada à conta atual e não pode ser migrada automaticamente.</p>
+                <form id="goplayEntryHistoryLegacyForm" class="goplay-entry-history__legacy-form" autocomplete="off">
+                    <label class="goplay-entry-history__control"><span>Usuário local antigo (exato)</span><input id="goplayEntryHistoryLegacyUsername" type="text" autocomplete="username" required></label>
+                    <label class="goplay-entry-history__control"><span>Senha local antiga</span><input id="goplayEntryHistoryLegacyPassword" type="password" autocomplete="current-password" required></label>
+                    <button class="goplay-entry-history__button is-primary" type="submit">VALIDAR E ABRIR SOMENTE PARA LEITURA</button>
+                    <p id="goplayEntryHistoryLegacyMessage" role="status" aria-live="polite"></p>
+                </form>
+                <div id="goplayEntryHistoryLegacyContent" hidden>
+                    <p class="goplay-entry-history__chart-empty" id="goplayEntryHistoryLegacyEmpty" hidden></p>
+                    <div class="goplay-entry-history__session-list" id="goplayEntryHistoryLegacyList" aria-live="polite"></div>
+                </div>
+            </section>
         </section>
 
         <section aria-label="Ferramentas de análise" class="analysis-grid">
@@ -521,7 +544,7 @@
             <div class="certeira-panel">
                 <iframe
                     class="certeira-module-frame"
-                    src="analise-multimodelo/index.html?v=202701011420"
+                    src="analise-multimodelo/index.html?v=202701012041"
                     title="Analisar com todas as IAs"
                     loading="eager"
                     allow="autoplay"
@@ -794,6 +817,9 @@
         <button type="button" class="goplay-menu__link" data-goplay-view="history">
             <span aria-hidden="true">◷</span> Histórico de entradas
         </button>
+        <a class="goplay-menu__link" href="conta.html">
+            <span aria-hidden="true">◎</span> Minha conta
+        </a>
     </div>
 
     <section class="goplay-menu__settings" aria-labelledby="goplaySettingsTitle">
@@ -854,7 +880,7 @@
 <script src="login-diario.js?v=3"></script>
 <script src="agentes-ia.js?v=202612281344"></script>
 <script src="assets/scanner-duplos/scanner-duplos-v2.js?v=202612292200"></script>
-<script src="script.js?v=202612301039"></script>
+<script src="script.js?v=202701012100"></script>
 <script src="qia-cloud-sync.js?v=2026122101"></script>
 <script src="disable-web-push.js?v=1"></script>
 <script src="shortcut-protection.js?v=202612231805"></script>

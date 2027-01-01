@@ -51,7 +51,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="login.css?v=202612231805">
+    <link rel="stylesheet" href="login.css?v=202701012100">
     <link rel="stylesheet" href="goplay-intro.css?v=202612231805">
     <script src="goplay-intro.js?v=3" defer></script>
     <link rel="shortcut icon" href="dados.png" type="image/x-icon">
@@ -169,15 +169,15 @@
                             </div>
 
                             <div class="field stagger" style="--i:1">
-                                <label for="loginUser">Usuário</label>
+                                <label for="loginUser">E-mail</label>
 
                                 <div class="input-wrap">
                                     <svg class="input-icon icon"><use href="#i-user"/></svg>
                                     <input
                                         id="loginUser"
-                                        type="text"
-                                        placeholder="Digite seu usuário"
-                                        autocomplete="username"
+                                        type="email"
+                                        placeholder="Digite seu e-mail"
+                                        autocomplete="email"
                                         spellcheck="false"
                                         autocapitalize="none"
                                     >
@@ -213,9 +213,14 @@
                                     <span class="box">
                                         <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
                                     </span>
-                                    Lembrar meu usuário
+                                    Lembrar meu e-mail
                                 </label>
                             </div>
+
+                            <p class="switch-text stagger" style="--i:3.5">
+                                Esqueceu a senha?
+                                <button type="button" id="forgotPasswordLink">Redefinir</button>
+                            </p>
 
                             <button class="submit-button stagger" style="--i:4" type="submit">
                                 <span class="btn-content">
@@ -238,6 +243,21 @@
                                 Ainda não tem uma conta?
                                 <button type="button" id="createAccountLink">Crie agora →</button>
                             </p>
+
+                            <details class="legacy-account-access" id="legacyAccountAccess">
+                                <summary>Tenho uma conta antiga neste dispositivo</summary>
+                                <p>As contas antigas não tinham e-mail Supabase. Valide aqui o usuário local para preencher o nome na criação da nova conta. A senha antiga é comparada somente neste navegador e não é enviada; o histórico antigo continuará separado e sem atribuição automática.</p>
+                                <div class="field">
+                                    <label for="legacyLoginUsername">Usuário antigo (exato)</label>
+                                    <div class="input-wrap"><svg class="input-icon icon"><use href="#i-user"/></svg><input id="legacyLoginUsername" type="text" autocomplete="username" spellcheck="false" autocapitalize="none"></div>
+                                </div>
+                                <div class="field">
+                                    <label for="legacyLoginPassword">Senha antiga</label>
+                                    <div class="input-wrap"><svg class="input-icon icon"><use href="#i-lock"/></svg><input id="legacyLoginPassword" type="password" autocomplete="current-password"><button type="button" class="toggle-pass" data-target="legacyLoginPassword" aria-label="Mostrar senha"><svg class="i-on icon"><use href="#i-eye"/></svg><svg class="i-off icon"><use href="#i-eye-off"/></svg></button></div>
+                                </div>
+                                <button class="submit-button legacy-account-access__button" id="legacyAccountVerify" type="button">VALIDAR CONTA LOCAL</button>
+                                <p class="form-message" id="legacyAccountMessage" role="status" aria-live="polite"></p>
+                            </details>
 
                         </form>
 
@@ -272,6 +292,14 @@
                             </div>
 
                             <div class="field stagger" style="--i:2">
+                                <label for="registerEmail">E-mail</label>
+                                <div class="input-wrap">
+                                    <svg class="input-icon icon"><use href="#i-user"/></svg>
+                                    <input id="registerEmail" type="email" placeholder="Seu e-mail" autocomplete="email" spellcheck="false" autocapitalize="none">
+                                </div>
+                            </div>
+
+                            <div class="field stagger" style="--i:3">
                                 <label for="registerPassword">Senha</label>
 
                                 <div class="input-wrap">
@@ -299,7 +327,7 @@
                                 </div>
                             </div>
 
-                            <div class="field stagger" style="--i:3">
+                            <div class="field stagger" style="--i:4">
                                 <label for="confirmPassword">Confirmar senha</label>
 
                                 <div class="input-wrap">
@@ -322,7 +350,7 @@
                                 </div>
                             </div>
 
-                            <button class="submit-button stagger" style="--i:4" type="submit">
+                            <button class="submit-button stagger" style="--i:5" type="submit">
                                 <span class="btn-content">
                                     <span class="btn-label">CRIAR MINHA CONTA</span>
                                     <span class="btn-arrow"><svg class="icon"><use href="#i-arrow"/></svg></span>
@@ -333,7 +361,12 @@
 
                             <div class="form-message" id="registerMessage" role="status" aria-live="polite"></div>
 
-                            <p class="switch-text register-switch stagger" style="--i:5">
+                            <p class="field-note show" id="registerPolicyHint" role="note">
+                                <svg class="icon"><use href="#i-shield"/></svg>
+                                <span>Senha: mínimo 6 caracteres, uma letra minúscula, uma maiúscula, um número e um símbolo.</span>
+                            </p>
+
+                            <p class="switch-text register-switch stagger" style="--i:6">
                                 Já possui uma conta?
                                 <button type="button" id="backToLogin">Entrar →</button>
                             </p>
@@ -344,7 +377,7 @@
 
                     <div class="security-note">
                         <span class="security-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
-                        Seus dados estão protegidos neste navegador
+                        E-mail e senha são gerenciados pelo Supabase Auth
                     </div>
 
                 </div>
@@ -488,7 +521,10 @@
 
     </main>
 
-    <script src="login.js?v=24"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js?v=1"></script>
+    <script src="goplay-auth.js?v=2"></script>
+    <script src="login.js?v=27"></script>
     <script src="shortcut-protection.js?v=202612231805"></script>
 
 <script src="premium.js?v=1" defer></script>

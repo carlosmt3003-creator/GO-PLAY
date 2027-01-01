@@ -25,7 +25,7 @@
     function currentUser() {
         try {
             const session = JSON.parse(localStorage.getItem("goplay_session") || "{}");
-            return String(session.username || "").trim().toLowerCase();
+            return String(session.username || "").trim();
         } catch {
             return "";
         }

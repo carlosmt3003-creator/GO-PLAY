@@ -1221,6 +1221,7 @@ const iframePlatformStatus = $("iframePlatformStatus");
 function getPlatformPreferenceUser() {
     try {
         const session = JSON.parse(localStorage.getItem("goplay_session") || "null");
+        if (session?.userId) return `auth:${String(session.userId)}`;
         return String(session?.username || "guest").trim().toLowerCase() || "guest";
     } catch {
         return "guest";

@@ -5,8 +5,10 @@
     const ARCHIVE_KEY = "goplay_ai_entry_history_archive_v2";
     const SESSIONS_KEY = "goplay_ai_entry_sessions_v1";
     const SESSION_STATE_KEY = "goplay_ai_entry_session_state_v1";
+    const LEGACY_USERS_KEY = "goplay_users";
     const RETENTION_KEY = "goplay_ai_entry_history_retention_v1";
     const THRESHOLD_KEY = "goplay_ai_entry_history_threshold_v1";
+    const USER_KEY_SEPARATOR = "__user__";
     const MIN_SESSION_RESULTS = 5;
     const VIEW_OPTIONS = ["all", "24", "48", "72"];
     const COMPARISON_SCHEMA_VERSION = 1;
@@ -26,6 +28,11 @@
     let viewSelect, sessionSelect, sessionButton, sessionState, notice, confirmBox, confirmText, selectedCount;
     let thresholdInput, thresholdHelp, dailyChart, dailyChartEmpty, selectVisible;
     let comparisonGrid, comparisonSummary, comparisonLeader;
+    let legacyArchivePanel, legacyArchiveForm, legacyArchiveContent, legacyArchiveList, legacyArchiveEmpty, legacyArchiveCount, legacyArchiveMessage;
+    let activeUserId = null;
+    let authReady = false;
+    let legacyUnlockedUserId = null;
+    let authRefreshPromise = null;
     let midnightTimer = null;
     const selectedIds = new Set();
 
@@ -33,54 +40,98 @@
         try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; }
         catch (_) { return fallback; }
     }
+    function userScopedKey(baseKey) {
+        if (!authReady || !activeUserId || !/^[a-z0-9_]+$/i.test(String(baseKey || ""))) return null;
+        return `${baseKey}${USER_KEY_SEPARATOR}${activeUserId}`;
+    }
+    function readScoped(baseKey, fallback) {
+        const key = userScopedKey(baseKey);
+        return key ? safeParse(key, fallback) : fallback;
+    }
+    function writeScoped(baseKey, value) {
+        const key = userScopedKey(baseKey);
+        if (!key) return false;
+        try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+        catch (_) { return false; }
+    }
+    function notifyAnalysisFrameIdentity(userId = activeUserId) {
+        try {
+            const frame = document.querySelector(".certeira-module-frame");
+            frame?.contentWindow?.postMessage({
+                type: "goplay:history-identity",
+                userId: typeof userId === "string" ? userId : null
+            }, window.location.origin);
+        } catch (_) { /* O painel continua utilizável sem o iframe incorporado. */ }
+    }
     function validEntry(item) {
-        return item && typeof item.id === "string" && Number.isFinite(Number(item.createdAt));
+        const timestamp = Number(item?.createdAt);
+        return Boolean(item && typeof item.id === "string" && Number.isFinite(timestamp) && Math.abs(timestamp) <= 8640000000000000);
     }
     function readArchive() {
-        const saved = safeParse(ARCHIVE_KEY, null);
-        const archived = Array.isArray(saved) ? saved.filter(validEntry).map(item => ({ ...item, sessionId: item.sessionId || null })) : [];
-        const legacy = safeParse(HISTORY_KEY, []);
-        const merged = new Map(archived.map(item => [item.id, item]));
-        if (Array.isArray(legacy)) legacy.filter(validEntry).forEach(item => { if (!merged.has(item.id)) merged.set(item.id, { ...item, sessionId: item.sessionId || null }); });
-        return [...merged.values()].sort((a, b) => Number(a.createdAt) - Number(b.createdAt));
+        const saved = readScoped(ARCHIVE_KEY, []);
+        return Array.isArray(saved)
+            ? saved.filter(item => validEntry(item) && item.ownerId === activeUserId).map(item => ({ ...item, sessionId: item.sessionId || null }))
+                .sort((a, b) => Number(a.createdAt) - Number(b.createdAt))
+            : [];
     }
     function writeEntries(entries) {
-        let saved = false;
-        try {
-            localStorage.setItem(ARCHIVE_KEY, JSON.stringify(entries));
-            saved = true;
-            // A cópia legada é apenas uma ponte temporária para builds anteriores.
-            try {
-                const cutoff = Date.now() - 72 * 60 * 60 * 1000;
-                localStorage.setItem(HISTORY_KEY, JSON.stringify(entries.filter(item => Number(item.createdAt) >= cutoff)));
-            } catch (_) { /* O arquivo principal já foi salvo; falha na cópia não invalida a gravação. */ }
-        } catch (_) { showNotice("Não foi possível salvar o histórico neste dispositivo. Libere espaço no armazenamento do navegador e tente novamente.", "error"); }
+        if (!authReady || !activeUserId) return false;
+        const safeEntries = entries.filter(validEntry).map(item => ({ ...item, ownerId: activeUserId }));
+        const saved = writeScoped(ARCHIVE_KEY, safeEntries);
+        if (!saved) showNotice("Não foi possível salvar o histórico desta conta neste dispositivo. Libere espaço no navegador e tente novamente.", "error");
         render();
         return saved;
     }
     function readSessions() {
-        const value = safeParse(SESSIONS_KEY, []);
-        return Array.isArray(value) ? value.filter(item => item && typeof item.id === "string" && Number.isFinite(Number(item.startedAt))) : [];
+        const value = readScoped(SESSIONS_KEY, []);
+        return Array.isArray(value) ? value.filter(item => item && item.ownerId === activeUserId && typeof item.id === "string" && Number.isFinite(Number(item.startedAt))) : [];
     }
     function writeSessions(sessions) {
-        try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions)); return true; }
-        catch (_) { showNotice("Não foi possível salvar as sessões neste dispositivo. Libere espaço no armazenamento do navegador.", "error"); return false; }
+        if (!authReady || !activeUserId) return false;
+        const safeSessions = sessions.map(item => ({ ...item, ownerId: activeUserId }));
+        if (writeScoped(SESSIONS_KEY, safeSessions)) return true;
+        showNotice("Não foi possível salvar as sessões desta conta neste dispositivo. Libere espaço no armazenamento do navegador.", "error");
+        return false;
     }
     function activeSessionId() {
-        const state = safeParse(SESSION_STATE_KEY, {});
-        return state && typeof state.activeSessionId === "string" ? state.activeSessionId : null;
+        const state = readScoped(SESSION_STATE_KEY, {});
+        return state && state.ownerId === activeUserId && typeof state.activeSessionId === "string" ? state.activeSessionId : null;
     }
     function setActiveSession(id) {
-        try { localStorage.setItem(SESSION_STATE_KEY, JSON.stringify({ activeSessionId: id || null })); return true; }
-        catch (_) { showNotice("Não foi possível atualizar o estado da sessão neste dispositivo.", "error"); return false; }
+        if (!authReady || !activeUserId) return false;
+        if (writeScoped(SESSION_STATE_KEY, { activeSessionId: id || null, ownerId: activeUserId })) return true;
+        showNotice("Não foi possível atualizar o estado da sessão desta conta neste dispositivo.", "error");
+        return false;
     }
     function readThreshold() {
-        try { const value = Number(localStorage.getItem(THRESHOLD_KEY)); return Number.isInteger(value) && value >= 1 && value <= 100 ? value : 20; }
-        catch (_) { return 20; }
+        const value = Number(readScoped(THRESHOLD_KEY, 20));
+        return Number.isInteger(value) && value >= 1 && value <= 100 ? value : 20;
     }
     function readView() {
-        try { const value = localStorage.getItem(RETENTION_KEY); return VIEW_OPTIONS.includes(value) ? value : "all"; }
-        catch (_) { return "all"; }
+        const value = readScoped(RETENTION_KEY, "all");
+        return VIEW_OPTIONS.includes(value) ? value : "all";
+    }
+    function readLegacyArchive() {
+        const archived = safeParse(ARCHIVE_KEY, []);
+        const recent = safeParse(HISTORY_KEY, []);
+        const merged = new Map();
+        if (Array.isArray(archived)) archived.filter(validEntry).forEach(item => merged.set(item.id, { ...item, sessionId: item.sessionId || null }));
+        if (Array.isArray(recent)) recent.filter(validEntry).forEach(item => { if (!merged.has(item.id)) merged.set(item.id, { ...item, sessionId: item.sessionId || null }); });
+        return [...merged.values()].sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+    }
+    function readLegacySessions() {
+        const sessions = safeParse(SESSIONS_KEY, []);
+        return Array.isArray(sessions) ? sessions.filter(item => item && typeof item.id === "string" && Number.isFinite(Number(item.startedAt))) : [];
+    }
+    async function verifyLegacyCredentials(username, password) {
+        if (!username || !password || !window.crypto?.subtle) return false;
+        const users = safeParse(LEGACY_USERS_KEY, []);
+        if (!Array.isArray(users)) return false;
+        const legacyUser = users.find(item => item && item.username === username);
+        if (!legacyUser || typeof legacyUser.passwordHash !== "string") return false;
+        const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(password));
+        const hash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, "0")).join("");
+        return hash === legacyUser.passwordHash;
     }
     function idForEntry() {
         try { if (typeof crypto.randomUUID === "function") return crypto.randomUUID(); } catch (_) { /* fallback */ }
@@ -215,7 +266,6 @@
         const bestRate = eligible.length ? Math.max(...eligible.map(model => model.stats.percentage)) : null;
         const bestIds = bestRate === null ? [] : eligible.filter(model => model.stats.percentage === bestRate).map(model => model.id);
         const ensembleEntries = entries.filter(entry => entry.comparisonSchemaVersion === COMPARISON_SCHEMA_VERSION && entry.analysisScope === "ensemble" && Array.isArray(entry.modelIds) && entry.modelIds.length > 1 && isRated(entry));
-        const legacyEntries = entries.filter(entry => !entry.comparisonSchemaVersion);
         const scopeText = selectedSession === "all" ? "Todas as sessões" : selectedSession === "none" ? "Entradas sem sessão" : sessionTitle(sessions.find(item => item.id === selectedSession) || { number: "—" });
         const periodText = readView() === "all" ? "todo o histórico" : `últimas ${readView()} horas`;
         if (comparisonSummary) comparisonSummary.textContent = `Visão atual: ${scopeText} · ${periodText}. Para comparar uma sessão, selecione-a no filtro “Resumo e entradas” acima.`;
@@ -231,12 +281,61 @@
             tone: "is-model"
         }));
         cards.push(comparisonCardMarkup({ title: "Todas as IAs", tag: "CONJUNTO", entries: ensembleEntries, tone: "is-ensemble" }));
-        cards.push(comparisonCardMarkup({ title: "Total GO PLAY", tag: "GERAL · INCLUI LEGADO", entries, tone: "is-total" }));
-        cards.push(comparisonCardMarkup({ title: "Histórico anterior", tag: `LEGADO · ${legacyEntries.length} ENTRADAS`, entries: legacyEntries, tone: "is-legacy" }));
+        cards.push(comparisonCardMarkup({ title: "Minha conta", tag: "DADOS DESTA CONTA", entries, tone: "is-total" }));
         comparisonGrid.innerHTML = cards.join("");
+    }
+    function renderLegacyArchive() {
+        if (!legacyArchivePanel) return;
+        const authenticated = authReady && Boolean(activeUserId);
+        legacyArchivePanel.hidden = !authenticated;
+        if (!authenticated) return;
+        const unlocked = legacyUnlockedUserId === activeUserId;
+        if (legacyArchiveForm) legacyArchiveForm.hidden = unlocked;
+        if (legacyArchiveContent) legacyArchiveContent.hidden = !unlocked;
+        if (!unlocked) {
+            if (legacyArchiveList) legacyArchiveList.replaceChildren();
+            if (legacyArchiveCount) legacyArchiveCount.textContent = "";
+            if (legacyArchiveEmpty) legacyArchiveEmpty.hidden = true;
+            return;
+        }
+        const entries = readLegacyArchive();
+        const sessions = readLegacySessions();
+        const sessionsById = new Map(sessions.map(item => [item.id, item]));
+        const oldState = safeParse(SESSION_STATE_KEY, {});
+        const activeLegacy = typeof oldState?.activeSessionId === "string" ? oldState.activeSessionId : null;
+        if (legacyArchiveCount) legacyArchiveCount.textContent = `${entries.length} entrada(s) · ${sessions.length} sessão(ões) antigas · sem proprietário verificável${activeLegacy ? " · havia uma sessão aberta no arquivo" : ""}`;
+        if (legacyArchiveEmpty) {
+            legacyArchiveEmpty.hidden = entries.length > 0;
+            legacyArchiveEmpty.textContent = entries.length ? "" : "Nenhuma entrada válida foi encontrada nas chaves antigas deste navegador.";
+        }
+        if (!legacyArchiveList) return;
+        legacyArchiveList.replaceChildren();
+        entries.forEach(entry => {
+            const feedback = entry.feedback === "green" ? "GREEN" : entry.feedback === "red" ? "RED" : entry.status === "NÃO CONCLUÍDA" ? "NÃO CONCLUÍDA" : "SEM RESULTADO";
+            const statusClass = entry.feedback === "green" ? "is-green" : entry.feedback === "red" ? "is-red" : entry.status === "NÃO CONCLUÍDA" ? "is-incomplete" : "is-pending";
+            const session = sessionsById.get(entry.sessionId);
+            const models = Array.isArray(entry.models) && entry.models.length ? entry.models.join(" · ") : "IA não identificada";
+            const card = document.createElement("article");
+            card.className = "goplay-entry-history__item goplay-entry-history__legacy-item";
+            const prediction = entry.prediction ? `<p class="goplay-entry-history__prediction">${escapeHTML(entry.prediction)}</p>` : "";
+            const gale = entry.gale ? `<span class="goplay-entry-history__gale">${escapeHTML(entry.gale)}</span>` : "";
+            card.innerHTML = `<div class="goplay-entry-history__item-head"><div><strong>${escapeHTML(entry.mode === "football" ? "FOOTBALL" : "MEGA SIC BAC")}</strong><span>${escapeHTML(models)}</span></div><b class="goplay-entry-history__status ${statusClass}">${feedback}</b></div>${prediction}<div class="goplay-entry-history__item-foot"><time datetime="${new Date(Number(entry.createdAt)).toISOString()}">${escapeHTML(formatDate(entry.createdAt))}</time>${gale}<span class="goplay-entry-history__session-tag">${escapeHTML(session ? sessionTitle(session) : "Sessão sem atribuição")}</span></div>`;
+            legacyArchiveList.append(card);
+        });
     }
     function render() {
         if (!list) return;
+        if (!authReady || !activeUserId) {
+            list.replaceChildren();
+            if (empty) { empty.hidden = false; empty.textContent = authReady ? "Entre com sua conta Supabase para abrir o histórico desta conta." : "Validando a sessão Supabase…"; }
+            if (totalCount) totalCount.textContent = "0";
+            if (greenCount) greenCount.textContent = "0";
+            if (redCount) redCount.textContent = "0";
+            if (efficiencyValue) efficiencyValue.textContent = "—";
+            if (efficiencyLabel) efficiencyLabel.textContent = "SESSÃO NECESSÁRIA";
+            renderLegacyArchive();
+            return;
+        }
         const allEntries = readArchive();
         const sessions = readSessions();
         const selectedSession = sessionSelect?.value || "all";
@@ -294,6 +393,7 @@
         const sessionsContainer = document.getElementById("goplayEntryHistorySessions");
         if (sessionsContainer) sessionsContainer.innerHTML = sessionStatsMarkup(sessions, allEntries);
         renderComparison(entries, selectedSession, sessions);
+        renderLegacyArchive();
         const threshold = readThreshold();
         if (thresholdInput && thresholdInput.value !== String(threshold)) thresholdInput.value = String(threshold);
         if (thresholdHelp) thresholdHelp.textContent = `Avisar quando a sessão atingir ${threshold}% ou menos, após pelo menos ${MIN_SESSION_RESULTS} resultados GREEN/RED. O aviso recomenda uma pausa, mas não bloqueia novas entradas.`;
@@ -322,12 +422,13 @@
     }
     const api = {
         create(details = {}) {
+            if (!authReady || !activeUserId) return null;
             const now = Date.now();
             const active = activeSessionId();
             const session = readSessions().find(item => item.id === active && !item.endedAt);
             const modelIds = Array.isArray(details.modelIds) ? details.modelIds.map(String) : [];
             const analysisScope = modelIds.length === 1 ? "individual" : modelIds.length > 1 ? "ensemble" : "unattributed";
-            const entry = { id: idForEntry(), createdAt: now, expiresAt: now + 72 * 60 * 60 * 1000, mode: details.mode === "football" ? "football" : "mega", modelIds, models: Array.isArray(details.models) ? details.models.map(String) : [], comparisonSchemaVersion: COMPARISON_SCHEMA_VERSION, analysisScope, modelResults: {}, status: "ANALISANDO", prediction: "", gale: "", feedback: "pending", sessionId: session ? session.id : null };
+            const entry = { id: idForEntry(), ownerId: activeUserId, createdAt: now, expiresAt: now + 72 * 60 * 60 * 1000, mode: details.mode === "football" ? "football" : "mega", modelIds, models: Array.isArray(details.models) ? details.models.map(String) : [], comparisonSchemaVersion: COMPARISON_SCHEMA_VERSION, analysisScope, modelResults: {}, status: "ANALISANDO", prediction: "", gale: "", feedback: "pending", sessionId: session ? session.id : null };
             writeEntries([...readArchive(), entry]);
             return entry.id;
         },
@@ -359,9 +460,10 @@
         },
         interrupt(id) { return updateEntry(id, entry => ({ ...entry, status: "NÃO CONCLUÍDA", feedback: "incomplete" })); },
         startSession() {
+            if (!authReady || !activeUserId) return { ok: false, reason: "auth" };
             if (activeSessionId()) return { ok: false, reason: "active" };
             const sessions = readSessions();
-            const session = { id: idForSession(), number: sessions.reduce((max, item) => Math.max(max, Number(item.number) || 0), 0) + 1, startedAt: Date.now(), endedAt: null, thresholdAlerted: false };
+            const session = { id: idForSession(), ownerId: activeUserId, number: sessions.reduce((max, item) => Math.max(max, Number(item.number) || 0), 0) + 1, startedAt: Date.now(), endedAt: null, thresholdAlerted: false };
             if (!writeSessions([...sessions, session]) || !setActiveSession(session.id)) return { ok: false, reason: "storage" };
             render(); return { ok: true, session };
         },
@@ -375,7 +477,7 @@
         },
         setThreshold(value) {
             const threshold = Number(value); if (!Number.isInteger(threshold) || threshold < 1 || threshold > 100) return false;
-            try { localStorage.setItem(THRESHOLD_KEY, String(threshold)); } catch (_) { showNotice("Não foi possível salvar esse limite no dispositivo.", "error"); return false; }
+            if (!authReady || !activeUserId || !writeScoped(THRESHOLD_KEY, threshold)) { showNotice("Não foi possível salvar esse limite para sua conta neste dispositivo.", "error"); return false; }
             render();
             const active = activeSessionId(); if (active) checkSessionLimit(active);
             return true;
@@ -386,17 +488,53 @@
             return writeEntries(readArchive().filter(entry => !remove.has(entry.id)));
         },
         clearAll() {
+            if (!authReady || !activeUserId) return false;
             if (!writeEntries([]) || !writeSessions([]) || !setActiveSession(null)) return false;
-            try { localStorage.removeItem(HISTORY_KEY); } catch (_) { /* arquivo v2 já está vazio */ }
+            writeScoped(RETENTION_KEY, "all");
+            writeScoped(THRESHOLD_KEY, 20);
             selectedIds.clear(); render(); return true;
-        }
+        },
+        getUserStorageKey(baseKey) { return userScopedKey(baseKey); }
     };
     window.GOPlayEntryHistory = api;
+
+    let authGeneration = 0;
+    async function refreshAuthIdentity() {
+        if (authRefreshPromise) return authRefreshPromise;
+        const generation = authGeneration;
+        const previousUserId = activeUserId;
+        authReady = false;
+        activeUserId = null;
+        if (previousUserId) legacyUnlockedUserId = null;
+        render();
+        const refreshPromise = (async () => {
+            let nextUserId = null;
+            try {
+                const result = await window.GOPlayAuth?.getAuthenticatedProfile();
+                const candidate = result?.user?.id;
+                const validUuid = typeof candidate === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate);
+                if (!result?.error && validUuid && result.user.id === result.profile?.user_id) nextUserId = result.user.id;
+            } catch (_) { /* Sem validação remota, nenhum namespace fica ativo. */ }
+            if (generation !== authGeneration) return activeUserId;
+            if (nextUserId !== previousUserId) {
+                selectedIds.clear();
+                legacyUnlockedUserId = null;
+            }
+            activeUserId = nextUserId;
+            authReady = true;
+            render();
+            notifyAnalysisFrameIdentity(activeUserId);
+            return activeUserId;
+        })();
+        authRefreshPromise = refreshPromise;
+        try { return await refreshPromise; }
+        finally { if (authRefreshPromise === refreshPromise) authRefreshPromise = null; }
+    }
 
     function requestDelete(kind) {
         if (!confirmBox || !confirmText) return;
         confirmBox.dataset.kind = kind;
-        confirmText.textContent = kind === "all" ? "Isso excluirá todas as entradas e sessões deste dispositivo, inclusive a sessão ativa. Esta ação não pode ser desfeita." : `Excluir ${selectedIds.size} entrada(s) selecionada(s)? As sessões permanecem registradas. Esta ação não pode ser desfeita.`;
+        confirmText.textContent = kind === "all" ? "Isso excluirá somente o histórico, as sessões e as preferências desta conta neste dispositivo. O arquivo antigo sem proprietário será preservado e não será alterado." : `Excluir ${selectedIds.size} entrada(s) selecionada(s) desta conta? As sessões permanecem registradas. Esta ação não pode ser desfeita.`;
         confirmBox.hidden = false;
         clearNotice();
         document.getElementById("goplayEntryHistoryConfirmDelete")?.focus();
@@ -427,14 +565,39 @@
         comparisonGrid = document.getElementById("goplayEntryHistoryComparisonGrid");
         comparisonSummary = document.getElementById("goplayEntryHistoryComparisonSummary");
         comparisonLeader = document.getElementById("goplayEntryHistoryComparisonLeader");
-        // Migra os registros ainda existentes no esquema v1 para o arquivo permanente local.
-        const currentArchive = safeParse(ARCHIVE_KEY, null);
-        if (!Array.isArray(currentArchive)) {
-            const legacy = safeParse(HISTORY_KEY, []);
-            try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(Array.isArray(legacy) ? legacy.filter(validEntry).map(entry => ({ ...entry, sessionId: entry.sessionId || null })) : [])); }
-            catch (_) { showNotice("Não foi possível migrar o histórico para armazenamento de longo prazo. Libere espaço no navegador.", "error"); }
-        }
-        if (viewSelect) { viewSelect.value = readView(); viewSelect.addEventListener("change", () => { try { localStorage.setItem(RETENTION_KEY, VIEW_OPTIONS.includes(viewSelect.value) ? viewSelect.value : "all"); } catch (_) { /* filtro em memória */ } render(); }); }
+        legacyArchivePanel = document.getElementById("goplayEntryHistoryLegacy");
+        legacyArchiveForm = document.getElementById("goplayEntryHistoryLegacyForm");
+        legacyArchiveContent = document.getElementById("goplayEntryHistoryLegacyContent");
+        legacyArchiveList = document.getElementById("goplayEntryHistoryLegacyList");
+        legacyArchiveEmpty = document.getElementById("goplayEntryHistoryLegacyEmpty");
+        legacyArchiveCount = document.getElementById("goplayEntryHistoryLegacyCount");
+        legacyArchiveMessage = document.getElementById("goplayEntryHistoryLegacyMessage");
+        if (legacyArchiveForm) legacyArchiveForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const usernameInput = document.getElementById("goplayEntryHistoryLegacyUsername");
+            const passwordInput = document.getElementById("goplayEntryHistoryLegacyPassword");
+            const submit = legacyArchiveForm.querySelector("button[type='submit']");
+            if (!authReady || !activeUserId || !usernameInput || !passwordInput) return;
+            const validatingUserId = activeUserId;
+            const username = usernameInput.value;
+            const password = passwordInput.value;
+            if (submit) submit.disabled = true;
+            try {
+                const verified = await verifyLegacyCredentials(username, password);
+                if (!verified || !authReady || activeUserId !== validatingUserId) {
+                    if (legacyArchiveMessage) { legacyArchiveMessage.textContent = "Não foi possível validar essa conta local neste navegador."; legacyArchiveMessage.dataset.state = "error"; }
+                    return;
+                }
+                legacyUnlockedUserId = validatingUserId;
+                usernameInput.value = "";
+                passwordInput.value = "";
+                if (legacyArchiveMessage) { legacyArchiveMessage.textContent = "Conta local reconhecida. O arquivo abaixo continua sem proprietário verificável e não será vinculado à sua conta Supabase."; legacyArchiveMessage.dataset.state = "success"; }
+                renderLegacyArchive();
+            } catch (_) {
+                if (legacyArchiveMessage) { legacyArchiveMessage.textContent = "A verificação local não está disponível neste navegador."; legacyArchiveMessage.dataset.state = "error"; }
+            } finally { if (submit) submit.disabled = false; }
+        });
+        if (viewSelect) { viewSelect.value = readView(); viewSelect.addEventListener("change", () => { writeScoped(RETENTION_KEY, VIEW_OPTIONS.includes(viewSelect.value) ? viewSelect.value : "all"); render(); }); }
         if (sessionSelect) sessionSelect.addEventListener("change", render);
         if (sessionButton) sessionButton.addEventListener("click", () => {
             const result = activeSessionId() ? api.endSession() : api.startSession();
@@ -468,12 +631,37 @@
         document.getElementById("goplayEntryHistoryCancelDelete")?.addEventListener("click", () => { confirmBox.hidden = true; });
         document.getElementById("goplayEntryHistoryDismissNotice")?.addEventListener("click", clearNotice);
         render();
+        refreshAuthIdentity();
     }
     window.addEventListener("storage", event => {
-        if ([HISTORY_KEY, ARCHIVE_KEY, SESSIONS_KEY, SESSION_STATE_KEY, RETENTION_KEY, THRESHOLD_KEY].includes(event.key)) render();
+        if (activeUserId && typeof event.key === "string" && event.key.endsWith(`${USER_KEY_SEPARATOR}${activeUserId}`)) render();
     });
-    window.addEventListener("pageshow", render);
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") render(); });
+    window.addEventListener("message", event => {
+        if (event.origin !== window.location.origin || event.data?.type !== "goplay:request-history-identity") return;
+        const frame = document.querySelector(".certeira-module-frame");
+        if (!frame?.contentWindow || event.source !== frame.contentWindow) return;
+        notifyAnalysisFrameIdentity(activeUserId);
+    });
+    window.addEventListener("goplay:authenticated", refreshAuthIdentity);
+    window.addEventListener("goplay:supabase-auth-state", event => {
+        const authEvent = event.detail?.event;
+        if (authEvent === "SIGNED_OUT") {
+            authGeneration += 1;
+            authRefreshPromise = null;
+            activeUserId = null;
+            authReady = true;
+            legacyUnlockedUserId = null;
+            selectedIds.clear();
+            render();
+            notifyAnalysisFrameIdentity(null);
+        } else if (["SIGNED_IN", "INITIAL_SESSION", "TOKEN_REFRESHED", "USER_UPDATED"].includes(authEvent)) {
+            authGeneration += 1;
+            authRefreshPromise = null;
+            refreshAuthIdentity();
+        }
+    });
+    window.addEventListener("pageshow", () => { refreshAuthIdentity(); render(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshAuthIdentity(); });
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeUI, { once: true });
     else initializeUI();
 })();

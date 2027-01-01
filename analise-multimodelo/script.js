@@ -6,7 +6,6 @@
     const DURACAO_RETORNO_GALE = Object.freeze({ "SEM GALE": 25_000, G1: 25_000, G2: 25_000 });
     const LIMITE_RESULTADO_MS = 35_000;
     const DURACAO_CARREGAMENTO_TESTE = 10_000;
-    try { localStorage.removeItem("goplay_entry_profile_v1"); } catch (_) { /* Limpa qualquer perfil local da funcionalidade removida. */ }
     const BLOQUEIO_IA = 150_000;
     const SEM_COOLDOWN_IA = true;
     const PENDING_ANALYSIS_KEY = "goplay_mm_v3_pending_analysis";
@@ -59,6 +58,7 @@
     let resultActive = false;
     let activeResultFeedback = null;
     let activeHistoryEntryId = null;
+    let activeSnapshotKeys = null;
     let greenFeedbackAudio = null;
     let claudePreviewCompleted = false;
     let masterAudioMuted = readAudioMutePreference(MASTER_AUDIO_MUTE_KEY);
@@ -128,14 +128,17 @@
     }
 
     function keyFor(_mode, modelId) {
-        return `goplay_mm_v3_${modelId}_cooldown`;
+        const keys = activeSnapshotKeys || currentSnapshotKeys();
+        return keys ? `goplay_mm_v3_${modelId}_cooldown__user__${keys.userId}` : null;
     }
 
     function startKeyFor(mode, modelId) {
-        return `${keyFor(mode, modelId)}_started_at`;
+        const key = keyFor(mode, modelId);
+        return key ? `${key}_started_at` : null;
     }
 
     function readTime(key) {
+        if (!key) return 0;
         try { return Number(localStorage.getItem(key)) || 0; }
         catch (_) { return 0; }
     }
@@ -143,15 +146,49 @@
     function writeCooldown(mode, modelId, startedAt, endsAt) {
         cooldownStartMemory[modelId] = startedAt;
         cooldownMemory[modelId] = endsAt;
+        const endKey = keyFor(mode, modelId);
+        const startKey = startKeyFor(mode, modelId);
+        if (!endKey || !startKey) return;
         try {
-            localStorage.setItem(keyFor(mode, modelId), String(endsAt));
-            localStorage.setItem(startKeyFor(mode, modelId), String(startedAt));
+            localStorage.setItem(endKey, String(endsAt));
+            localStorage.setItem(startKey, String(startedAt));
         } catch (_) { /* A memória mantém o progresso durante esta sessão. */ }
     }
 
+    function userScopedStorageKey(baseKey) {
+        try { return hostContext.window?.GOPlayEntryHistory?.getUserStorageKey?.(baseKey) || null; }
+        catch (_) { return null; }
+    }
+
+    function pendingAnalysisStorageKey() {
+        return userScopedStorageKey(PENDING_ANALYSIS_KEY);
+    }
+
+    function snapshotKeysFromPendingKey(pendingKey) {
+        const prefix = `${PENDING_ANALYSIS_KEY}__user__`;
+        if (typeof pendingKey !== "string" || !pendingKey.startsWith(prefix)) return null;
+        const userId = pendingKey.slice(prefix.length);
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return null;
+        const suffix = `__user__${userId}`;
+        return {
+            userId,
+            pending: `${PENDING_ANALYSIS_KEY}${suffix}`,
+            result: `${PAUSED_RESULT_KEY}${suffix}`,
+            cooldowns: `${PAUSED_COOLDOWNS_KEY}${suffix}`
+        };
+    }
+
+    function currentSnapshotKeys() {
+        return snapshotKeysFromPendingKey(pendingAnalysisStorageKey());
+    }
+
+    activeSnapshotKeys = currentSnapshotKeys();
+
     function savePendingAnalysis(mode, stages, historyEntryId) {
+        const key = activeSnapshotKeys?.pending || pendingAnalysisStorageKey();
+        if (!key) return;
         try {
-            localStorage.setItem(PENDING_ANALYSIS_KEY, JSON.stringify({
+            localStorage.setItem(key, JSON.stringify({
                 mode,
                 modelIds: stages.map(model => model.id),
                 historyEntryId,
@@ -161,13 +198,19 @@
     }
 
     function clearPendingAnalysis() {
-        try { localStorage.removeItem(PENDING_ANALYSIS_KEY); }
+        const key = activeSnapshotKeys?.pending || pendingAnalysisStorageKey();
+        if (!key) return;
+        try { localStorage.removeItem(key); }
         catch (_) { /* A análise e o cooldown continuam válidos em memória. */ }
     }
 
     function recoverPendingAnalysis() {
+        const key = pendingAnalysisStorageKey();
+        if (!key) return false;
+        activeSnapshotKeys = snapshotKeysFromPendingKey(key);
+        if (!activeSnapshotKeys) return false;
         let pending;
-        try { pending = JSON.parse(localStorage.getItem(PENDING_ANALYSIS_KEY) || "null"); }
+        try { pending = JSON.parse(localStorage.getItem(key) || "null"); }
         catch (_) { clearPendingAnalysis(); return false; }
         if (!pending || !Array.isArray(pending.modelIds)) return false;
 
@@ -328,16 +371,19 @@
     }
 
     function clearPausedResultSnapshot() {
-        try { localStorage.removeItem(PAUSED_RESULT_KEY); }
+        const keys = activeSnapshotKeys || currentSnapshotKeys();
+        if (!keys) return;
+        try { localStorage.removeItem(keys.result); }
         catch (_) { /* A caixa permanece funcional nesta sessão. */ }
     }
 
     function readPausedResultSnapshot() {
+        const keys = activeSnapshotKeys || currentSnapshotKeys();
+        if (!keys) return null;
         try {
-            const value = JSON.parse(localStorage.getItem(PAUSED_RESULT_KEY) || "null");
-            return value && Array.isArray(value.modelIds) ? value : null;
+            const value = JSON.parse(localStorage.getItem(keys.result) || "null");
+            return value && value.ownerId === keys.userId && Array.isArray(value.modelIds) ? value : null;
         } catch (_) {
-            clearPausedResultSnapshot();
             return null;
         }
     }
@@ -381,16 +427,18 @@
     }
 
     function persistActiveResultSnapshot(remainingMs) {
+        const keys = activeSnapshotKeys || currentSnapshotKeys();
         const box = document.getElementById("gptScanResult");
         const winner = document.getElementById("gptScanResultWinner");
         const secondary = document.getElementById("gptScanResultSecondary");
         const gale = document.getElementById("gptScanResultGale");
-        if (!box || !winner || !secondary) return;
+        if (!keys || !box || !winner || !secondary) return;
         const hasFeedback = activeResultFeedback === "green" || activeResultFeedback === "red";
         const boundedRemainingMs = hasFeedback
             ? Math.max(0, Math.min(LIMITE_RESULTADO_MS, Math.ceil(Number(remainingMs) || 0)))
             : null;
         const snapshot = {
+            ownerId: keys.userId,
             mode: analysisMode,
             modelIds: selectedStages.map(model => model.id),
             historyEntryId: activeHistoryEntryId,
@@ -408,7 +456,7 @@
             galeLevel: gale?.dataset.level || "",
             feedback: activeResultFeedback
         };
-        try { localStorage.setItem(PAUSED_RESULT_KEY, JSON.stringify(snapshot)); }
+        try { localStorage.setItem(keys.result, JSON.stringify(snapshot)); }
         catch (_) { /* A caixa segue contando normalmente se o armazenamento estiver indisponível. */ }
     }
 
@@ -475,6 +523,8 @@
 
     function restorePausedResult() {
         if (document.visibilityState === "hidden" || resultActive) return false;
+        activeSnapshotKeys = currentSnapshotKeys();
+        if (!activeSnapshotKeys) return false;
         const snapshot = readPausedResultSnapshot();
         if (!snapshot) return false;
         const stages = models.filter(model => snapshot.modelIds.includes(model.id));
@@ -749,9 +799,12 @@
     function clearModelCooldown(mode, modelId) {
         delete cooldownMemory[modelId];
         delete cooldownStartMemory[modelId];
+        const endKey = keyFor(mode, modelId);
+        const startKey = startKeyFor(mode, modelId);
+        if (!endKey || !startKey) return;
         try {
-            localStorage.removeItem(keyFor(mode, modelId));
-            localStorage.removeItem(startKeyFor(mode, modelId));
+            localStorage.removeItem(endKey);
+            localStorage.removeItem(startKey);
         } catch (_) { /* A limpeza visual não depende do armazenamento. */ }
     }
 
@@ -857,13 +910,16 @@
     }
 
     function readPausedCooldowns() {
+        const keys = activeSnapshotKeys || currentSnapshotKeys();
+        if (!keys) return [];
         try {
-            const value = JSON.parse(localStorage.getItem(PAUSED_COOLDOWNS_KEY) || "[]");
+            const value = JSON.parse(localStorage.getItem(keys.cooldowns) || "[]");
             return Array.isArray(value) ? value.filter(item => item && typeof item.modelId === "string") : [];
         } catch (_) { return []; }
     }
 
     function pauseCooldownsForBackground() {
+        const keys = activeSnapshotKeys || currentSnapshotKeys();
         const pausedByModel = new Map(readPausedCooldowns().map(item => [item.modelId, item]));
         const mode = getGameMode();
         const now = Date.now();
@@ -882,8 +938,8 @@
 
         try {
             const snapshot = [...pausedByModel.values()].filter(item => Number(item.remainingMs) > 0);
-            if (snapshot.length) localStorage.setItem(PAUSED_COOLDOWNS_KEY, JSON.stringify(snapshot));
-            else localStorage.removeItem(PAUSED_COOLDOWNS_KEY);
+            if (keys && snapshot.length) localStorage.setItem(keys.cooldowns, JSON.stringify(snapshot));
+            else if (keys) localStorage.removeItem(keys.cooldowns);
         } catch (_) { /* A sessão segue sem persistência se o armazenamento estiver indisponível. */ }
 
         if (cooldownInterval !== null) {
@@ -898,8 +954,10 @@
 
     function resumePausedCooldowns() {
         if (document.visibilityState === "hidden") return;
+        const keys = activeSnapshotKeys || currentSnapshotKeys();
+        if (!keys) return;
         if (SEM_COOLDOWN_IA) {
-            try { localStorage.removeItem(PAUSED_COOLDOWNS_KEY); }
+            try { localStorage.removeItem(keys.cooldowns); }
             catch (_) { /* A liberação permanece ativa mesmo sem acesso ao armazenamento. */ }
             return;
         }
@@ -916,7 +974,7 @@
             writeCooldown(mode, item.modelId, now - (totalMs - remainingMs), now + remainingMs);
         });
 
-        try { localStorage.removeItem(PAUSED_COOLDOWNS_KEY); }
+        try { localStorage.removeItem(keys.cooldowns); }
         catch (_) { /* A memória mantém os temporizadores durante esta sessão. */ }
         updateSelectionControls();
         if (models.some(model => isModelLocked(model.id))) ensureCooldownRefresh();
@@ -1016,6 +1074,16 @@
             return;
         }
         if (running || resultActive) return;
+        const snapshotKeys = currentSnapshotKeys();
+        if (!snapshotKeys) {
+            if (elements.platformGateStatus) {
+                elements.platformGateStatus.textContent = "Validando sua conta do GO PLAY. Aguarde e tente novamente.";
+                elements.platformGateStatus.hidden = false;
+            }
+            updateSelectionControls();
+            return;
+        }
+        activeSnapshotKeys = snapshotKeys;
         const mode = getGameMode();
         const selectedValue = forcedModel || $("input[name='analysisModel']:checked")?.value || "all";
         const chosen = selectedValue === "all" ? models : models.filter(model => model.id === selectedValue);
@@ -1121,9 +1189,20 @@
         applyResultFeedback(button.dataset.resultFeedback);
     });
     window.addEventListener("message", event => {
-        if (event.origin !== window.location.origin || event.data?.type !== "goplay:volume-feedback") return;
+        if (event.origin !== window.location.origin) return;
+        if (event.data?.type === "goplay:history-identity") {
+            if (event.source !== window.parent) return;
+            const nextUserId = typeof event.data.userId === "string" ? event.data.userId : null;
+            if (nextUserId !== (activeSnapshotKeys?.userId || null)) window.location.reload();
+            return;
+        }
+        if (event.data?.type !== "goplay:volume-feedback") return;
         applyResultFeedback(event.data.feedback);
     });
+    if (hostContext.window) {
+        try { window.parent.postMessage({ type: "goplay:request-history-identity" }, window.location.origin); }
+        catch (_) { /* Sem host, a análise segue bloqueada até existir identidade scoped. */ }
+    }
     elements.generate.addEventListener("click", () => startAnalysis("all"));
     elements.close?.addEventListener("click", closePanel);
     elements.mute?.addEventListener("click", toggleMute);

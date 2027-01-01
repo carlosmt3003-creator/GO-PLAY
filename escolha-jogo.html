@@ -6,10 +6,15 @@
   <meta name="theme-color" content="#07110d">
   <title>Mega Sic Bac | GO PLAY</title>
   <link rel="stylesheet" href="jogos.css?v=202612281327">
-<link rel="stylesheet" href="premium.css?v=1">
+  <link rel="stylesheet" href="premium.css?v=1">
   <link rel="stylesheet" href="android-updater.css?v=1">
   <script src="disable-web-push.js?v=1" defer></script>
   <link rel="stylesheet" href="botao-app.css?v=1">
+  <style>html.goplay-auth-pending body { visibility: hidden; }</style>
+  <script>document.documentElement.classList.add("goplay-auth-pending");</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=1"></script>
+  <script src="goplay-auth.js?v=2"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -53,30 +58,34 @@
   </main>
 
   <script>
-    (() => {
-      let session = null;
-      let users = [];
-      try {
-        session = JSON.parse(localStorage.getItem("goplay_session") || "null");
-        users = JSON.parse(localStorage.getItem("goplay_users") || "[]");
-      } catch (error) {
-        session = null;
-      }
-
-      const username = String(session?.username || "").trim().toLowerCase();
-      const validSession = username && Array.isArray(users) && users.some(
-        user => String(user.username || "").trim().toLowerCase() === username
-      );
-      if (!validSession) {
-        try { localStorage.removeItem("goplay_session"); } catch (error) { /* armazenamento indisponível */ }
-        window.location.replace("index.html");
+    (async () => {
+      const auth = window.GOPlayAuth;
+      if (!auth) {
+        window.location.replace("index.html?auth=unavailable");
         return;
       }
-
-      document.getElementById("logoutButton").addEventListener("click", () => {
-        try { localStorage.removeItem("goplay_session"); } catch (error) { /* armazenamento indisponível */ }
-        window.location.replace("index.html");
-      });
+      try {
+        const current = await auth.getAuthenticatedProfile();
+        if (!current.user || !current.profile) {
+          window.location.replace("index.html");
+          return;
+        }
+        document.documentElement.classList.remove("goplay-auth-pending");
+        document.getElementById("logoutButton").addEventListener("click", async event => {
+          const button = event.currentTarget;
+          button.disabled = true;
+          const { error } = await auth.signOut();
+          if (error) {
+            button.disabled = false;
+            button.textContent = "TENTAR SAIR NOVAMENTE";
+            return;
+          }
+          window.location.replace("index.html");
+        });
+      } catch (_) {
+        auth.clearCompatibilitySession();
+        window.location.replace("index.html?auth=unavailable");
+      }
     })();
   </script>
   <script src="shortcut-protection.js?v=202612231805"></script>

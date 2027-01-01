@@ -105,6 +105,7 @@
     color: #cfddd3;
     font: 650 13px/1.2 Inter, system-ui, sans-serif;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
     transition: border-color .18s ease, background .18s ease, color .18s ease;
 }
@@ -281,10 +282,19 @@ body.goplay-menu-open { overflow: hidden; }
 .goplay-entry-history__select { display: inline-flex; align-items: center; gap: 6px; color: #809087; font-size: 9px; }
 .goplay-entry-history__session-tag { color: #75d998; font-size: 9px; font-weight: 700; }
 .goplay-entry-history__item-foot time { color: #829187; }
+.goplay-entry-history__legacy-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; gap: 10px; margin-top: 12px; }
+.goplay-entry-history__legacy-form input { width: 100%; min-height: 40px; padding: 0 11px; border: 1px solid rgba(127,157,137,.25); border-radius: 10px; background: #0b1510; color: #eaf7ed; font: 600 12px Inter,system-ui,sans-serif; }
+.goplay-entry-history__legacy-form input:focus-visible { border-color: rgba(83,226,140,.6); outline: 2px solid rgba(83,226,140,.2); }
+.goplay-entry-history__legacy-form button, .goplay-entry-history__legacy-form p { grid-column: 1 / -1; margin: 0; }
+.goplay-entry-history__legacy-form p { color: #91a095; font-size: 10px; line-height: 1.5; }
+.goplay-entry-history__legacy-form p[data-state="error"] { color: #ff9ba3; }
+.goplay-entry-history__legacy-form p[data-state="success"] { color: #6ce69b; }
+.goplay-entry-history__legacy-item { border-style: dashed; }
 
 @media (max-width: 700px) {
     .goplay-entry-history__section-heading { align-items: flex-start; }
     .goplay-entry-history__session-tools { grid-template-columns: 1fr; }
+    .goplay-entry-history__legacy-form { grid-template-columns: 1fr; }
     .goplay-entry-history__session-card { align-items: flex-start; flex-direction: column; }
     .goplay-entry-history__session-card > span { text-align: left; }
     .goplay-entry-history__list-toolbar > span { margin-right: 0; }

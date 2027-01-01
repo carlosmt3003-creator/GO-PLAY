@@ -1,0 +1,39 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #050a07; color: #eaf7ed; }
+body { min-width: 320px; min-height: 100vh; margin: 0; background: radial-gradient(ellipse at 50% 0, rgba(32, 117, 68, .16), transparent 55%), #050a07; }
+a { color: inherit; }
+.account-shell { width: min(740px, calc(100% - 32px)); margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 0 28px; }
+.account-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; margin-bottom: 24px; }
+.account-brand { text-decoration: none; font: 800 20px/1 "Chakra Petch", Inter, sans-serif; letter-spacing: .06em; }
+.account-brand span { color: #f4fff6; }
+.account-brand b { color: #61e692; }
+.account-back, .account-link { color: #9eb0a3; font-size: 12px; text-decoration: none; }
+.account-back:hover, .account-link:hover { color: #72efa5; }
+.account-card { padding: clamp(20px, 5vw, 38px); border: 1px solid rgba(83, 143, 107, .3); border-radius: 22px; background: radial-gradient(ellipse at 100% 0, rgba(30, 122, 74, .09), transparent 42%), linear-gradient(150deg, #0c1510, #060b08 72%); box-shadow: 0 24px 70px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.025); }
+.account-eyebrow { color: #6ce69b; font-size: 9px; font-weight: 850; letter-spacing: .18em; }
+h1 { margin: 8px 0; color: #f2fff5; font: 750 clamp(28px, 6vw, 38px)/1.1 "Chakra Petch", Inter, sans-serif; }
+.account-intro, .account-section > p { color: #9eafa4; font-size: 13px; line-height: 1.6; }
+.account-status { margin: 18px 0 0; padding: 12px 14px; border: 1px solid rgba(83, 226, 140, .26); border-radius: 11px; background: rgba(40,180,98,.07); color: #aee5bf; font-size: 12px; line-height: 1.5; }
+.account-status.is-error { border-color: rgba(255,102,116,.32); background: rgba(222,55,70,.08); color: #ffb0b6; }
+.account-section { margin-top: 24px; padding-top: 21px; border-top: 1px solid rgba(133,165,143,.15); }
+.account-section[hidden], .account-actions[hidden] { display: none !important; }
+.account-section h2 { margin: 0 0 8px; color: #eaf7ed; font: 700 18px/1.2 "Chakra Petch", Inter, sans-serif; }
+.account-identity { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 22px; }
+.account-identity > div { display: grid; gap: 7px; min-width: 0; padding: 13px; border: 1px solid rgba(127,157,137,.15); border-radius: 12px; background: rgba(255,255,255,.025); }
+.account-identity span { color: #819187; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.account-identity strong { overflow-wrap: anywhere; color: #eaf7ed; font-size: 13px; }
+form { display: grid; gap: 9px; }
+label { margin-top: 7px; color: #dce9df; font-size: 12px; font-weight: 700; }
+input { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid rgba(127,157,137,.26); border-radius: 11px; outline: none; background: #09120c; color: #f3fff6; font: 500 14px Inter, system-ui, sans-serif; }
+input:focus { border-color: rgba(83,226,140,.72); box-shadow: 0 0 0 3px rgba(83,226,140,.08); }
+form small { margin: 0 0 7px; color: #819187; font-size: 10px; line-height: 1.5; }
+.account-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid rgba(127,157,137,.25); border-radius: 11px; background: rgba(255,255,255,.035); color: #dce9df; font: 800 10px/1 Inter,system-ui,sans-serif; letter-spacing: .07em; text-decoration: none; cursor: pointer; }
+.account-button:hover, .account-button:focus-visible { border-color: rgba(83,226,140,.55); outline: none; }
+.account-button.is-primary { border-color: rgba(83,226,140,.35); background: linear-gradient(110deg, rgba(29,111,64,.42), rgba(11,25,16,.9)); color: #8af0ae; }
+.account-button.is-quiet { color: #a7b5aa; }
+.account-actions { display: flex; align-items: center; gap: 16px; margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(133,165,143,.15); }
+.account-privacy { margin: 23px 0 0; color: #718076; font-size: 10px; line-height: 1.6; }
+footer { padding: 22px 0 0; color: #697970; font-size: 9px; font-weight: 800; letter-spacing: .13em; text-align: center; }
+footer span { color: #53e28c; }
+@media (max-width: 520px) { .account-identity { grid-template-columns: 1fr; } .account-actions { align-items: stretch; flex-direction: column; } .account-link { text-align: center; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07110d">
+  <title>Minha conta | GO PLAY</title>
+  <link rel="stylesheet" href="conta.css?v=1">
+</head>
+<body>
+  <main class="account-shell">
+    <header class="account-topbar">
+      <a class="account-brand" href="index.html" aria-label="GO PLAY — início"><span>GO</span><b>PLAY</b></a>
+      <a class="account-back" href="painel.html">Voltar ao painel</a>
+    </header>
+
+    <section class="account-card" aria-labelledby="accountTitle">
+      <span class="account-eyebrow">GO PLAY · CONTA SEGURA</span>
+      <h1 id="accountTitle">Minha conta</h1>
+      <p class="account-intro">Gerencie seu perfil e suas credenciais. Senhas são processadas pelo Supabase Auth.</p>
+      <p class="account-status" id="accountStatus" role="status" aria-live="polite" hidden></p>
+
+      <section id="accountLogin" class="account-section" hidden>
+        <h2>Sessão não encontrada</h2>
+        <p>Entre com sua conta Supabase para consultar ou atualizar seu perfil.</p>
+        <a class="account-button is-primary" href="index.html">IR PARA O LOGIN</a>
+      </section>
+
+      <section id="accountProfile" class="account-section" hidden>
+        <div class="account-identity">
+          <div><span>USUÁRIO</span><strong id="profileUsername">—</strong></div>
+          <div><span>E-MAIL</span><strong id="profileEmail">—</strong></div>
+        </div>
+        <form id="profileForm" novalidate>
+          <label for="newUsername">Nome de usuário</label>
+          <input id="newUsername" name="username" type="text" minlength="3" maxlength="40" autocomplete="nickname" required>
+          <small>O nome é único com comparação exata; maiúsculas e minúsculas são diferentes.</small>
+          <button class="account-button is-primary" id="saveProfileButton" type="submit">SALVAR NOME DE USUÁRIO</button>
+        </form>
+      </section>
+
+      <section id="accountPassword" class="account-section" hidden>
+        <h2 id="passwordHeading">Redefinir senha</h2>
+        <p id="passwordExplanation">Escolha uma nova senha para sua conta.</p>
+        <form id="passwordForm" novalidate>
+          <label for="newPassword">Nova senha</label>
+          <input id="newPassword" name="password" type="password" autocomplete="new-password" required>
+          <small id="passwordPolicy">Mínimo 6 caracteres, com minúscula, maiúscula, número e símbolo.</small>
+          <label for="confirmNewPassword">Confirme a nova senha</label>
+          <input id="confirmNewPassword" name="password_confirmation" type="password" autocomplete="new-password" required>
+          <button class="account-button is-primary" id="savePasswordButton" type="submit">SALVAR NOVA SENHA</button>
+        </form>
+      </section>
+
+      <section id="accountActions" class="account-actions" hidden>
+        <button class="account-button is-quiet" id="logoutButton" type="button">SAIR DA CONTA</button>
+        <a class="account-link" href="index.html">Voltar ao início</a>
+      </section>
+
+      <p class="account-privacy">O histórico de entradas e demais dados locais do GO PLAY permanecem neste dispositivo e não são enviados para o Supabase.</p>
+    </section>
+    <footer>GO PLAY <span>·</span> GERENCIAMENTO DE CONTA</footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=1"></script>
+  <script src="goplay-auth.js?v=2"></script>
+  <script src="conta.js?v=2"></script>
+</body>
+</html>

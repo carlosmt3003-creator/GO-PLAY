@@ -860,6 +860,29 @@ button {
     transform: scaleX(1);
 }
 
+.legacy-account-access {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(145, 163, 190, .14);
+}
+.legacy-account-access summary {
+    color: var(--blue-soft);
+    font-size: 11px;
+    font-weight: 750;
+    text-align: center;
+    cursor: pointer;
+}
+.legacy-account-access[open] summary { margin-bottom: 12px; }
+.legacy-account-access > p:not(.form-message) {
+    margin: 9px 0 12px;
+    color: #8995a9;
+    font-size: 10px;
+    line-height: 1.55;
+}
+.legacy-account-access .field { margin: 10px 0; }
+.legacy-account-access .submit-button { width: 100%; min-height: 44px; margin-top: 5px; }
+.legacy-account-access .form-message { margin-top: 7px; }
+
 .register-switch {
     margin-top: 22px;
 }

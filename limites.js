@@ -747,13 +747,24 @@
     function currentUsername() {
         try {
             const session = JSON.parse(localStorage.getItem("goplay_session") || "{}");
-            return String(session.username || "").trim().toLowerCase();
+            return String(session.username || "").trim();
+        } catch {
+            return "";
+        }
+    }
+
+    function currentAccountId() {
+        try {
+            const session = JSON.parse(localStorage.getItem("goplay_session") || "{}");
+            return String(session.userId || "").trim();
         } catch {
             return "";
         }
     }
 
     function dailyProfileKey(username = currentUsername()) {
+        const accountId = currentAccountId();
+        if (accountId) return `user:auth:${accountId}`;
         const normalized = String(username || "").trim().toLowerCase() || "visitante";
         return `user:${normalized}`;
     }
