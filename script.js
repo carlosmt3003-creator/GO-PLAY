@@ -57,8 +57,7 @@ window.GOPlayNavigation = Object.freeze({
 const MASTER_AUDIO_STORAGE_KEY = "goplay_master_audio_muted";
 const masterAudioButton = $("#masterAudioButton");
 function readGlobalAudioMuted() {
-    try { return localStorage.getItem(MASTER_AUDIO_STORAGE_KEY) === "true"; }
-    catch (_) { return false; }
+    return window.GOPlayProfilePreferences?.get(MASTER_AUDIO_STORAGE_KEY, false) === true;
 }
 let masterAudioMuted = readGlobalAudioMuted();
 
@@ -73,10 +72,7 @@ function syncMasterAudioButton() {
 
 function setGlobalAudioMuted(value, persist = true) {
     masterAudioMuted = Boolean(value);
-    if (persist) {
-        try { localStorage.setItem(MASTER_AUDIO_STORAGE_KEY, String(masterAudioMuted)); }
-        catch (_) { /* O controle local continua funcionando sem persistência. */ }
-    }
+    if (persist) window.GOPlayProfilePreferences?.set(MASTER_AUDIO_STORAGE_KEY, masterAudioMuted);
     syncMasterAudioButton();
     if (typeof scannerSound !== "undefined" && typeof scannerSound.setMuted === "function") {
         scannerSound.setMuted(masterAudioMuted);
@@ -90,8 +86,8 @@ function setGlobalAudioMuted(value, persist = true) {
 }
 
 masterAudioButton?.addEventListener("click", () => setGlobalAudioMuted(!masterAudioMuted));
-window.addEventListener("storage", event => {
-    if (event.key === MASTER_AUDIO_STORAGE_KEY) setGlobalAudioMuted(event.newValue === "true", false);
+window.addEventListener("goplay:preferences-ready", () => {
+    setGlobalAudioMuted(readGlobalAudioMuted(), false);
 });
 setGlobalAudioMuted(masterAudioMuted, false);
 
@@ -1213,38 +1209,18 @@ const IFRAME_PLATFORMS = {
     "888": { label: "888", url: DEFAULT_IFRAME_URL, fallback: "Acesse o 888jogo" },
     betaro: { label: "BETGREEN", url: BETGREEN_IFRAME_URL, fallback: "Acesse a BetGreen" }
 };
-const IFRAME_PREFERENCE_KEY = "goplay_iframe_platform_preferences";
 const platformButtons = Array.from(document.querySelectorAll(".iframe-platform-option[data-platform]"));
 const iframeFallbackLink = $("iframeFallbackLink");
 const iframePlatformStatus = $("iframePlatformStatus");
 
-function getPlatformPreferenceUser() {
-    try {
-        const session = JSON.parse(localStorage.getItem("goplay_session") || "null");
-        if (session?.userId) return `auth:${String(session.userId)}`;
-        return String(session?.username || "guest").trim().toLowerCase() || "guest";
-    } catch {
-        return "guest";
-    }
-}
-
 function getSavedIframePlatform() {
-    try {
-        const preferences = JSON.parse(localStorage.getItem(IFRAME_PREFERENCE_KEY) || "{}");
-        const saved = preferences[getPlatformPreferenceUser()];
-        return IFRAME_PLATFORMS[saved] ? saved : "888";
-    } catch {
-        return "888";
-    }
+    const saved = window.GOPlayProfilePreferences?.get("goplay_iframe_platform", "888") || "888";
+    return IFRAME_PLATFORMS[saved] ? saved : "888";
 }
 
 function saveIframePlatformPreference(platformKey) {
-    try {
-        const preferences = JSON.parse(localStorage.getItem(IFRAME_PREFERENCE_KEY) || "{}");
-        preferences[getPlatformPreferenceUser()] = platformKey;
-        localStorage.setItem(IFRAME_PREFERENCE_KEY, JSON.stringify(preferences));
-    } catch (error) {
-        console.warn("Não foi possível salvar a plataforma padrão:", error);
+    if (!window.GOPlayProfilePreferences?.set("goplay_iframe_platform", platformKey)) {
+        console.warn("Não foi possível salvar a plataforma padrão no perfil autenticado.");
     }
 }
 
@@ -1260,6 +1236,11 @@ function syncIframePlatformPicker() {
         iframePlatformStatus.textContent = `Padrão: ${IFRAME_PLATFORMS[activeIframePlatform].label}`;
     }
 }
+
+window.addEventListener("goplay:preferences-ready", () => {
+    activeIframePlatform = getSavedIframePlatform();
+    syncIframePlatformPicker();
+});
 
 function loadDefaultIframe(platformKey = activeIframePlatform) {
     try {

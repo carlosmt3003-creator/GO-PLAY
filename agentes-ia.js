@@ -61,10 +61,7 @@
     let carregamentoAudioAviso = null;
     let audioAvisoFallback = null;
     const CHAVE_AUDIO_GLOBAL = "goplay_master_audio_muted";
-    let audioGlobalSilenciado = (() => {
-        try { return localStorage.getItem(CHAVE_AUDIO_GLOBAL) === "true"; }
-        catch (_) { return false; }
-    })();
+    let audioGlobalSilenciado = window.GOPlayProfilePreferences?.get(CHAVE_AUDIO_GLOBAL, false) === true;
     const fontesAudioAvisosAtivas = new Set();
 
     function aleatorioEntre(minimo, maximo) {
@@ -172,14 +169,19 @@
     }
 
     function lerPreferenciaAvisos() {
-        try { return localStorage.getItem(CHAVE_AVISOS) !== "false"; }
-        catch (_) { return true; }
+        return window.GOPlayProfilePreferences?.get(CHAVE_AVISOS, true) !== false;
     }
 
     function salvarPreferenciaAvisos(valor) {
-        try { localStorage.setItem(CHAVE_AVISOS, String(valor)); }
-        catch (_) { /* A opção continua funcionando nesta sessão. */ }
+        window.GOPlayProfilePreferences?.set(CHAVE_AVISOS, Boolean(valor));
     }
+
+    window.addEventListener("goplay:preferences-ready", () => {
+        avisosAtivos = lerPreferenciaAvisos();
+        if (controleAvisos) controleAvisos.checked = avisosAtivos;
+        audioGlobalSilenciado = window.GOPlayProfilePreferences?.get(CHAVE_AUDIO_GLOBAL, false) === true;
+        if (audioGlobalSilenciado) pararAudioAvisos();
+    });
 
     function montarCartoes() {
         lista.innerHTML = AGENTES.map(agente => `

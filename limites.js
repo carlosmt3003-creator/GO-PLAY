@@ -685,11 +685,101 @@
         } catch (error) {
             console.error("Erro ao salvar limites:", error);
         }
+        if (activeWalletUserId && !TEST) {
+            saveWalletScoped(activeWalletUserId, state);
+            queueWalletCloudSave();
+        }
     }
 
+    let unownedWalletRaw = null;
+    try { unownedWalletRaw = localStorage.getItem(CFG.storageKey); } catch (_) {}
     let state = load();
     let lastRefillNotice = 0;
     let superPending = false;   // mostra a mensagem especial do código ilimitado
+    const WALLET_ACCOUNT_PREFIX = `${CFG.storageKey}__user__`;
+    const WALLET_OWNER_KEY = `${CFG.storageKey}_owner_v1`;
+    const WALLET_LEGACY_BACKUP_KEY = `${CFG.storageKey}_unowned_backup_v1`;
+    let activeWalletUserId = null;
+    let walletGeneration = 0;
+
+    function walletScopedKey(userId) { return `${WALLET_ACCOUNT_PREFIX}${userId}`; }
+    function cleanWalletForUser(value, userId) {
+        const input = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        const cleaned = { ...defaultState(), ...input };
+        const ownKey = `user:auth:${userId}`;
+        const profile = input.dailyLoginProfiles?.[ownKey];
+        cleaned.dailyLoginProfiles = profile ? { [ownKey]: profile } : {};
+        cleaned.balance = Math.max(0, Math.min(TOTAL_DAILY, Number(cleaned.balance) || 0));
+        cleaned.bonus = Math.max(0, Math.floor(Number(cleaned.bonus) || 0));
+        cleaned.used = Array.isArray(cleaned.used) ? [...new Set(cleaned.used.filter(item => typeof item === "string"))] : [];
+        cleaned.wrong = Math.max(0, Math.floor(Number(cleaned.wrong) || 0));
+        cleaned.lockedUntil = Math.max(0, Number(cleaned.lockedUntil) || 0);
+        cleaned.unlimitedUntil = Math.max(0, Number(cleaned.unlimitedUntil) || 0);
+        cleaned.unlimitedForever = cleaned.unlimitedForever === true;
+        return cleaned;
+    }
+    function hasWalletValue(value) {
+        return Boolean(value && (Number(value.balance) || Number(value.bonus) || value.used?.length || value.unlimitedForever || Number(value.unlimitedUntil) || Object.keys(value.dailyLoginProfiles || {}).length));
+    }
+    function saveWalletScoped(userId, value) {
+        try { localStorage.setItem(walletScopedKey(userId), JSON.stringify({ ...cleanWalletForUser(value, userId), _walletUpdatedAt: Date.now(), _walletUpdatedBy: userId })); return true; }
+        catch (_) { return false; }
+    }
+    function walletDocument(userId, value) {
+        return { schemaVersion: 1, wallet: { value: cleanWalletForUser(value, userId), updatedAt: Date.now(), updatedBy: userId } };
+    }
+    function queueWalletCloudSave() {
+        if (!activeWalletUserId || TEST || window.GOPlayCloudSync?.getUserId() !== activeWalletUserId) return;
+        const uid = activeWalletUserId;
+        window.GOPlayCloudSync.queueDocument("wallet", walletDocument(uid, state), uid, 500).catch(error => {
+            console.warn("Não foi possível sincronizar os créditos desta conta:", error);
+        });
+    }
+
+    async function activateWalletAccount(userId) {
+        const generation = ++walletGeneration;
+        if (TEST) return;
+        const nextUserId = userId || null;
+        if (activeWalletUserId && activeWalletUserId !== nextUserId) saveWalletScoped(activeWalletUserId, state);
+        activeWalletUserId = nextUserId;
+        if (!nextUserId) return;
+        const ownKey = walletScopedKey(nextUserId);
+        let local = null;
+        try { const raw = localStorage.getItem(ownKey); if (raw) local = cleanWalletForUser(JSON.parse(raw), nextUserId); } catch (_) {}
+        const priorOwner = (() => { try { return localStorage.getItem(WALLET_OWNER_KEY); } catch (_) { return null; } })();
+        if (!priorOwner && !local && hasWalletValue(state)) {
+            try {
+                const raw = unownedWalletRaw || localStorage.getItem(CFG.storageKey);
+                if (raw && !localStorage.getItem(WALLET_LEGACY_BACKUP_KEY)) localStorage.setItem(WALLET_LEGACY_BACKUP_KEY, raw);
+            } catch (_) {}
+        }
+        let remote = null;
+        let remoteUpdatedAt = 0;
+        try {
+            const loaded = await window.GOPlayCloudSync?.loadDocument("wallet");
+            if (generation !== walletGeneration || activeWalletUserId !== nextUserId) return;
+            if (loaded?.error) throw loaded.error;
+            if (loaded?.userId !== nextUserId) throw new Error("A conta mudou durante a carga dos créditos.");
+            remote = loaded.document?.wallet?.value ? cleanWalletForUser(loaded.document.wallet.value, nextUserId) : null;
+            remoteUpdatedAt = Number(loaded.document?.wallet?.updatedAt) || 0;
+        } catch (error) {
+            console.warn("Não foi possível carregar créditos da nuvem:", error);
+        }
+        if (generation !== walletGeneration || activeWalletUserId !== nextUserId) return;
+        let legacy = null;
+        if (!priorOwner && !local && !remote && hasWalletValue(state) && window.confirm("Há créditos/códigos antigos salvos neste navegador sem vínculo verificável com uma conta. Deseja associar esse saldo local à conta GO PLAY conectada? Se escolher Cancelar, o arquivo original será preservado separado e o saldo desta conta começará sem esses créditos.")) {
+            try { legacy = cleanWalletForUser(JSON.parse(localStorage.getItem(WALLET_LEGACY_BACKUP_KEY) || "null"), nextUserId); } catch (_) {}
+        }
+        const localUpdatedAt = (() => { try { return Number(JSON.parse(localStorage.getItem(ownKey) || "null")?._walletUpdatedAt) || 0; } catch (_) { return 0; } })();
+        const chosen = remote && local ? (localUpdatedAt > remoteUpdatedAt ? local : remote) : remote || local || legacy || defaultState();
+        state = cleanWalletForUser(chosen, nextUserId);
+        try { localStorage.setItem(WALLET_OWNER_KEY, nextUserId); } catch (_) {}
+        try { localStorage.setItem(CFG.storageKey, JSON.stringify(state)); } catch (_) {}
+        saveWalletScoped(nextUserId, state);
+        render();
+        if (local || legacy || remote) queueWalletCloudSave();
+    }
+
 
     /* ---------- Regras ---------- */
 
@@ -754,6 +844,7 @@
     }
 
     function currentAccountId() {
+        if (activeWalletUserId) return activeWalletUserId;
         try {
             const session = JSON.parse(localStorage.getItem("goplay_session") || "{}");
             return String(session.userId || "").trim();
@@ -1350,8 +1441,25 @@
 
     // Mantém várias abas do mesmo navegador em sincronia
     window.addEventListener("storage", e => {
-        if (e.key === CFG.storageKey) { state = load(); render(); }
+        if (e.key === CFG.storageKey && !activeWalletUserId) { state = load(); render(); }
+        if (activeWalletUserId && e.key === walletScopedKey(activeWalletUserId) && e.newValue) {
+            try {
+                const incoming = cleanWalletForUser(JSON.parse(e.newValue), activeWalletUserId);
+                const incomingAt = Number(JSON.parse(e.newValue)._walletUpdatedAt) || 0;
+                const ownAt = Number(state._walletUpdatedAt) || 0;
+                if (incomingAt > ownAt) { state = incoming; render(); queueWalletCloudSave(); }
+            } catch (_) { /* ignora snapshot de outra aba inválido */ }
+        }
     });
+
+    window.addEventListener("goplay:supabase-auth-state", event => {
+        const kind = event.detail?.event;
+        if (kind === "SIGNED_OUT") { activateWalletAccount(null); return; }
+        if (["SIGNED_IN", "INITIAL_SESSION", "TOKEN_REFRESHED", "USER_UPDATED"].includes(kind)) {
+            window.GOPlayCloudSync?.ready().then(activateWalletAccount).catch(() => activateWalletAccount(null));
+        }
+    });
+    window.GOPlayCloudSync?.ready().then(activateWalletAccount).catch(() => activateWalletAccount(null));
 
     window.GOPlayLimits = {
         consumir: consume,

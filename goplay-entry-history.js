@@ -5,6 +5,8 @@
     const ARCHIVE_KEY = "goplay_ai_entry_history_archive_v2";
     const SESSIONS_KEY = "goplay_ai_entry_sessions_v1";
     const SESSION_STATE_KEY = "goplay_ai_entry_session_state_v1";
+    const TOMBSTONES_KEY = "goplay_ai_entry_history_tombstones_v1";
+    const PREFERENCE_META_KEY = "goplay_ai_entry_history_preference_meta_v1";
     const LEGACY_USERS_KEY = "goplay_users";
     const RETENTION_KEY = "goplay_ai_entry_history_retention_v1";
     const THRESHOLD_KEY = "goplay_ai_entry_history_threshold_v1";
@@ -24,6 +26,9 @@
         { id: "G2", label: "G2" }
     ];
     const MIN_COMPARISON_SAMPLE = 5;
+    const localDeviceId = (() => {
+        try { return crypto.randomUUID(); } catch (_) { return `device-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+    })();
     let list, empty, totalCount, greenCount, redCount, efficiencyCard, efficiencyValue, efficiencyLabel;
     let viewSelect, sessionSelect, sessionButton, sessionState, notice, confirmBox, confirmText, selectedCount;
     let thresholdInput, thresholdHelp, dailyChart, dailyChartEmpty, selectVisible;
@@ -43,6 +48,20 @@
     function userScopedKey(baseKey) {
         if (!authReady || !activeUserId || !/^[a-z0-9_]+$/i.test(String(baseKey || ""))) return null;
         return `${baseKey}${USER_KEY_SEPARATOR}${activeUserId}`;
+    }
+    function userScopedKeyFor(baseKey, userId) {
+        if (!userId || !/^[a-z0-9_]+$/i.test(String(baseKey || ""))) return null;
+        return `${baseKey}${USER_KEY_SEPARATOR}${userId}`;
+    }
+    function readScopedFor(baseKey, userId, fallback) {
+        const key = userScopedKeyFor(baseKey, userId);
+        return key ? safeParse(key, fallback) : fallback;
+    }
+    function writeScopedFor(baseKey, userId, value) {
+        const key = userScopedKeyFor(baseKey, userId);
+        if (!key) return false;
+        try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+        catch (_) { return false; }
     }
     function readScoped(baseKey, fallback) {
         const key = userScopedKey(baseKey);
@@ -69,27 +88,32 @@
     }
     function readArchive() {
         const saved = readScoped(ARCHIVE_KEY, []);
+        const tombstones = readScoped(TOMBSTONES_KEY, {});
         return Array.isArray(saved)
-            ? saved.filter(item => validEntry(item) && item.ownerId === activeUserId).map(item => ({ ...item, sessionId: item.sessionId || null }))
+            ? saved.filter(item => validEntry(item) && item.ownerId === activeUserId && !tombstones.entries?.[item.id]).map(item => ({ ...item, sessionId: item.sessionId || null }))
                 .sort((a, b) => Number(a.createdAt) - Number(b.createdAt))
             : [];
     }
     function writeEntries(entries) {
         if (!authReady || !activeUserId) return false;
-        const safeEntries = entries.filter(validEntry).map(item => ({ ...item, ownerId: activeUserId }));
+        const tombstones = readScoped(TOMBSTONES_KEY, {});
+        const safeEntries = entries.filter(item => validEntry(item) && !tombstones.entries?.[item.id]).map(item => ({ ...item, ownerId: activeUserId }));
         const saved = writeScoped(ARCHIVE_KEY, safeEntries);
         if (!saved) showNotice("Não foi possível salvar o histórico desta conta neste dispositivo. Libere espaço no navegador e tente novamente.", "error");
+        else queueCloudHistorySync();
         render();
         return saved;
     }
     function readSessions() {
         const value = readScoped(SESSIONS_KEY, []);
-        return Array.isArray(value) ? value.filter(item => item && item.ownerId === activeUserId && typeof item.id === "string" && Number.isFinite(Number(item.startedAt))) : [];
+        const tombstones = readScoped(TOMBSTONES_KEY, {});
+        return Array.isArray(value) ? value.filter(item => item && item.ownerId === activeUserId && !tombstones.sessions?.[item.id] && typeof item.id === "string" && Number.isFinite(Number(item.startedAt))) : [];
     }
     function writeSessions(sessions) {
         if (!authReady || !activeUserId) return false;
-        const safeSessions = sessions.map(item => ({ ...item, ownerId: activeUserId }));
-        if (writeScoped(SESSIONS_KEY, safeSessions)) return true;
+        const tombstones = readScoped(TOMBSTONES_KEY, {});
+        const safeSessions = sessions.filter(item => !tombstones[`session:${item.id}`]).map(item => ({ ...item, ownerId: activeUserId }));
+        if (writeScoped(SESSIONS_KEY, safeSessions)) { queueCloudHistorySync(); return true; }
         showNotice("Não foi possível salvar as sessões desta conta neste dispositivo. Libere espaço no armazenamento do navegador.", "error");
         return false;
     }
@@ -99,9 +123,115 @@
     }
     function setActiveSession(id) {
         if (!authReady || !activeUserId) return false;
-        if (writeScoped(SESSION_STATE_KEY, { activeSessionId: id || null, ownerId: activeUserId })) return true;
+        if (writeScoped(SESSION_STATE_KEY, { activeSessionId: id || null, ownerId: activeUserId, updatedAt: Date.now(), updatedBy: localDeviceId })) { queueCloudHistorySync(); return true; }
         showNotice("Não foi possível atualizar o estado da sessão desta conta neste dispositivo.", "error");
         return false;
+    }
+    function setHistoryPreference(key, value, field) {
+        if (!writeScoped(key, value)) return false;
+        const metadata = readScoped(PREFERENCE_META_KEY, {});
+        metadata[field] = { updatedAt: Date.now(), updatedBy: localDeviceId };
+        if (!writeScoped(PREFERENCE_META_KEY, metadata)) return false;
+        queueCloudHistorySync();
+        return true;
+    }
+    function recordVersion(record) {
+        return Number(record?.updatedAt) || Number(record?.createdAt) || Number(record?.startedAt) || Number(record?.deletedAt) || 0;
+    }
+    function mergeRecordMaps(left, right) {
+        const result = { ...(left && typeof left === "object" ? left : {}) };
+        Object.entries(right && typeof right === "object" ? right : {}).forEach(([id, incoming]) => {
+            if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return;
+            const current = result[id];
+            const incomingAt = recordVersion(incoming);
+            const currentAt = recordVersion(current);
+            const incomingBy = String(incoming.updatedBy || "");
+            const currentBy = String(current?.updatedBy || "");
+            if (!current || incomingAt > currentAt || (incomingAt === currentAt && incomingBy >= currentBy)) result[id] = incoming;
+        });
+        return result;
+    }
+    function accountHistoryDocument(userId) {
+        const entries = {};
+        const rawEntries = readScopedFor(ARCHIVE_KEY, userId, []);
+        if (Array.isArray(rawEntries)) rawEntries.filter(item => validEntry(item) && item.ownerId === userId).forEach(item => { entries[item.id] = item; });
+        const sessions = {};
+        const rawSessions = readScopedFor(SESSIONS_KEY, userId, []);
+        if (Array.isArray(rawSessions)) rawSessions.filter(item => item && item.ownerId === userId && typeof item.id === "string").forEach(item => { sessions[item.id] = item; });
+        const tombstones = readScopedFor(TOMBSTONES_KEY, userId, {});
+        Object.entries(tombstones.entries || {}).forEach(([id, record]) => { entries[id] = record; });
+        Object.entries(tombstones.sessions || {}).forEach(([id, record]) => { sessions[id] = record; });
+        const prefs = readScopedFor(PREFERENCE_META_KEY, userId, {});
+        const state = readScopedFor(SESSION_STATE_KEY, userId, {});
+        const threshold = readScopedFor(THRESHOLD_KEY, userId, 20);
+        const retention = readScopedFor(RETENTION_KEY, userId, "all");
+        return {
+            schemaVersion: 1,
+            entries,
+            sessions,
+            preferences: {
+                threshold: { value: threshold, updatedAt: Number(prefs.threshold?.updatedAt) || 0, updatedBy: String(prefs.threshold?.updatedBy || localDeviceId) },
+                retention: { value: retention, updatedAt: Number(prefs.retention?.updatedAt) || 0, updatedBy: String(prefs.retention?.updatedBy || localDeviceId) },
+                activeSession: { value: state.activeSessionId || null, updatedAt: Number(state.updatedAt) || 0, updatedBy: String(state.updatedBy || localDeviceId) }
+            }
+        };
+    }
+    function queueCloudHistorySync(delayMs = 450) {
+        if (!authReady || !activeUserId || window.GOPlayCloudSync?.getUserId() !== activeUserId) return;
+        const uid = activeUserId;
+        window.GOPlayCloudSync.queueDocument("history", accountHistoryDocument(uid), uid, delayMs).catch(error => {
+            console.warn("Não foi possível sincronizar o histórico GO PLAY:", error);
+            if (activeUserId === uid) showNotice("Histórico salvo neste aparelho; a sincronização com sua conta será tentada novamente quando houver conexão.", "warning");
+        });
+    }
+    async function hydrateHistoryFromCloud(userId) {
+        const result = await window.GOPlayCloudSync?.loadDocument("history");
+        if (!result || result.error || result.userId !== userId) return { ok: false, document: null, error: result?.error || null };
+        const localEntries = readScopedFor(ARCHIVE_KEY, userId, []);
+        const localSessions = readScopedFor(SESSIONS_KEY, userId, []);
+        const oldTombstones = readScopedFor(TOMBSTONES_KEY, userId, {});
+        const localEntryMap = {};
+        if (Array.isArray(localEntries)) localEntries.filter(item => validEntry(item) && item.ownerId === userId).forEach(item => { localEntryMap[item.id] = item; });
+        const localSessionMap = {};
+        if (Array.isArray(localSessions)) localSessions.filter(item => item && item.ownerId === userId && typeof item.id === "string").forEach(item => { localSessionMap[item.id] = item; });
+        const localAllEntries = mergeRecordMaps(localEntryMap, oldTombstones.entries || {});
+        const localAllSessions = mergeRecordMaps(localSessionMap, oldTombstones.sessions || {});
+        const entryMap = mergeRecordMaps(localAllEntries, result.document?.entries || {});
+        const sessionMap = mergeRecordMaps(localAllSessions, result.document?.sessions || {});
+        const nextTombstones = { entries: {}, sessions: {} };
+        const mergedEntries = Object.values(entryMap).filter(item => item && !item._deleted && validEntry(item)).map(item => ({ ...item, ownerId: userId }));
+        const mergedSessions = Object.values(sessionMap).filter(item => item && !item._deleted && typeof item.id === "string" && Number.isFinite(Number(item.startedAt))).map(item => ({ ...item, ownerId: userId }));
+        Object.entries(entryMap).forEach(([id, item]) => { if (item?._deleted) nextTombstones.entries[id] = item; });
+        Object.entries(sessionMap).forEach(([id, item]) => { if (item?._deleted) nextTombstones.sessions[id] = item; });
+
+        const localPrefs = readScopedFor(PREFERENCE_META_KEY, userId, {});
+        const localThreshold = readScopedFor(THRESHOLD_KEY, userId, 20);
+        const localRetention = readScopedFor(RETENTION_KEY, userId, "all");
+        const localActive = readScopedFor(SESSION_STATE_KEY, userId, {});
+        const remotePrefs = result.document?.preferences || {};
+        const choosePref = (key, fallback) => {
+            const localRecord = { value: fallback, ...(localPrefs[key] || {}) };
+            const remoteRecord = remotePrefs[key];
+            const selected = remoteRecord && Number(remoteRecord.updatedAt) > Number(localRecord.updatedAt) ? remoteRecord : localRecord;
+            return selected;
+        };
+        const thresholdPref = choosePref("threshold", localThreshold);
+        const retentionPref = choosePref("retention", localRetention);
+        const activePref = choosePref("activeSession", localActive.activeSessionId || null);
+        const safeThreshold = Number.isInteger(Number(thresholdPref.value)) && Number(thresholdPref.value) >= 1 && Number(thresholdPref.value) <= 100 ? Number(thresholdPref.value) : 20;
+        const safeRetention = VIEW_OPTIONS.includes(retentionPref.value) ? retentionPref.value : "all";
+        const safeActive = typeof activePref.value === "string" && mergedSessions.some(item => item.id === activePref.value && !item.endedAt) ? activePref.value : null;
+
+        if (!writeScopedFor(ARCHIVE_KEY, userId, mergedEntries) || !writeScopedFor(SESSIONS_KEY, userId, mergedSessions) ||
+            !writeScopedFor(TOMBSTONES_KEY, userId, nextTombstones) || !writeScopedFor(THRESHOLD_KEY, userId, safeThreshold) ||
+            !writeScopedFor(RETENTION_KEY, userId, safeRetention) ||
+            !writeScopedFor(SESSION_STATE_KEY, userId, { activeSessionId: safeActive, ownerId: userId, updatedAt: Number(activePref.updatedAt) || Date.now(), updatedBy: String(activePref.updatedBy || localDeviceId) }) ||
+            !writeScopedFor(PREFERENCE_META_KEY, userId, {
+                threshold: { updatedAt: Number(thresholdPref.updatedAt) || 0, updatedBy: String(thresholdPref.updatedBy || localDeviceId) },
+                retention: { updatedAt: Number(retentionPref.updatedAt) || 0, updatedBy: String(retentionPref.updatedBy || localDeviceId) },
+                activeSession: { updatedAt: Number(activePref.updatedAt) || 0, updatedBy: String(activePref.updatedBy || localDeviceId) }
+            })) return { ok: false, document: result.document, error: new Error("Falha ao atualizar o cache local da conta.") };
+        return { ok: true, document: result.document, entries: mergedEntries, sessions: mergedSessions };
     }
     function readThreshold() {
         const value = Number(readScoped(THRESHOLD_KEY, 20));
@@ -407,7 +537,7 @@
         if (index < 0) return false;
         const updated = transform({ ...entries[index] });
         if (!updated) return false;
-        entries[index] = updated;
+        entries[index] = { ...updated, updatedAt: Date.now(), updatedBy: localDeviceId };
         return writeEntries(entries);
     }
     function checkSessionLimit(sessionId) {
@@ -418,6 +548,8 @@
         const evaluated = evaluatedCount(entries), percentage = rate(entries), threshold = readThreshold();
         if (evaluated < MIN_SESSION_RESULTS || percentage === null || percentage > threshold) return;
         session.thresholdAlerted = true;
+        session.updatedAt = Date.now();
+        session.updatedBy = localDeviceId;
         if (writeSessions(sessions)) showNotice(`${sessionTitle(session)} chegou a ${percentage}% de aproveitamento após ${evaluated} resultados. Recomendamos voltar mais tarde. O aviso é informativo; novas entradas continuam disponíveis.`, "warning");
     }
     const api = {
@@ -463,7 +595,7 @@
             if (!authReady || !activeUserId) return { ok: false, reason: "auth" };
             if (activeSessionId()) return { ok: false, reason: "active" };
             const sessions = readSessions();
-            const session = { id: idForSession(), ownerId: activeUserId, number: sessions.reduce((max, item) => Math.max(max, Number(item.number) || 0), 0) + 1, startedAt: Date.now(), endedAt: null, thresholdAlerted: false };
+            const session = { id: idForSession(), ownerId: activeUserId, number: sessions.reduce((max, item) => Math.max(max, Number(item.number) || 0), 0) + 1, startedAt: Date.now(), updatedAt: Date.now(), updatedBy: localDeviceId, endedAt: null, thresholdAlerted: false };
             if (!writeSessions([...sessions, session]) || !setActiveSession(session.id)) return { ok: false, reason: "storage" };
             render(); return { ok: true, session };
         },
@@ -472,12 +604,14 @@
             const sessions = readSessions(); const session = sessions.find(item => item.id === id && !item.endedAt);
             if (!session) { setActiveSession(null); render(); return { ok: false, reason: "inactive" }; }
             session.endedAt = Date.now();
+            session.updatedAt = session.endedAt;
+            session.updatedBy = localDeviceId;
             if (!writeSessions(sessions) || !setActiveSession(null)) return { ok: false, reason: "storage" };
             render(); return { ok: true, session };
         },
         setThreshold(value) {
             const threshold = Number(value); if (!Number.isInteger(threshold) || threshold < 1 || threshold > 100) return false;
-            if (!authReady || !activeUserId || !writeScoped(THRESHOLD_KEY, threshold)) { showNotice("Não foi possível salvar esse limite para sua conta neste dispositivo.", "error"); return false; }
+            if (!authReady || !activeUserId || !setHistoryPreference(THRESHOLD_KEY, threshold, "threshold")) { showNotice("Não foi possível salvar esse limite para sua conta neste dispositivo.", "error"); return false; }
             render();
             const active = activeSessionId(); if (active) checkSessionLimit(active);
             return true;
@@ -485,13 +619,27 @@
         deleteEntries(ids) {
             const remove = new Set(Array.isArray(ids) ? ids : []);
             if (!remove.size) return false;
+            const tombstones = readScoped(TOMBSTONES_KEY, {});
+            tombstones.entries = tombstones.entries || {};
+            const now = Date.now();
+            readArchive().filter(entry => remove.has(entry.id)).forEach(entry => {
+                tombstones.entries[entry.id] = { id: entry.id, _deleted: true, updatedAt: now, updatedBy: localDeviceId };
+            });
+            if (!writeScoped(TOMBSTONES_KEY, tombstones)) return false;
             return writeEntries(readArchive().filter(entry => !remove.has(entry.id)));
         },
         clearAll() {
             if (!authReady || !activeUserId) return false;
+            const tombstones = readScoped(TOMBSTONES_KEY, {});
+            tombstones.entries = tombstones.entries || {};
+            tombstones.sessions = tombstones.sessions || {};
+            const now = Date.now();
+            readArchive().forEach(entry => { tombstones.entries[entry.id] = { id: entry.id, _deleted: true, updatedAt: now, updatedBy: localDeviceId }; });
+            readSessions().forEach(session => { tombstones.sessions[session.id] = { id: session.id, _deleted: true, updatedAt: now, updatedBy: localDeviceId }; });
+            if (!writeScoped(TOMBSTONES_KEY, tombstones)) return false;
             if (!writeEntries([]) || !writeSessions([]) || !setActiveSession(null)) return false;
-            writeScoped(RETENTION_KEY, "all");
-            writeScoped(THRESHOLD_KEY, 20);
+            setHistoryPreference(RETENTION_KEY, "all", "retention");
+            setHistoryPreference(THRESHOLD_KEY, 20, "threshold");
             selectedIds.clear(); render(); return true;
         },
         getUserStorageKey(baseKey) { return userScopedKey(baseKey); }
@@ -521,9 +669,23 @@
                 legacyUnlockedUserId = null;
             }
             activeUserId = nextUserId;
+            let cloudResult = null;
+            if (nextUserId && window.GOPlayCloudSync) {
+                try {
+                    const cloudUserId = await window.GOPlayCloudSync.ready();
+                    if (generation !== authGeneration) return activeUserId;
+                    cloudResult = cloudUserId === nextUserId
+                        ? await hydrateHistoryFromCloud(nextUserId)
+                        : { ok: false, error: new Error("Sessão da nuvem ainda não corresponde à conta validada.") };
+                }
+                catch (error) { cloudResult = { ok: false, error }; }
+            }
+            if (generation !== authGeneration) return activeUserId;
             authReady = true;
             render();
             notifyAnalysisFrameIdentity(activeUserId);
+            if (nextUserId && cloudResult?.ok) queueCloudHistorySync(0);
+            else if (nextUserId && cloudResult?.error) showNotice("O histórico desta conta está disponível neste aparelho, mas a nuvem não respondeu. A sincronização será tentada novamente.", "warning");
             return activeUserId;
         })();
         authRefreshPromise = refreshPromise;
@@ -597,7 +759,7 @@
                 if (legacyArchiveMessage) { legacyArchiveMessage.textContent = "A verificação local não está disponível neste navegador."; legacyArchiveMessage.dataset.state = "error"; }
             } finally { if (submit) submit.disabled = false; }
         });
-        if (viewSelect) { viewSelect.value = readView(); viewSelect.addEventListener("change", () => { writeScoped(RETENTION_KEY, VIEW_OPTIONS.includes(viewSelect.value) ? viewSelect.value : "all"); render(); }); }
+        if (viewSelect) { viewSelect.value = readView(); viewSelect.addEventListener("change", () => { setHistoryPreference(RETENTION_KEY, VIEW_OPTIONS.includes(viewSelect.value) ? viewSelect.value : "all", "retention"); render(); }); }
         if (sessionSelect) sessionSelect.addEventListener("change", render);
         if (sessionButton) sessionButton.addEventListener("click", () => {
             const result = activeSessionId() ? api.endSession() : api.startSession();
@@ -624,7 +786,7 @@
             const kind = confirmBox.dataset.kind;
             const ok = kind === "all" ? api.clearAll() : api.deleteEntries([...selectedIds]);
             confirmBox.hidden = true;
-            if (ok) { selectedIds.clear(); showNotice(kind === "all" ? "Todo o histórico e as sessões foram excluídos deste dispositivo." : "As entradas selecionadas foram excluídas."); }
+            if (ok) { selectedIds.clear(); showNotice(kind === "all" ? "Todo o histórico e as sessões foram excluídos desta conta e a exclusão será sincronizada." : "As entradas selecionadas foram excluídas e a exclusão será sincronizada."); }
             else showNotice("Não foi possível concluir a exclusão.", "error");
             render();
         });

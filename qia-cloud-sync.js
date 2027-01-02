@@ -3,6 +3,10 @@
     "use strict";
 
     const STATE_KEY = "goplay_qia_personal_finance_v1";
+    const ACCOUNT_STATE_PREFIX = `${STATE_KEY}__user__`;
+    const ACCOUNT_OWNER_KEY = `${STATE_KEY}_owner_v1`;
+    const IDB_OWNER_KEY = `${STATE_KEY}_idb_owner_v1`;
+    const LEGACY_BACKUP_KEY = `${STATE_KEY}_unowned_backup_v1`;
     const CODE_KEY = "goplay_qia_recovery_code_v2";
     const ENDPOINT_KEY = "goplay_qia_apps_script_endpoint_v1";
     const DEVICE_KEY = "goplay_qia_device_id_v1";
@@ -17,6 +21,10 @@
     let latestState = readLocalState();
     let syncTimer = null;
     let syncInFlight = null;
+    let cloudSyncInFlight = null;
+    let activeAccountId = null;
+    let accountGeneration = 0;
+    let legacyImportAvailable = false;
     let userInteracted = false;
     let statusElement = null;
     let codeElement = null;
@@ -127,6 +135,72 @@
         const value = safeGet(STATE_KEY);
         if (!value) return null;
         try { return normalizeState(JSON.parse(value)); } catch (_) { return null; }
+    }
+
+    function accountStateKey(userId) { return `${ACCOUNT_STATE_PREFIX}${userId}`; }
+    function readAccountState(userId) {
+        try {
+            const value = safeGet(accountStateKey(userId));
+            return value ? normalizeState(JSON.parse(value)) : null;
+        } catch (_) { return null; }
+    }
+    function writeAccountState(userId, value) {
+        return Boolean(userId && safeSet(accountStateKey(userId), JSON.stringify(normalizeState(value))));
+    }
+    function encodeCloudState(value) {
+        const state = normalizeState(value);
+        const settings = {};
+        SYNC_FIELDS.forEach(field => {
+            settings[field] = {
+                value: state[field],
+                updatedAt: Number(state._qiaSync.fieldUpdatedAt[field]) || Number(state._qiaSync.updatedAt) || 0,
+                updatedBy: String(state._qiaSync.fieldUpdatedBy[field] || state._qiaSync.deviceId || "")
+            };
+        });
+        const transactions = {};
+        state.transactions.forEach(item => {
+            if (!item || !item.id) return;
+            transactions[String(item.id)] = { ...item, updatedAt: Number(item.updatedAt) || Number(item.createdAt) || 0, updatedBy: String(item.updatedBy || state._qiaSync.deviceId || "") };
+        });
+        const deletedTransactions = {};
+        state.deletedTransactions.forEach(item => {
+            if (!item || !item.id) return;
+            const deletedAt = Number(item.deletedAt) || 0;
+            deletedTransactions[String(item.id)] = { ...item, _deleted: true, updatedAt: deletedAt, updatedBy: String(item.deletedBy || item.updatedBy || state._qiaSync.deviceId || "") };
+        });
+        const cycles = {};
+        state.cycles.forEach((item, index) => {
+            if (!item || typeof item !== "object") return;
+            const id = String(item.cycleId || `legacy-cycle-${item.archivedAt || index}`);
+            cycles[id] = { ...item, cycleId: id, updatedAt: Number(item.updatedAt) || Number(item.archivedAt) || 0, updatedBy: String(item.updatedBy || state._qiaSync.deviceId || "") };
+        });
+        return { schemaVersion: 1, settings, transactions, deletedTransactions, cycles, sync: state._qiaSync };
+    }
+    function decodeCloudState(document) {
+        const source = document && typeof document === "object" ? document : {};
+        const settings = source.settings && typeof source.settings === "object" ? source.settings : {};
+        const result = {};
+        SYNC_FIELDS.forEach(field => {
+            const record = settings[field];
+            if (record && Object.prototype.hasOwnProperty.call(record, "value")) result[field] = record.value;
+        });
+        result.transactions = Object.values(source.transactions && typeof source.transactions === "object" ? source.transactions : {}).filter(item => item && typeof item === "object" && !item._deleted);
+        result.deletedTransactions = Object.values(source.deletedTransactions && typeof source.deletedTransactions === "object" ? source.deletedTransactions : {}).filter(item => item && typeof item === "object").map(item => ({ id: String(item.id || ""), deletedAt: Number(item.deletedAt || item.updatedAt) || 0, deletedBy: String(item.deletedBy || item.updatedBy || "") })).filter(item => item.id);
+        result.cycles = Object.values(source.cycles && typeof source.cycles === "object" ? source.cycles : {}).filter(item => item && typeof item === "object" && !item._deleted);
+        const sync = source.sync && typeof source.sync === "object" ? source.sync : {};
+        result._qiaSync = { ...sync, fieldUpdatedAt: { ...(sync.fieldUpdatedAt || {}) }, fieldUpdatedBy: { ...(sync.fieldUpdatedBy || {}) } };
+        for (const field of SYNC_FIELDS) {
+            const record = settings[field];
+            if (!record) continue;
+            result._qiaSync.fieldUpdatedAt[field] = Number(record.updatedAt) || 0;
+            result._qiaSync.fieldUpdatedBy[field] = String(record.updatedBy || "");
+        }
+        return normalizeState(result);
+    }
+    function hasQiaData(value) {
+        if (!value) return false;
+        const state = normalizeState(value);
+        return state.transactions.length > 0 || state.cycles.length > 0 || Number(state.initialBalance) !== 0 || Number(state.goal) !== 0 || Boolean(state.startDate);
     }
 
     function meaningfulState(stateValue) {
@@ -367,12 +441,19 @@
         const serialized = JSON.stringify(prepared);
         const localStorageOk = safeSet(STATE_KEY, serialized);
         latestState = clone(prepared);
+        if (activeAccountId) {
+            safeSet(ACCOUNT_OWNER_KEY, activeAccountId);
+            writeAccountState(activeAccountId, prepared);
+        }
         renderCycles();
         dispatchRemoteState(prepared);
         setStatus(localStorageOk ? "Salvo só no aparelho" : "Erro ao salvar");
 
         const idbWork = idbPut("state", { state: prepared, savedAt: Date.now() })
-            .then(() => idbPut("pending", { state: prepared, savedAt: Date.now() }))
+            .then(() => {
+                if (activeAccountId) safeSet(IDB_OWNER_KEY, activeAccountId);
+                return idbPut("pending", { state: prepared, savedAt: Date.now() });
+            })
             .then(() => {
                 idbAvailable = true;
                 if (!localStorageOk) setStatus("Salvo só no aparelho");
@@ -476,11 +557,22 @@
 
     function syncNow() {
         if (syncInFlight) return syncInFlight;
-        syncInFlight = doSync().finally(() => { syncInFlight = null; });
+        syncInFlight = Promise.allSettled([doSync(), doAccountCloudSync()]).then(results => {
+            const accountSaved = results[1].status === "fulfilled" && results[1].value === true;
+            const appsScriptSaved = results[0].status === "fulfilled" && results[0].value === true;
+            if (accountSaved || appsScriptSaved) setStatus("Salvo na nuvem");
+            const rejected = results.find(result => result.status === "rejected");
+            if (rejected && !accountSaved && !appsScriptSaved) throw rejected.reason;
+            return accountSaved || appsScriptSaved;
+        }).finally(() => { syncInFlight = null; });
         return syncInFlight;
     }
 
     async function doSync() {
+        // O Apps Script/recovery code legado não tem vínculo verificável com auth.uid().
+        // Com sessão ativa, use Supabase; o endpoint legado continua disponível para
+        // restauração manual iniciada pelo usuário, mas nunca receba snapshot de outra conta.
+        if (activeAccountId) return false;
         const endpoint = endpointValue();
         const storedCode = normalizeRecoveryCode(safeGet(CODE_KEY) || recoveryCode);
         if (!endpoint || !storedCode) {
@@ -538,13 +630,35 @@
     function scheduleSync() {
         clearTimeout(syncTimer);
         syncTimer = setTimeout(() => {
-            if (endpointValue() && navigator.onLine !== false) {
+            if ((endpointValue() || activeAccountId) && navigator.onLine !== false) {
                 syncNow().catch(error => {
                     console.warn("Falha na sincronização QIA:", error);
                     setStatus("Erro ao salvar");
                 });
             }
         }, 900);
+    }
+
+    async function doAccountCloudSync() {
+        const uid = activeAccountId;
+        if (!uid || window.GOPlayCloudSync?.getUserId() !== uid) return false;
+        if (navigator.onLine === false) { setStatus("Salvo só no aparelho"); return false; }
+        if (cloudSyncInFlight) return cloudSyncInFlight;
+        cloudSyncInFlight = (async () => {
+            const local = normalizeState(readAccountState(uid) || readLocalState() || latestState || {});
+            const loaded = await window.GOPlayCloudSync.loadDocument("qia");
+            if (loaded.error || loaded.userId !== uid) throw loaded.error || new Error("A conta mudou durante a leitura da Gestão QIA.");
+            let merged = mergeStates(local, decodeCloudState(loaded.document));
+            if (uid !== activeAccountId || uid !== window.GOPlayCloudSync.getUserId()) throw new Error("A conta mudou; sincronização QIA cancelada.");
+            const savedDocument = await window.GOPlayCloudSync.pushDocument("qia", encodeCloudState(merged), uid);
+            if (uid !== activeAccountId || uid !== window.GOPlayCloudSync.getUserId()) throw new Error("A conta mudou durante o envio da Gestão QIA.");
+            merged = mergeStates(merged, decodeCloudState(savedDocument));
+            writeAccountState(uid, merged);
+            adoptCloudState(merged);
+            setStatus("Salvo na nuvem");
+            return true;
+        })().finally(() => { cloudSyncInFlight = null; });
+        return cloudSyncInFlight;
     }
 
     async function storeEndpoint() {
@@ -715,6 +829,69 @@
         }).join("");
     }
 
+    function updateLegacyImportUI() {
+        const button = document.getElementById("qia-import-legacy-account");
+        if (button) button.hidden = !legacyImportAvailable || !activeAccountId;
+    }
+
+    async function activateAccount(userId) {
+        const generation = ++accountGeneration;
+        if (activeAccountId && activeAccountId !== userId) writeAccountState(activeAccountId, latestState || readLocalState() || {});
+        activeAccountId = userId || null;
+        legacyImportAvailable = false;
+        if (!activeAccountId) { updateLegacyImportUI(); return; }
+        const uid = activeAccountId;
+        const priorOwner = safeGet(ACCOUNT_OWNER_KEY);
+        if (!priorOwner && hasQiaData(readLocalState())) {
+            const original = safeGet(STATE_KEY);
+            if (original && !safeGet(LEGACY_BACKUP_KEY)) safeSet(LEGACY_BACKUP_KEY, original);
+            legacyImportAvailable = Boolean(safeGet(LEGACY_BACKUP_KEY));
+        }
+
+        const local = readAccountState(uid);
+        let remote = null;
+        try {
+            const response = await window.GOPlayCloudSync?.loadDocument("qia");
+            if (generation !== accountGeneration || uid !== activeAccountId) return;
+            if (response?.error) throw response.error;
+            if (response?.userId !== uid) throw new Error("A conta autenticada mudou durante a carga da Gestão QIA.");
+            remote = decodeCloudState(response.document);
+        } catch (error) {
+            console.warn("Não foi possível carregar a Gestão QIA da conta:", error);
+            setStatus("Salvo só no aparelho");
+        }
+        if (generation !== accountGeneration || uid !== activeAccountId) return;
+        const merged = local && remote ? mergeStates(local, remote) : local || remote || normalizeState({});
+        safeSet(ACCOUNT_OWNER_KEY, uid);
+        const persisted = persistSnapshot(merged, { prepared: true, sync: false });
+        if (remote && local) scheduleSync();
+        else if (remote && !local) { writeAccountState(uid, merged); setStatus("Salvo na nuvem"); }
+        else if (local && !remote) scheduleSync();
+        if (!local && !remote && !legacyImportAvailable) setStatus("Salvo só no aparelho");
+        if (!persisted.localStorageOk) setStatus("Erro ao salvar");
+        updateLegacyImportUI();
+    }
+
+    async function importLegacyToAccount() {
+        const uid = activeAccountId;
+        const raw = safeGet(LEGACY_BACKUP_KEY);
+        if (!uid || !raw || !window.confirm("Vincular o arquivo QIA antigo deste navegador à conta Supabase atualmente conectada? Isso importa os dados legados para esta conta. O backup local original e o código de recuperação serão preservados.")) return;
+        if (uid !== window.GOPlayCloudSync?.getUserId()) { setStatus("Erro ao salvar"); return; }
+        try {
+            const legacy = normalizeState(JSON.parse(raw));
+            const response = await window.GOPlayCloudSync.loadDocument("qia");
+            if (response.error || response.userId !== uid || uid !== activeAccountId) throw response.error || new Error("A conta mudou durante a importação.");
+            const merged = mergeStates(decodeCloudState(response.document), legacy);
+            persistSnapshot(merged, { prepared: true, sync: false });
+            legacyImportAvailable = false;
+            updateLegacyImportUI();
+            await doAccountCloudSync();
+        } catch (error) {
+            console.warn("Não foi possível importar o arquivo QIA antigo:", error);
+            setStatus("Erro ao salvar");
+        }
+    }
+
     function injectUI() {
         const panel = document.querySelector(".qia-panel");
         if (!panel || document.getElementById("qia-cloud-section")) return Boolean(panel);
@@ -726,10 +903,11 @@
         cloud.id = "qia-cloud-section";
         cloud.innerHTML = `
             <h3>Proteção e sincronização</h3>
-            <p class="qia-cloud-intro">Salvamento automático no aparelho e sincronização opcional com sua planilha privada.</p>
+            <p class="qia-cloud-intro">Salvamento automático no aparelho e na conta autenticada. O código de recuperação e a planilha Google continuam disponíveis para restauração manual; não enviamos dados da conta autenticada a um backup sem vínculo verificável.</p>
             <p class="qia-sync-status-row" id="qia-sync-status-row" data-status="local"><span>Status</span><strong id="qia-sync-status" aria-live="polite">Salvo só no aparelho</strong></p>
+            <p class="qia-cloud-field"><button class="qia-btn secondary" id="qia-import-legacy-account" type="button" hidden>Vincular dados QIA antigos a esta conta</button></p>
             <div class="qia-cloud-field"><label for="qia-recovery-code">Código de recuperação (guarde fora deste aparelho)</label><div class="qia-cloud-control-row"><input id="qia-recovery-code" type="text" readonly autocomplete="off" spellcheck="false"><button class="qia-btn secondary" id="qia-copy-recovery" type="button">Copiar código</button></div></div>
-            <details class="qia-cloud-details"><summary>Conectar Google Apps Script</summary><p>Use a URL publicada da sua Web App, terminada em <code>/exec</code>. O código de recuperação nunca é enviado em texto aberto; o app envia seu hash.</p><div class="qia-cloud-control-row"><input id="qia-cloud-endpoint" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="url"><button class="qia-btn" id="qia-save-endpoint" type="button">Salvar URL e sincronizar</button></div></details>
+            <details class="qia-cloud-details"><summary>Conectar Google Apps Script</summary><p>Use a URL publicada da sua Web App, terminada em <code>/exec</code>. Com conta autenticada, o Apps Script pode ser usado para restauração manual. O código de recuperação nunca é enviado em texto aberto; o app envia seu hash.</p><div class="qia-cloud-control-row"><input id="qia-cloud-endpoint" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="url"><button class="qia-btn" id="qia-save-endpoint" type="button">Salvar URL de recuperação</button></div></details>
             <div class="qia-cloud-field"><label for="qia-restore-code">Restaurar em outro aparelho</label><div class="qia-cloud-control-row"><input id="qia-restore-code" type="text" placeholder="Cole o código de recuperação" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="qia-btn" id="qia-restore-button" type="button">Restaurar</button></div></div>
             <div class="qia-actions"><button class="qia-btn secondary" id="qia-sync-now" type="button">Sincronizar agora</button><span class="qia-cloud-footnote" id="qia-persist-note"></span></div>
         `;
@@ -746,6 +924,7 @@
         if (codeElement) codeElement.value = recoveryCode;
         if (endpointElement) endpointElement.value = endpointValue();
         document.getElementById("qia-copy-recovery")?.addEventListener("click", copyRecoveryCode);
+        document.getElementById("qia-import-legacy-account")?.addEventListener("click", importLegacyToAccount);
         document.getElementById("qia-save-endpoint")?.addEventListener("click", storeEndpoint);
         document.getElementById("qia-restore-button")?.addEventListener("click", restoreWithCode);
         document.getElementById("qia-sync-now")?.addEventListener("click", () => syncNow().catch(error => {
@@ -756,6 +935,7 @@
 
         setStatus(endpointValue() ? "Salvo só no aparelho" : "Salvo só no aparelho");
         renderCycles();
+        updateLegacyImportUI();
         installConfigAutoSave();
         requestPersistentStorage();
         return true;
@@ -807,10 +987,24 @@
             const stored = await idbGet("state");
             const local = readLocalState();
             if (stored && stored.state) {
-                const merged = local ? mergeStates(local, stored.state) : normalizeState(stored.state);
-                if (!local || stateSignature(merged) !== stateSignature(local)) {
-                    const persisted = persistSnapshot(merged, { prepared: true, sync: false });
-                    latestState = clone(persisted.state);
+                const idbOwner = safeGet(IDB_OWNER_KEY);
+                if (activeAccountId && idbOwner === activeAccountId) {
+                    const accountLocal = readAccountState(activeAccountId) || local;
+                    const merged = accountLocal ? mergeStates(accountLocal, stored.state) : normalizeState(stored.state);
+                    if (!accountLocal || stateSignature(merged) !== stateSignature(accountLocal)) {
+                        const persisted = persistSnapshot(merged, { prepared: true, sync: false });
+                        latestState = clone(persisted.state);
+                    }
+                } else if (!idbOwner && hasQiaData(stored.state)) {
+                    if (!safeGet(LEGACY_BACKUP_KEY)) safeSet(LEGACY_BACKUP_KEY, JSON.stringify(stored.state));
+                    legacyImportAvailable = Boolean(activeAccountId);
+                    updateLegacyImportUI();
+                } else if (!activeAccountId && !idbOwner) {
+                    const merged = local ? mergeStates(local, stored.state) : normalizeState(stored.state);
+                    if (!local || stateSignature(merged) !== stateSignature(local)) {
+                        const persisted = persistSnapshot(merged, { prepared: true, sync: false });
+                        latestState = clone(persisted.state);
+                    }
                 }
             }
             await idbPut("recovery-code", recoveryCode).catch(() => {});
@@ -861,6 +1055,26 @@
             console.warn("Falha na sincronização após reconexão:", error);
             setStatus("Erro ao salvar");
         });
+        else if (activeAccountId) syncNow().catch(error => {
+            console.warn("Falha ao sincronizar a Gestão QIA após reconexão:", error);
+            setStatus("Erro ao salvar");
+        });
+    });
+    window.addEventListener("goplay:supabase-auth-state", event => {
+        const kind = event.detail?.event;
+        if (kind === "SIGNED_OUT") {
+            const prior = activeAccountId;
+            if (prior) writeAccountState(prior, latestState || readLocalState() || {});
+            accountGeneration += 1;
+            activeAccountId = null;
+            legacyImportAvailable = false;
+            updateLegacyImportUI();
+            dispatchRemoteState(normalizeState({}));
+            return;
+        }
+        if (["SIGNED_IN", "INITIAL_SESSION", "TOKEN_REFRESHED", "USER_UPDATED"].includes(kind)) {
+            window.GOPlayCloudSync?.ready().then(activateAccount).catch(() => activateAccount(null));
+        }
     });
     window.addEventListener("storage", event => {
         if (event.key !== STATE_KEY || !event.newValue) return;
@@ -874,6 +1088,7 @@
         }
     });
 
+    window.GOPlayCloudSync?.ready().then(activateAccount).catch(() => activateAccount(null));
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
     else mount();
 })();
