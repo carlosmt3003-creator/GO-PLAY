@@ -339,3 +339,24 @@ body.goplay-menu-open { overflow: hidden; }
     .goplay-entry-history__compare-card.is-total, .goplay-entry-history__compare-card.is-legacy { grid-column: auto; }
     .goplay-entry-history__compare-card { padding: 12px; }
 }
+
+/* ===== PRO: menu lateral esquerdo, altura total ===== */
+.goplay-menu{top:0;bottom:0;left:0;right:auto;width:min(304px,86vw);height:100dvh;max-height:none;gap:20px;padding:calc(20px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));border:0;border-right:1px solid #1d2d23;border-radius:0;background:#08100b;box-shadow:24px 0 60px rgba(0,0,0,.5);animation:gp-in .22s ease-out}
+@keyframes gp-in{from{transform:translateX(-100%)}}
+.goplay-menu__header{padding:0 8px 16px;border-bottom:1px solid #1a2a20}
+.goplay-menu__eyebrow{font-size:10px;letter-spacing:.04em;color:#7f968a}
+.goplay-menu__header h2{font-size:20px}
+.goplay-menu__close{width:34px;height:34px;border-radius:8px;font-size:20px}
+.goplay-menu__navigation{gap:2px}
+.goplay-menu__link{position:relative;min-height:46px;padding:8px 10px;border:0;border-radius:8px;background:none;font-weight:600;font-size:13.5px;color:#b9c9bf}
+.goplay-menu__link>span{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:#101c14;color:#8fb7a0}
+.goplay-menu__link svg{width:17px;height:17px}
+.goplay-menu__link:hover,.goplay-menu__link:focus-visible{background:#0f1a13;color:#fff;outline:1px solid #294534}
+.goplay-menu__link.is-active{background:#122419;color:#fff}
+.goplay-menu__link.is-active::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#53e28c}
+.goplay-menu__link.is-active>span{background:#53e28c;color:#06140b}
+.goplay-menu__settings{margin-top:auto;padding:16px 8px 0}
+/* histórico */
+.goplay-entry-history strong,.goplay-entry-history time{font-variant-numeric:tabular-nums}
+.goplay-entry-history__stats article{flex-direction:column;align-items:flex-start;border-radius:10px;background:#0b150f}
+.goplay-entry-history__stats article span{letter-spacing:.04em}

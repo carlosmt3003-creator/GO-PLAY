@@ -512,12 +512,18 @@
             const status = feedback === "green" ? "GREEN" : feedback === "red" ? "RED" : entry.status === "NÃO CONCLUÍDA" ? "NÃO CONCLUÍDA" : entry.status === "ANALISANDO" ? "ANALISANDO" : "AGUARDANDO";
             const statusClass = feedback === "green" ? "is-green" : feedback === "red" ? "is-red" : entry.status === "NÃO CONCLUÍDA" ? "is-incomplete" : "is-pending";
             const models = Array.isArray(entry.models) && entry.models.length ? entry.models.join(" · ") : "IA";
+            const knownModels = Array.isArray(entry.modelIds)
+                ? entry.modelIds.map(id => MODEL_CATALOG.find(model => model.id === String(id))).filter(Boolean)
+                : [];
+            const modelIdentity = knownModels.length
+                ? `<span class="goplay-entry-history__models" aria-label="IAs desta entrada">${knownModels.map(model => `<span class="goplay-entry-history__model"><img src="${escapeHTML(model.icon)}" alt="" loading="lazy" decoding="async"><span>${escapeHTML(model.name)}</span></span>`).join("")}</span>`
+                : `<span>${escapeHTML(models)}</span>`;
             const session = byId.get(entry.sessionId);
             const card = document.createElement("article");
             card.className = "goplay-entry-history__item";
             const prediction = entry.prediction ? `<p class="goplay-entry-history__prediction">${escapeHTML(entry.prediction)}</p>` : "";
             const gale = entry.gale ? `<span class="goplay-entry-history__gale">${escapeHTML(entry.gale)}</span>` : "";
-            card.innerHTML = `<div class="goplay-entry-history__item-head"><div><strong>${escapeHTML(entry.mode === "football" ? "FOOTBALL" : "MEGA SIC BAC")}</strong><span>${escapeHTML(models)}</span></div><b class="goplay-entry-history__status ${statusClass}">${escapeHTML(status)}</b></div>${prediction}<div class="goplay-entry-history__item-foot"><time datetime="${new Date(Number(entry.createdAt)).toISOString()}">${escapeHTML(formatDate(entry.createdAt))}</time>${gale}<span class="goplay-entry-history__session-tag">${escapeHTML(session ? sessionTitle(session) : "Sem sessão")}</span></div><label class="goplay-entry-history__select"><input type="checkbox" data-entry-select="${escapeHTML(entry.id)}" ${selectedIds.has(entry.id) ? "checked" : ""}><span>Selecionar para excluir</span></label>`;
+            card.innerHTML = `<div class="goplay-entry-history__item-head"><div><strong>${escapeHTML(entry.mode === "football" ? "FOOTBALL" : "MEGA SIC BAC")}</strong>${modelIdentity}</div><b class="goplay-entry-history__status ${statusClass}">${escapeHTML(status)}</b></div>${prediction}<div class="goplay-entry-history__item-foot"><time datetime="${new Date(Number(entry.createdAt)).toISOString()}">${escapeHTML(formatDate(entry.createdAt))}</time>${gale}<span class="goplay-entry-history__session-tag">${escapeHTML(session ? sessionTitle(session) : "Sem sessão")}</span></div><label class="goplay-entry-history__select"><input type="checkbox" data-entry-select="${escapeHTML(entry.id)}" ${selectedIds.has(entry.id) ? "checked" : ""}><span>Selecionar para excluir</span></label>`;
             list.append(card);
         });
         const sessionsContainer = document.getElementById("goplayEntryHistorySessions");
