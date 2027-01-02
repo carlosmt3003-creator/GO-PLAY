@@ -376,11 +376,12 @@
         const testedGales = galeStats.filter(item => item.total >= MIN_COMPARISON_SAMPLE);
         const bestGaleRate = testedGales.length ? Math.max(...testedGales.map(item => item.percentage)) : null;
         const logo = icon ? `<img src="${escapeHTML(icon)}" alt="" aria-hidden="true">` : "";
+        const cardTag = tag ? `<span class="goplay-entry-history__compare-tag">${escapeHTML(tag)}</span>` : "";
         const galeMarkup = galeStats.map(item => {
             const isTop = bestGaleRate !== null && item.total >= MIN_COMPARISON_SAMPLE && item.percentage === bestGaleRate;
-            return `<div class="goplay-entry-history__gale-metric${isTop ? " is-best" : ""}"><span>${escapeHTML(item.label)}</span><strong>${formatPercent(item.percentage)}</strong><small>GREEN ${item.greens} · RED ${item.reds} · n=${item.total}</small></div>`;
+            return `<div class="goplay-entry-history__gale-metric${isTop ? " is-best" : ""}"><span>${escapeHTML(item.label)}</span><strong>${formatPercent(item.percentage)}</strong><small>GREEN ${item.greens} · RED ${item.reds}</small></div>`;
         }).join("");
-        return `<article class="goplay-entry-history__compare-card${best ? " is-best" : ""}${tone ? ` ${tone}` : ""}"><header><div class="goplay-entry-history__compare-title">${logo}<strong>${escapeHTML(title)}</strong></div><span class="goplay-entry-history__compare-tag">${escapeHTML(tag)}</span></header>${best ? `<span class="goplay-entry-history__leader-tag">MELHOR AMOSTRA ATUAL</span>` : ""}<div class="goplay-entry-history__compare-main"><strong>${formatPercent(stats.percentage)}</strong><span>APROVEITAMENTO</span></div><div class="goplay-entry-history__compare-counts"><span>GREEN <b>${stats.greens}</b></span><span>RED <b>${stats.reds}</b></span><span>AVALIADAS <b>${stats.total}</b></span></div><div class="goplay-entry-history__gale-heading">APROVEITAMENTO POR GALE</div><div class="goplay-entry-history__gale-grid">${galeMarkup}</div></article>`;
+        return `<article class="goplay-entry-history__compare-card${best ? " is-best" : ""}${tone ? ` ${tone}` : ""}"><header><div class="goplay-entry-history__compare-title">${logo}<strong>${escapeHTML(title)}</strong></div>${cardTag}</header>${best ? `<span class="goplay-entry-history__leader-tag">MELHOR AMOSTRA ATUAL</span>` : ""}<div class="goplay-entry-history__compare-main"><strong>${formatPercent(stats.percentage)}</strong><span>APROVEITAMENTO</span></div><div class="goplay-entry-history__compare-counts"><span>GREEN <b>${stats.greens}</b></span><span>RED <b>${stats.reds}</b></span><span>AVALIADAS <b>${stats.total}</b></span></div><div class="goplay-entry-history__gale-heading">APROVEITAMENTO POR GALE</div><div class="goplay-entry-history__gale-grid">${galeMarkup}</div></article>`;
     }
     function renderComparison(entries, selectedSession, sessions) {
         if (!comparisonGrid) return;
@@ -395,7 +396,6 @@
         const eligible = individualGroups.filter(model => model.stats.total >= MIN_COMPARISON_SAMPLE);
         const bestRate = eligible.length ? Math.max(...eligible.map(model => model.stats.percentage)) : null;
         const bestIds = bestRate === null ? [] : eligible.filter(model => model.stats.percentage === bestRate).map(model => model.id);
-        const ensembleEntries = entries.filter(entry => entry.comparisonSchemaVersion === COMPARISON_SCHEMA_VERSION && entry.analysisScope === "ensemble" && Array.isArray(entry.modelIds) && entry.modelIds.length > 1 && isRated(entry));
         const scopeText = selectedSession === "all" ? "Todas as sessões" : selectedSession === "none" ? "Entradas sem sessão" : sessionTitle(sessions.find(item => item.id === selectedSession) || { number: "—" });
         const periodText = readView() === "all" ? "todo o histórico" : `últimas ${readView()} horas`;
         if (comparisonSummary) comparisonSummary.textContent = `Visão atual: ${scopeText} · ${periodText}. Para comparar uma sessão, selecione-a no filtro “Resumo e entradas” acima.`;
@@ -405,12 +405,10 @@
         const cards = individualGroups.map(model => comparisonCardMarkup({
             title: model.name,
             icon: model.icon,
-            tag: "IA INDIVIDUAL",
             entries: model.entries,
             best: bestIds.includes(model.id),
             tone: "is-model"
         }));
-        cards.push(comparisonCardMarkup({ title: "Todas as IAs", tag: "CONJUNTO", entries: ensembleEntries, tone: "is-ensemble" }));
         cards.push(comparisonCardMarkup({ title: "Minha conta", tag: "DADOS DESTA CONTA", entries, tone: "is-total" }));
         comparisonGrid.innerHTML = cards.join("");
     }
