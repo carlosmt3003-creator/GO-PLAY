@@ -42,7 +42,7 @@
 
     async function readOwnProfile(user, { repair = true } = {}) {
         if (!client || !user?.id) return { profile: null, error: new Error("Sessão Supabase ausente.") };
-        const fields = "id,created_at,user_id,nome_usuario";
+        const fields = "id,created_at,user_id,nome_usuario,avatar_path";
         let result = await client.from("perfil").select(fields).eq("user_id", user.id).maybeSingle();
         if (result.error || result.data || !repair) return { profile: result.data || null, error: result.error || null };
 

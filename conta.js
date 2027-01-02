@@ -11,6 +11,15 @@
     let currentProfile = null;
     let recoveryMode = auth?.lastAuthEvent === "PASSWORD_RECOVERY";
 
+    window.GOPlayAccountSnapshot = { userId: null, avatarPath: null };
+    function publishAccountState() {
+        const state = currentUser && currentProfile
+            ? { userId: currentUser.id, avatarPath: currentProfile.avatar_path || null }
+            : { userId: null, avatarPath: null };
+        window.GOPlayAccountSnapshot = state;
+        window.dispatchEvent(new CustomEvent("goplay:account-ready", { detail: state }));
+    }
+
     function showStatus(text, type = "") {
         status.textContent = text;
         status.hidden = !text;
@@ -53,10 +62,12 @@
         currentProfile = result.profile;
         if (!currentUser || !currentProfile) {
             paintAccount();
+            publishAccountState();
             if (recoveryMode) showStatus("O link não abriu uma sessão válida. Solicite uma nova recuperação de senha.", "error");
             return;
         }
         paintAccount();
+        publishAccountState();
     }
 
     function passwordErrors(value) {
@@ -91,13 +102,14 @@
         const { data, error } = await auth.client.from("perfil")
             .update({ nome_usuario: name })
             .eq("user_id", currentUser.id)
-            .select("id,created_at,user_id,nome_usuario")
+            .select("id,created_at,user_id,nome_usuario,avatar_path")
             .maybeSingle();
         button.disabled = false;
         if (error || !data) return showStatus("Não foi possível atualizar o perfil. Tente novamente.", "error");
         currentProfile = data;
         auth.cacheCompatibilitySession(currentUser, currentProfile);
         paintAccount();
+        publishAccountState();
         showStatus("Nome de usuário atualizado com sucesso.");
     });
 
@@ -144,7 +156,14 @@
             currentUser = null;
             currentProfile = null;
             paintAccount();
+            publishAccountState();
         }
+    });
+
+    window.addEventListener("goplay:avatar-path-updated", event => {
+        if (currentUser?.id !== event.detail?.userId || !currentProfile) return;
+        currentProfile = { ...currentProfile, avatar_path: event.detail.avatarPath || null };
+        window.GOPlayAccountSnapshot = { userId: currentUser.id, avatarPath: currentProfile.avatar_path };
     });
 
     const url = new URL(window.location.href);

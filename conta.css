@@ -41,6 +41,7 @@ footer span { color: #53e28c; }
 /* Foto do usuário (único acréscimo) */
 .gp-foto{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0}
 .gp-avatar{width:76px;height:76px;border-radius:50%;border:1px solid rgba(83,226,140,.35);background:#09120c center/cover;display:grid;place-items:center;font:700 24px "Chakra Petch",sans-serif;color:#8af0ae}
+.gp-avatar img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
 .gp-foto label{margin:0;position:relative}
 .gp-foto input{position:absolute;opacity:0;width:1px;min-height:1px}
 .gp-foto label:focus-within{outline:2px solid #53e28c}
