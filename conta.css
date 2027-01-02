@@ -38,13 +38,10 @@ footer span { color: #53e28c; }
 @media (max-width: 520px) { .account-identity { grid-template-columns: 1fr; } .account-actions { align-items: stretch; flex-direction: column; } .account-link { text-align: center; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
-/* ===== PRO: perfil com foto e capa ===== */
-.account-card{border-radius:14px;background:#0a120d}
-.gp-cover{height:130px;border-radius:10px;background:linear-gradient(120deg,#0f2a1a,#0b150f) center/cover;position:relative}
-.gp-cover label{position:absolute;right:10px;bottom:10px;background:#07100b}
-.gp-profile{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:-38px 0 22px;padding:0 16px;position:relative}
-.gp-avatar{width:92px;height:92px;border-radius:50%;border:4px solid #0a120d;background:#17301f center/cover;display:grid;place-items:center;font:700 30px "Chakra Petch",sans-serif;color:#8af0ae}
-.gp-profile .account-button,.gp-cover .account-button{margin:0;min-height:36px;letter-spacing:0;font-size:12px}
-.gp-profile input,.gp-cover input{position:absolute;opacity:0;width:1px;min-height:1px}
-.gp-cover label:focus-within,.gp-profile label:focus-within{outline:2px solid #53e28c}
-.gp-msg{flex-basis:100%;margin:0;font-size:12px;color:#93a89b}
+/* Foto do usuário (único acréscimo) */
+.gp-foto{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0}
+.gp-avatar{width:76px;height:76px;border-radius:50%;border:1px solid rgba(83,226,140,.35);background:#09120c center/cover;display:grid;place-items:center;font:700 24px "Chakra Petch",sans-serif;color:#8af0ae}
+.gp-foto label{margin:0;position:relative}
+.gp-foto input{position:absolute;opacity:0;width:1px;min-height:1px}
+.gp-foto label:focus-within{outline:2px solid #53e28c}
+.gp-foto p{flex-basis:100%;margin:0;color:#819187;font-size:11px}
