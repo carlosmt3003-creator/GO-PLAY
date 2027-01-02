@@ -811,13 +811,24 @@ async function generateColorDemo() {
 
     const colorResults = document.querySelector(".color-results");
 
-    // Limite diário: cores e duplos dividem o mesmo saldo (limites.js).
-    // Sem saldo, consumir() abre o aviso e devolve false.
-    if (window.GOPlayLimits && !window.GOPlayLimits.consumir()) return;
-
     colorRunning = true;
-    startCooldown("colors");
     updateAnalysisAccess();
+    // Confirma a cobrança antes de iniciar o scanner; colorRunning bloqueia
+    // cliques concorrentes enquanto o servidor responde.
+    try {
+        if (!window.GOPlayLimits || !(await window.GOPlayLimits.consumir())) {
+            colorRunning = false;
+            updateAnalysisAccess();
+            return;
+        }
+    } catch (error) {
+        colorRunning = false;
+        updateAnalysisAccess();
+        console.error("Não foi possível confirmar o débito de créditos.", error);
+        return;
+    }
+
+    startCooldown("colors");
     window.dispatchEvent(new CustomEvent("goplay:analysis-start", {
         detail: { mode: currentGameMode(), kind: "colors" }
     }));
@@ -1130,12 +1141,23 @@ async function generateDoublesDemo() {
         return;
     }
 
-    // Duplos consome duas unidades do saldo compartilhado.
-    if (window.GOPlayLimits && !window.GOPlayLimits.consumir(2, "Análise de Duplos")) return;
-
     doublesRunning = true;
-    startCooldown("doubles");
     updateAnalysisAccess();
+    // Confirma a cobrança atômica de duas unidades antes de iniciar o scanner.
+    try {
+        if (!window.GOPlayLimits || !(await window.GOPlayLimits.consumir(2, "Análise de Duplos"))) {
+            doublesRunning = false;
+            updateAnalysisAccess();
+            return;
+        }
+    } catch (error) {
+        doublesRunning = false;
+        updateAnalysisAccess();
+        console.error("Não foi possível confirmar o débito de créditos.", error);
+        return;
+    }
+
+    startCooldown("doubles");
     window.dispatchEvent(new CustomEvent("goplay:analysis-start", {
         detail: { mode: currentGameMode(), kind: "doubles" }
     }));

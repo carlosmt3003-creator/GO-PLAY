@@ -5,6 +5,7 @@
     const auth = window.GOPlayAuth;
     const client = auth?.client;
     const ALLOWED = new Set(["history", "qia", "wallet", "preferences"]);
+    const SNAPSHOT_WRITABLE = new Set(["history", "qia", "preferences"]);
     let userId = null;
     let generation = 0;
     let readyPromise = null;
@@ -79,6 +80,7 @@
 
     async function pushDocument(type, document, expectedUserId = userId) {
         if (!validDocumentType(type)) throw new Error("Tipo de documento GO PLAY inválido.");
+        if (!SNAPSHOT_WRITABLE.has(type)) throw new Error("A carteira exige uma operação transacional do GO PLAY.");
         const uid = await ready();
         if (!uid || uid !== expectedUserId) throw new Error("Conta alterada; envio cancelado para evitar mistura de dados.");
         if (!document || typeof document !== "object" || Array.isArray(document)) throw new Error("Documento GO PLAY inválido.");
@@ -115,7 +117,7 @@
     }
 
     function queueDocument(type, document, expectedUserId = userId, delayMs = 500) {
-        if (!validDocumentType(type) || !document || typeof document !== "object" || Array.isArray(document)) return Promise.resolve(false);
+        if (!validDocumentType(type) || !SNAPSHOT_WRITABLE.has(type) || !document || typeof document !== "object" || Array.isArray(document)) return Promise.resolve(false);
         pending.set(type, { document, expectedUserId });
         clearTimeout(timers.get(type));
         emitStatus("pending", { documentType: type });
@@ -123,11 +125,41 @@
         return Promise.resolve(true);
     }
 
+    async function callWalletRpc(name, args, expectedUserId = userId) {
+        const uid = await ready();
+        if (!uid || uid !== expectedUserId) throw new Error("Conta alterada; operação de carteira cancelada.");
+        const result = await client.rpc(name, { p_expected_user_id: uid, ...args });
+        if (uid !== userId) throw new Error("A conta mudou durante a operação; confirme o saldo na nuvem.");
+        if (result.error) throw result.error;
+        emitStatus("saved", { documentType: "wallet" });
+        return result.data;
+    }
+
+    function walletBootstrap(initialWallet, expectedUserId = userId) {
+        return callWalletRpc("goplay_wallet_bootstrap", {
+            p_initial_wallet: initialWallet && typeof initialWallet === "object" ? initialWallet : null
+        }, expectedUserId);
+    }
+
+    function walletApply(operationId, action, payload = {}, initialWallet = null, expectedUserId = userId) {
+        if (!new Set(["refresh", "consume", "claim_daily", "redeem"]).has(action)) {
+            return Promise.reject(new Error("Operação de carteira GO PLAY inválida."));
+        }
+        return callWalletRpc("goplay_wallet_apply", {
+            p_operation_id: operationId || null,
+            p_action: action,
+            p_payload: payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {},
+            p_initial_wallet: initialWallet && typeof initialWallet === "object" ? initialWallet : null
+        }, expectedUserId);
+    }
+
     window.GOPlayCloudSync = Object.freeze({
         ready,
         loadDocument,
         pushDocument,
         queueDocument,
+        walletBootstrap,
+        walletApply,
         getUserId: () => userId,
         isReady: () => Boolean(userId)
     });

@@ -40,6 +40,12 @@ const client = {
         if (!currentUser || args.p_expected_user_id !== currentUser.id) {
             return { data: null, error: new Error("auth mismatch") };
         }
+        if (_name === "goplay_wallet_bootstrap") {
+            return { data: { wallet: args.p_initial_wallet || { balance: 0 }, revision: 1 }, error: null };
+        }
+        if (_name === "goplay_wallet_apply") {
+            return { data: { ok: true, result: { ok: true }, wallet: { balance: 7 }, revision: 2 }, error: null };
+        }
         const key = `${args.p_expected_user_id}:${args.p_document_type}`;
         const next = { ...(documents.get(key) || {}), ...args.p_document };
         documents.set(key, next);
@@ -96,6 +102,19 @@ function authEvent(event) {
     assert.ok(documents.has(`${userB}:history`));
     assert.equal(documents.get(`${userA}:history`).records.a1.updatedAt, 1);
     assert.equal(documents.get(`${userB}:history`).records.b1.updatedAt, 2);
+
+    await assert.rejects(sync.pushDocument("wallet", { wallet: { balance: 999 } }, userB), /operação transacional/);
+    const walletSeed = { day: "2027-01-02", balance: 9, bonus: 3, used: ["hash"] };
+    const bootstrapped = await sync.walletBootstrap(walletSeed, userB);
+    assert.equal(bootstrapped.wallet.balance, 9, "bootstrap deve encaminhar o saldo local apenas como semente inicial");
+    const walletResult = await sync.walletApply("33333333-3333-4333-8333-333333333333", "consume", { amount: 2 }, null, userB);
+    assert.equal(walletResult.result.ok, true);
+    const walletCalls = rpcCalls.filter(call => Object.hasOwn(call, "p_action"));
+    assert.equal(walletCalls.at(-1).p_action, "consume");
+    assert.equal(walletCalls.at(-1).p_operation_id, "33333333-3333-4333-8333-333333333333");
+    const callsBeforeWrongOwner = rpcCalls.length;
+    await assert.rejects(sync.walletApply("44444444-4444-4444-8444-444444444444", "consume", { amount: 1 }, null, userA), /Conta alterada/);
+    assert.equal(rpcCalls.length, callsBeforeWrongOwner, "operação com UID antigo não deve alcançar o RPC");
 
     const callCount = rpcCalls.length;
     await assert.rejects(sync.pushDocument("history", { records: { leak: {} } }, userA), /Conta alterada/);

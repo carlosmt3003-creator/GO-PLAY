@@ -21,6 +21,7 @@
     const storageKey = "goplay_limits_v1";
     let renderedUsername = null;
     let renderedClaimedToday = null;
+    let claimInFlight = false;
 
     function currentUser() {
         try {
@@ -121,7 +122,7 @@
         if (quickRank) quickRank.textContent = `NÍVEL ${level} · ${rank}`;
         if (quickButton) {
             quickButton.hidden = !isLoggedIn || claimedToday;
-            quickButton.disabled = !isLoggedIn;
+            quickButton.disabled = !isLoggedIn || claimInFlight;
         }
         if (countdown) {
             countdown.hidden = !claimedToday;
@@ -129,7 +130,7 @@
         }
 
         if (!isLoggedIn) renderWeek(status.claimDates);
-        claimButton.disabled = !isLoggedIn || claimedToday;
+        claimButton.disabled = !isLoggedIn || claimedToday || claimInFlight;
         claimButton.textContent = claimedToday ? "LOGIN PEGADO HOJE" : "PEGAR LOGIN · +10 ENTRADAS";
         message.dataset.state = notice ? "notice" : claimedToday ? "claimed" : "ready";
         message.textContent = notice || (!isLoggedIn
@@ -142,16 +143,26 @@
         renderedClaimedToday = claimedToday;
     }
 
-    function claim() {
+    async function claim() {
+        if (claimInFlight) return;
         const username = currentUser();
         if (!username) {
             render("Entre na sua conta antes de pegar o login diário.");
             return;
         }
-        if (quickButton) quickButton.disabled = true;
-        claimButton.disabled = true;
-        const result = api.resgatarLoginDiario(username);
-        render(result.message || "");
+        claimInFlight = true;
+        render();
+        let notice = "";
+        try {
+            const result = await api.resgatarLoginDiario(username);
+            notice = result.message || "";
+        } catch (error) {
+            console.error("Não foi possível confirmar o login diário.", error);
+            notice = "Não foi possível confirmar o login diário. Reconecte-se e tente novamente.";
+        } finally {
+            claimInFlight = false;
+            render(notice);
+        }
     }
 
     function updateCountdown() {
@@ -171,8 +182,9 @@
     quickButton?.addEventListener("click", claim);
 
     window.addEventListener("storage", event => {
-        if (event.key === storageKey || event.key === `${storageKey}_teste` || event.key === "goplay_session") render();
+        if (event.key === storageKey || event.key === `${storageKey}_teste` || event.key?.startsWith(`${storageKey}__user__`) || event.key === "goplay_session") render();
     });
+    window.addEventListener("goplay:wallet-updated", () => render());
 
     render();
     window.setInterval(updateCountdown, 1000);

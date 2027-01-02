@@ -1068,7 +1068,7 @@
         persistActiveResultSnapshot(null);
     }
 
-    function startAnalysis(forcedModel = null) {
+    async function startAnalysis(forcedModel = null) {
         if (!isPlatformNavigationReady()) {
             updateSelectionControls();
             return;
@@ -1099,7 +1099,23 @@
         }
         const cost = selectedValue === "all" ? 5 : 2;
         const purpose = selectedValue === "all" ? "Análise com todas as IAs" : `Análise individual (${chosen[0].name})`;
-        if (!limitApi.consumir(cost, purpose)) return;
+        // Trava a análise imediatamente para impedir cobranças duplicadas enquanto
+        // o servidor processa a operação idempotente da carteira.
+        running = true;
+        updateSelectionControls();
+        try {
+            if (!(await limitApi.consumir(cost, purpose))) {
+                running = false;
+                updateSelectionControls();
+                return;
+            }
+        } catch (error) {
+            running = false;
+            updateSelectionControls();
+            console.error("Não foi possível confirmar os créditos da análise.", error);
+            window.alert("Não foi possível confirmar sua carteira. Reconecte-se e tente novamente.");
+            return;
+        }
 
         analysisMode = mode;
         selectedStages = chosen;
@@ -1114,7 +1130,6 @@
         savePendingAnalysis(mode, chosen, activeHistoryEntryId);
         claudePreviewCompleted = false;
         analysisResults = calculateDistribution(mode);
-        running = true;
         clearTimers();
         elements.scanner.hidden = false;
         if (elements.result) elements.result.hidden = true;

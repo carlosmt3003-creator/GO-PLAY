@@ -43,6 +43,7 @@
 
     let bloqueioAtivacaoGlobal = null;
     const paradasEmAndamento = new Set();
+    let entradaChargePendingAgentId = null;
 
     let lista;
     let controleAvisos;
@@ -302,6 +303,7 @@
         if (!estado) return;
         if (bloqueioAtivacaoGlobal) return;
         if (paradasEmAndamento.has(id)) return;
+        if (entradaChargePendingAgentId === id) return;
         if (estado.ativo) pararComAnimacao(id);
         else iniciarComBloqueioGlobal(id);
     }
@@ -335,7 +337,7 @@
         }
     }
 
-    function iniciarAgente(id) {
+    async function iniciarAgente(id) {
         const estado = estados.get(id);
         if (!estado || estado.ativo) return;
         const limites = window.GOPlayLimits;
@@ -343,7 +345,7 @@
             window.alert("Não foi possível verificar seu saldo. Atualize a página e tente novamente.");
             return;
         }
-        if (!limites.exigirSaldo(500, "ativar os Agentes de IA")) return;
+        if (!(await limites.exigirSaldo(500, "ativar os Agentes de IA"))) return;
         prepararAudioAvisos();
         estado.ativo = true;
         definirArea(id, "active");
@@ -359,13 +361,15 @@
         const carregando = bloqueio?.fase === "loading";
         const liberando = bloqueio?.fase === "releasing";
         lista?.querySelectorAll("[data-agent-toggle]").forEach(botao => {
-            const parando = paradasEmAndamento.has(botao.dataset.agentToggle);
-            botao.disabled = bloqueado || parando;
+            const agenteId = botao.dataset.agentToggle;
+            const parando = paradasEmAndamento.has(agenteId);
+            const cobrandoEntrada = entradaChargePendingAgentId === agenteId;
+            botao.disabled = bloqueado || parando || cobrandoEntrada;
             botao.classList.toggle("is-global-start-locked", carregando);
             botao.classList.toggle("is-global-start-releasing", liberando);
             botao.classList.toggle("is-agent-stop-loading", parando);
-            botao.setAttribute("aria-disabled", String(bloqueado || parando));
-            botao.setAttribute("aria-busy", String(carregando || parando));
+            botao.setAttribute("aria-disabled", String(bloqueado || parando || cobrandoEntrada));
+            botao.setAttribute("aria-busy", String(carregando || parando || cobrandoEntrada));
         });
     }
 
@@ -437,10 +441,10 @@
         bloqueioAtivacaoGlobal = bloqueio;
         atualizarBloqueioAgentes();
 
-        const executarInicio = () => {
+        const executarInicio = async () => {
             if (bloqueioAtivacaoGlobal !== bloqueio) return;
             try {
-                iniciarAgente(id);
+                await iniciarAgente(id);
             } catch (erro) {
                 console.error(`Erro ao iniciar o agente ${id}:`, erro);
                 if (estado.ativo) {
@@ -594,7 +598,7 @@
     }
 
     function programarProximaEntrada() {
-        if (entradaAtual || timerProximaEntrada !== null || !algumAgenteAtivo()) return;
+        if (entradaAtual || entradaChargePendingAgentId || timerProximaEntrada !== null || !algumAgenteAtivo()) return;
 
         const espera = primeiraEntradaExibida
             ? aleatorioEntre(INTERVALO_AGENTE_MIN, INTERVALO_AGENTE_MAX)
@@ -607,7 +611,7 @@
                 reiniciarSequenciaSeInativa();
                 return;
             }
-            mostrarEntrada(proximo.id);
+            void mostrarEntrada(proximo.id);
         }, espera);
     }
 
@@ -640,15 +644,27 @@
         aviso.hidden = true;
     }
 
-    function mostrarEntrada(id) {
+    async function mostrarEntrada(id) {
         const agente = AGENTES.find(item => item.id === id);
         const estado = estados.get(id);
-        if (!agente || !estado) return;
+        if (!agente || !estado || !estado.ativo || entradaChargePendingAgentId) return;
 
-        if (!window.GOPlayLimits?.consumir(3, `Entrada dos Agentes de IA (${agente.nome})`)) {
+        entradaChargePendingAgentId = id;
+        atualizarBloqueioAgentes();
+        let debitado = false;
+        try {
+            debitado = Boolean(await window.GOPlayLimits?.consumir(3, `Entrada dos Agentes de IA (${agente.nome})`));
+        } catch (erro) {
+            console.error("Não foi possível confirmar os créditos da entrada do agente.", erro);
+        } finally {
+            if (entradaChargePendingAgentId === id) entradaChargePendingAgentId = null;
+            atualizarBloqueioAgentes();
+        }
+        if (!debitado) {
             pararTodosPorSaldoInsuficiente();
             return;
         }
+        if (!estado.ativo) return;
 
         const porcentagem = 88 + Math.floor(Math.random() * 10);
         const entrada = Math.random() < 0.5 ? "PLAYER" : "BANCA";
